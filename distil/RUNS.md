@@ -18,3 +18,6 @@
 | 2026-11-28 18:31 | hackathon synthgen finished: 1509 rows | `7becbb7e-d566-4ad3-bfb7-45d051200fac` | |
 | 2026-11-28 18:31 | **training #2: Qwen3.5-2B** (2 epochs, 4x4, lr 2e-4) | `7f6476ba-5bd9-42e5-ae3b-3454c79903d2` | |
 | 2026-11-28 18:31 | **training #3: Qwen3.5-4B** (same data/settings) | `22b4a29a-9fb5-4c0c-af35-2523a1dee259` | |
+| 2026-11-28 19:01 | cancelled #2/#3: stuck on distil's launcher ("Lost the SkyPilot API server") for 30 min; distil team said retry | `7f6476ba…`, `22b4a29a…` | |
+| 2026-11-28 19:02 | **training #2 retry: Qwen3.5-2B** | `8895678e-0cb9-41c6-85c9-88db45b66958` | |
+| 2026-11-28 19:02 | **training #3 retry: Qwen3.5-4B** | `5a743bf6-5b0d-44ba-996f-54d9dfc14ce9` | |

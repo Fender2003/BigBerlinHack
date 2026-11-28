@@ -170,3 +170,20 @@ def test_agent_rules_suggest_and_apply(tmp_path):
     assert "Keep changes small" in text and "destructive commands" not in text
     with pytest.raises(ValueError):
         agent_rules.apply(str(tmp_path), "../evil.md", rules)
+
+
+def test_weekly_digest():
+    from datetime import date as D
+    from hindsight import digest
+    def rev(day, p, sec, fs, tests=0):
+        return {"key": f"x@{day}", "project": "x", "day": day, "findings": fs,
+                "day_stats": {"lines_changed": 50, "test_runs": tests},
+                "judgment": {"summary": "", "dimensions": {"prompt_craft": {"score": p}, "security": {"score": sec}}}}
+    rs = [rev("2026-11-18", 3, 3, []), rev("2026-11-26", 4, 2, ["[-] security: risky command run: rm -rf x (chat A T1)"]),
+          rev("2026-11-27", 4, 2, ["[-] security: risky command run: git push --force (chat A T2)"], tests=1)]
+    d = digest.weekly(rs, D(2026, 11, 28))
+    assert d["weakest"] == "security" and d["improved"] == "prompt_craft" and d["slipped"] == "security"
+    assert d["top_mistake"]["kind"] == "risky command run" and d["top_mistake"]["times"] == 2
+    assert d["testing"] == {"tested": 1, "coding": 2, "tested_last": 0, "coding_last": 1}
+    assert "Zero destructive commands" in d["goal"]["text"]
+    assert "Where you are lacking" in digest.markdown(d) and "goal for next week" in digest.script(d)

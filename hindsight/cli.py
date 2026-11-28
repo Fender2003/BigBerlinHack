@@ -2,7 +2,7 @@
 
 Data + training:   packets, synth, label, export, job-description
 Evaluation:        eval, compare
-Offline use:       days, review, today, serve, sql, rules
+Offline use:       days, review, today, serve, sql, rules, digest
 """
 from __future__ import annotations
 
@@ -166,6 +166,15 @@ def cmd_today(a):
     print(json.dumps(today(store.load_reviews(), a.project, store.load_settings()), ensure_ascii=False))
 
 
+def cmd_digest(a):
+    from . import digest
+    from .server import selected_projects
+    reviews = store.load_reviews()
+    chosen = set(a.projects.split(",")) if a.projects else set(selected_projects(reviews, store.load_settings()))
+    d = digest.weekly([r for r in reviews if r["project"] in chosen] or reviews)
+    print(json.dumps({**d, "markdown": digest.markdown(d), "script": digest.script(d)}) if a.json else digest.markdown(d))
+
+
 def cmd_rules(a):
     from . import agent_rules
     reviews = store.load_reviews()
@@ -283,6 +292,11 @@ def main(argv=None):
     s = sub.add_parser("today", help="print today's stored review(s) as JSON (no model call)")
     s.add_argument("--project", help="one project (falls back to its latest day)")
     s.set_defaults(fn=cmd_today)
+
+    s = sub.add_parser("digest", help="weekly digest: where you are lacking, where you improved, one goal (offline)")
+    s.add_argument("--projects", help="comma separated (default: your chosen projects)")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_digest)
 
     s = sub.add_parser("rules", help="suggest CLAUDE.md / AGENTS.md working agreements from your recurring mistakes")
     s.add_argument("--project")

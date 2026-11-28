@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 from urllib.parse import parse_qs, urlparse
 
-from . import agent_rules, analytics, coach, store, voice
+from . import agent_rules, analytics, coach, digest, store, voice
 from .schema import DIMENSIONS
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -211,6 +211,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"error": "chdb not installed (uv pip install chdb)"}, 503)
             names = [p for p in (q.get("projects", [""])[0] or "").split(",") if p][:200]
             return self._json(analytics.insights(reviews, names))
+        if url.path == "/api/digest":
+            names = set(p for p in (q.get("projects", [""])[0] or "").split(",") if p)
+            pool = [r for r in reviews if r["project"] in names] or reviews if names else reviews
+            d = digest.weekly(pool)
+            return self._json({**d, "markdown": digest.markdown(d), "script": digest.script(d)})
         if url.path == "/api/rules":
             return self._json(agent_rules.for_project(q.get("project", [""])[0], reviews))
         if url.path == "/api/voice":

@@ -105,6 +105,17 @@ from `data/labeled.jsonl` are shown and marked "teacher label".
 and, if you opt in, records which of the agent's changes you actually opened so reviews can judge ownership.
 It reads from `hindsight serve` or falls back to `hindsight today`.
 
+## Closing the loop: agent rules, weekly digest, auto review (all offline)
+
+- **Agent rules** (`hindsight rules`, dashboard card, VS Code **🧭 Rules**): your recurring mistakes become working
+  agreements in the project's `CLAUDE.md` / `AGENTS.md`, e.g. *"Before saying a task is done, run `uv run pytest -q`
+  and show me the result."* Written only on confirmation, into a marked block; your own text is never touched.
+- **Weekly digest** (`hindsight digest`, Trends tab, VS Code **📅 Week**, once-a-week notification): last 7 days vs the
+  7 before: score trend, where you are lacking (weakest area, what slipped, most repeated mistake with its fix,
+  testing habit), where you improved, best day, and one measurable goal for next week. 🔊 Listen reads it aloud.
+- **Auto end-of-day review** (VS Code switch, `hindsight.autoReviewTime`, default 18:30): reviews today's agent work in
+  the open project with the local model and shows your day score and what to focus on.
+
 ## Insights with ClickHouse (chDB)
 
 Every review, score and rule finding is mirrored into an embedded ClickHouse database (`data/hindsight.chdb`, via

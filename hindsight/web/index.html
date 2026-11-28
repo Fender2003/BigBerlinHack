@@ -392,7 +392,7 @@ function renderProjects() {
         <div class="big"><b>${latestScore ?? "–"}</b>${delta == null ? "" : `<span class="delta ${delta > 2 ? "up" : delta < -2 ? "down" : "flat"}">${delta > 0 ? "▲" : delta < 0 ? "▼" : "•"} ${Math.abs(delta)} vs your usual</span>`}</div>
         <div class="summary" style="margin:0">${esc(latest.judgment.summary)}</div>
         <div class="facts"><span><strong>${st}</strong>-day streak</span><span><strong>${heat.active}</strong> active days in 6 months</span><span><strong>${vis.length}</strong> days reviewed</span></div>
-        <div style="margin-top:20px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-open="${esc(latest.key)}">Open latest report</button><button class="vbtn" data-listen="${esc(latest.key)}">🔊 Listen</button></div>
+        <div style="margin-top:20px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-open="${esc(latest.key)}">Open latest report</button><a class="btn" href="#/trends" style="text-decoration:none">📅 This week</a><button class="vbtn" data-listen="${esc(latest.key)}">🔊 Listen</button></div>
       </div>
       <div class="right">
         ${h.fix ? `<div class="focus"><h4>Focus next</h4><span class="ptag">${esc(h.fix.principle)}</span><div class="tip">${esc(h.fix.tip)}</div><div class="why">Flagged ${h.fix.n}× in your last ${h.days} active days</div></div>` : ""}
@@ -573,11 +573,13 @@ function renderTrends() {
       <span>${dl == null ? "&nbsp;" : `<span class="${dl >= 0 ? "up" : "down"}">${dl >= 0 ? "▲" : "▼"} ${Math.abs(dl).toFixed(2)}</span> recent vs earlier`}</span></div>`; }).join("");
   const risks = vis.slice().sort((a, b) => a.day.localeCompare(b.day)).flatMap(r => (r.judgment.moments || []).filter(m => m.kind === "risk").map(m => ({ ...m, r }))).slice(-8).reverse();
   $("#app").innerHTML = `<div class="titlerow"><div><h1>Your habits</h1><div class="sub">Your ${selectedNames().length} chosen project(s) together, 1–5 per dimension</div></div><button class="btn" id="choose" style="margin-bottom:32px">☰ Choose projects</button></div>
+    <div class="card" id="digestcard" style="margin-bottom:28px"><h2>This week <span class="tag">WEEKLY DIGEST</span></h2><div class="empty" style="padding:12px">Putting your week together…</div></div>
     <div class="kpis">${kpi}</div>
     <div class="card" style="margin-bottom:28px"><h2>Score per dimension <span class="tag">ROLLING 7 ACTIVE DAYS</span></h2>${lineChart(smooth)}</div>
     <div class="card"><h2>Recent risks</h2>${risks.map(m => `<div class="item" data-k="${esc(m.r.key)}" style="cursor:pointer"><span class="sign m">−</span><div><div class="it">${esc(m.note)}</div><div class="quote">“${esc(m.quote)}”</div><div class="meta"><span class="dimtag">${esc(m.r.project)}</span><span>${fmtDay(m.r.day)}</span></div></div></div>`).join("") || `<div class="empty">none flagged</div>`}</div>`;
   document.querySelectorAll(".item[data-k]").forEach(el => el.onclick = () => openDrawer(el.dataset.k));
   $("#choose").onclick = openPicker;
+  loadDigest();
 }
 
 const METRICS = [
@@ -672,6 +674,35 @@ async function renderInsights() {
     <div class="card"><h2>Project leaderboard</h2><table><thead><tr><th>project</th><th>avg day score</th><th>best</th><th>days</th><th>test runs</th><th>last active</th></tr></thead>
       <tbody>${d.leaderboard.map(r => `<tr><td>${esc(r.project)}</td><td>${r.avg_score ?? "–"}</td><td>${r.best ?? "–"}</td><td>${r.days}</td><td>${r.test_runs}</td><td>${fmtDay(r.last_day)}</td></tr>`).join("")}</tbody></table>${sql("leaderboard")}</div>`;
   $("#choose").onclick = openPicker;
+}
+
+
+// ---------------- weekly digest (offline) ----------------
+async function loadDigest() {
+  let d; try { d = await (await fetch("/api/digest?projects=" + encodeURIComponent(selectedNames().join(",")))).json(); } catch { return; }
+  const card = $("#digestcard"); if (!card) return;
+  if (d.empty) { card.innerHTML = `<h2>This week</h2><div class="today">${esc(d.headline)}</div>`; return; }
+  const L = LABEL, arrow = (a, b) => a == null || b == null ? "" : a > b + 0.05 ? ` <span class="up">▲</span>` : a < b - 0.05 ? ` <span class="down">▼</span>` : "";
+  const row = (sign, text) => `<div class="item" style="padding:12px 0"><span class="sign ${sign === "+" ? "p" : "m"}">${sign === "+" ? "+" : "−"}</span><div class="it">${text}</div></div>`;
+  const lack = [], good = [];
+  if (d.weakest) lack.push(row("-", `Weakest area: <b>${L[d.weakest]}</b> ${d.dims[d.weakest].toFixed(1)}/5${arrow(d.dims[d.weakest], d.dims_last[d.weakest])}`));
+  if (d.slipped && d.slipped !== d.weakest) lack.push(row("-", `Slipped: <b>${L[d.slipped]}</b> ${d.dims_last[d.slipped].toFixed(1)} → ${d.dims[d.slipped].toFixed(1)}`));
+  if (d.top_mistake) lack.push(row("-", `Most repeated: ${esc(d.top_mistake.kind)} <span class="dimtag">${d.top_mistake.times}×</span>${d.top_mistake.fix ? `<div class="quote" style="font-style:normal">Fix: ${esc(d.top_mistake.fix)}</div>` : ""}`));
+  if (d.testing.coding) (d.testing.tested < d.testing.coding ? lack : good).push(row(d.testing.tested < d.testing.coding ? "-" : "+", `Tests ran on ${d.testing.tested} of ${d.testing.coding} coding day(s)`));
+  if (d.improved) good.push(row("+", `<b>${L[d.improved]}</b> improved ${d.dims_last[d.improved].toFixed(1)} → ${d.dims[d.improved].toFixed(1)}`));
+  if (d.strongest) good.push(row("+", `Strongest area: <b>${L[d.strongest]}</b> ${d.dims[d.strongest].toFixed(1)}/5`));
+  if (d.top_strength) good.push(row("+", `Kept doing: ${esc(d.top_strength.kind)} <span class="dimtag">${d.top_strength.times}×</span>`));
+  good.push(row("+", `Best day: ${fmtDay(d.best_day.day)} on <b>${esc(d.best_day.project)}</b> (${d.best_day.score})`));
+  card.innerHTML = `<h2>This week <span class="tag">${fmtDay(d.from).toUpperCase()} – ${fmtDay(d.to).toUpperCase()}</span></h2>
+    <div class="big" style="margin:0 0 6px"><b style="font-size:44px">${d.score ?? "–"}</b>${d.score_last != null ? `<span class="delta ${d.trend === "up" ? "up" : d.trend === "down" ? "down" : "flat"}">${d.trend === "up" ? "▲" : d.trend === "down" ? "▼" : "•"} from ${d.score_last} last week</span>` : ""}</div>
+    <div class="today">${d.days} active day(s) · ${d.projects.map(esc).join(", ")}</div>
+    <div class="grid g-top" style="grid-template-columns:1fr 1fr;margin:20px 0 0">
+      <div><h4 style="margin:0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">Where you are lacking</h4>${lack.join("") || `<div class="today">Nothing stands out.</div>`}</div>
+      <div><h4 style="margin:0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">Where you improved</h4>${good.join("")}</div></div>
+    ${d.goal ? `<div class="focus" style="margin-top:20px;padding:18px 20px;background:var(--tile);border-radius:14px"><h4>Goal for next week</h4><div class="tip" style="margin:4px 0">${esc(d.goal.text)}</div><div class="why">${esc(d.goal.baseline)}</div></div>` : ""}
+    <div style="display:flex;gap:8px;margin-top:18px"><button class="vbtn" id="dlisten">🔊 Listen</button><button class="btn" id="dcopy">Copy as Markdown</button></div>`;
+  $("#dlisten").onclick = () => say({ text: d.script });
+  $("#dcopy").onclick = () => { try { navigator.clipboard.writeText(d.markdown).then(() => toast("Digest copied")); } catch { fallbackCopy(d.markdown, () => toast("Digest copied")); } };
 }
 
 // ---------------- voice: Gradium via the local server, offline browser speech as fallback ----------------

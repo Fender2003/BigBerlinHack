@@ -156,13 +156,14 @@ function page(webview, data, error) {
   .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
   .sw.on { background: var(--accent); } .sw.on::after { left: 16px; }
   </style></head><body>
-  <div class="btns"><button class="primary" data-cmd="hindsight.reviewNow">Review today</button><button data-cmd="hindsight.listen" title="Read today's review aloud">🔊 Listen</button><button data-cmd="hindsight.openDashboard">Dashboard</button></div>
+  <div class="btns"><button class="primary" data-cmd="hindsight.reviewNow">Review today</button><button data-cmd="hindsight.listen" title="Read today's review aloud">🔊 Listen</button><button data-cmd="hindsight.rules" title="Turn your recurring mistakes into CLAUDE.md / AGENTS.md rules">🧭 Rules</button><button data-cmd="hindsight.digest" title="This week: where you are lacking and where you improved">📅 Week</button><button data-cmd="hindsight.openDashboard">Dashboard</button></div>
   ${picker}
   ${note}
   ${data?.history?.length > 1 ? `<div class="hist"><small>${esc(data.project)}: last ${data.history.length} days</small>${spark(data.history)}</div>` : ""}
   ${reviews.map(reviewHtml).join("")}
   <div class="toggles">
     <div class="tg" data-toggle="liveNudges" role="switch" aria-checked="${!!cfg("liveNudges")}"><div class="txt"><b>Live nudges</b><small>Warns you while you work: huge edits, “fix it” loops, pasted keys, risky commands, no tests.</small></div><span class="sw ${cfg("liveNudges") ? "on" : ""}"></span></div>
+    <div class="tg" data-toggle="autoReview" role="switch" aria-checked="${!!cfg("autoReview")}"><div class="txt"><b>Auto review at ${esc(cfg("autoReviewTime") || "18:30")}</b><small>Reviews today's work with the local model on this Mac and tells you your day score and what to focus on.</small></div><span class="sw ${cfg("autoReview") ? "on" : ""}"></span></div>
     <div class="tg" data-toggle="trackEditor" role="switch" aria-checked="${!!cfg("trackEditor")}"><div class="txt"><b>Editor signals</b><small>Opt-in: notes which of the agent's files you open and edit (paths and counts only, stays on this Mac).</small></div><span class="sw ${cfg("trackEditor") ? "on" : ""}"></span></div>
   </div>
   <div class="foot">● offline · ${data?.via === "server" ? "from hindsight serve" : "from the hindsight CLI"}</div>
@@ -198,6 +199,95 @@ async function listen(view) {
   else vscode.window.showInformationMessage(text.slice(0, 400));
 }
 
+// Suggested agent rules (CLAUDE.md / AGENTS.md) from your recurring mistakes; offline, via the hindsight CLI.
+async function agentRules(view) {
+  const project = view.last?.project || pickedProject || workspaceProject();
+  if (!project) return;
+  let info;
+  try { info = JSON.parse(await runCli(["rules", "--project", project, "--json"], 120000)); }
+  catch (e) { vscode.window.showErrorMessage(`Hindsight rules: ${e.message.slice(0, 200)}`); return; }
+  if (!info.rules.length) { vscode.window.showInformationMessage(`No recurring problems in ${project}'s recent days: nothing to add.`); return; }
+  if (!info.root) { vscode.window.showWarningMessage(`Could not find ${project}'s folder on this machine.`); return; }
+  const picks = await vscode.window.showQuickPick(info.rules.map((r, i) => ({ label: r.rule, description: `${r.principle} · ${r.days} day(s)`, picked: true, i })),
+    { canPickMany: true, title: `Working agreements for ${project}`, placeHolder: "Pick the rules your agent should follow" });
+  if (!picks?.length) return;
+  const file = info.files.length > 1 ? await vscode.window.showQuickPick(info.files, { title: "Which file does your agent read?" }) : info.files[0];
+  if (!file) return;
+  const ok = await vscode.window.showWarningMessage(`Add ${picks.length} rule(s) to ${file} in ${info.root}? Your own text is kept; Hindsight only updates its marked section.`, { modal: true }, "Add");
+  if (ok !== "Add") return;
+  try {
+    await runCli(["rules", "--project", project, "--file", file, "--apply", "--only", ...picks.map((p) => String(p.i))], 120000);
+    const doc = await vscode.workspace.openTextDocument(path.join(info.root, file));
+    vscode.window.showTextDocument(doc, { preview: true });
+  } catch (e) { vscode.window.showErrorMessage(`Hindsight rules: ${e.message.slice(0, 200)}`); }
+}
+
+// Weekly digest (offline): opens as a Markdown preview; a notification once per week.
+async function showDigest() {
+  let md;
+  try { md = JSON.parse(await runCli(["digest", "--json"], 120000)).markdown; }
+  catch (e) { vscode.window.showErrorMessage(`Hindsight digest: ${e.message.slice(0, 200)}`); return; }
+  const doc = await vscode.workspace.openTextDocument({ language: "markdown", content: md });
+  await vscode.commands.executeCommand("markdown.showPreview", doc.uri).then(undefined, () => vscode.window.showTextDocument(doc));
+}
+function weekKey(d = new Date()) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day); const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return `${t.getUTCFullYear()}-W${Math.ceil(((t - y) / 864e5 + 1) / 7)}`; }
+async function weeklyNudge(context) {
+  const key = weekKey();
+  if (context.globalState.get("hindsight.digestWeek") === key) return;
+  let d; try { d = JSON.parse(await runCli(["digest", "--json"], 120000)); } catch { return; }
+  if (d.empty) return;
+  await context.globalState.update("hindsight.digestWeek", key);
+  const pick = await vscode.window.showInformationMessage(`Hindsight weekly digest: ${d.headline}`, "Open digest");
+  if (pick) showDigest();
+}
+
+// Auto end-of-day review: at the chosen time, review today's work in this project with the LOCAL model (offline).
+function localDay(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+function modelUp() {
+  return new Promise((resolve) => {
+    let u; try { u = new URL(cfg("modelUrl") + "/models"); } catch { return resolve(false); }
+    if (!["127.0.0.1", "localhost", "[::1]"].includes(u.hostname)) return resolve(false);
+    const req = http.get(u, { timeout: 2000 }, (res) => { res.resume(); resolve(res.statusCode === 200); });
+    req.on("error", () => resolve(false)); req.on("timeout", () => { req.destroy(); resolve(false); });
+  });
+}
+function startAutoReview(context, view) {
+  let busy = false, snoozeUntil = 0;
+  const tick = async () => {
+    if (busy || !cfg("autoReview") || Date.now() < snoozeUntil) return;
+    const project = pickedProject || workspaceProject();
+    const [hh, mm] = String(cfg("autoReviewTime") || "18:30").split(":").map(Number);
+    const now = new Date(), due = new Date(now); due.setHours(hh || 18, mm || 0, 0, 0);
+    const key = `hindsight.autoReviewed.${project}`;
+    if (!project || now < due || context.workspaceState.get(key) === localDay()) return;
+    busy = true;
+    try {
+      if (!(await modelUp())) {
+        const pick = await vscode.window.showWarningMessage("Hindsight: start your local model to get today's review (scripts/serve_local.sh tuned).", "Remind me in 1h", "Skip today");
+        if (pick === "Skip today") await context.workspaceState.update(key, localDay()); else snoozeUntil = Date.now() + 3600e3;
+        return;
+      }
+      let out;
+      try { out = await runCli(["review", "--project", project, "--day", localDay(), "--json"], 600000); }
+      catch (e) { await context.workspaceState.update(key, localDay()); return; }  // no agent work today in this project
+      await context.workspaceState.update(key, localDay());
+      const r = JSON.parse(out.trim().split("\n").pop());
+      const vals = DIMS.map((d) => r.judgment.dimensions[d]?.score).filter((x) => x != null);
+      const score = vals.length ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 20) : "–";
+      const worst = DIMS.filter((d) => r.judgment.dimensions[d]?.score != null).sort((a, b) => r.judgment.dimensions[a].score - r.judgment.dimensions[b].score)[0];
+      const focus = worst ? (r.judgment.dimensions[worst].reason || "").split(":")[0] : "";
+      await view.refresh();
+      const pick = await vscode.window.showInformationMessage(`Hindsight · today on ${project}: day score ${score}${focus ? ` · focus next: ${focus}` : ""}`, "Open review", "Listen");
+      if (pick === "Open review") vscode.commands.executeCommand("hindsight.today.focus");
+      if (pick === "Listen") vscode.commands.executeCommand("hindsight.listen");
+    } finally { busy = false; }
+  };
+  const timer = setInterval(tick, 60000);
+  context.subscriptions.push({ dispose: () => clearInterval(timer) });
+  setTimeout(tick, 20000);
+}
+
 class TodayView {
   constructor(status, state) { this.status = status; this.view = undefined; this.state = state; pickedProject = state?.get("hindsight.project"); }
   resolveWebviewView(view) {
@@ -205,11 +295,11 @@ class TodayView {
     view.webview.options = { enableScripts: true };
     view.webview.onDidReceiveMessage((m) => {
       if (typeof m?.pick === "string" && m.pick.length < 200) { pickedProject = m.pick; this.state?.update("hindsight.project", m.pick); this.refresh(); }
-      else if (m?.toggle === "liveNudges" || m?.toggle === "trackEditor") {
+      else if (["liveNudges", "trackEditor", "autoReview"].includes(m?.toggle)) {
         const conf = vscode.workspace.getConfiguration("hindsight"), on = !conf.get(m.toggle);
         conf.update(m.toggle, on, vscode.ConfigurationTarget.Global).then(() => {
           this.refresh();
-          vscode.window.setStatusBarMessage(`Hindsight: ${m.toggle === "liveNudges" ? "live nudges" : "editor signals"} ${on ? "on" : "off"}`, 3000);
+          vscode.window.setStatusBarMessage(`Hindsight: ${{ liveNudges: "live nudges", trackEditor: "editor signals", autoReview: "auto review" }[m.toggle]} ${on ? "on" : "off"}`, 3000);
         });
       }
       else if (typeof m?.cmd === "string" && m.cmd.startsWith("hindsight.")) vscode.commands.executeCommand(m.cmd);
@@ -283,14 +373,18 @@ function activate(context) {
     vscode.commands.registerCommand("hindsight.showToday", () => vscode.commands.executeCommand("hindsight.today.focus")),
     vscode.commands.registerCommand("hindsight.refresh", () => view.refresh()),
     vscode.commands.registerCommand("hindsight.listen", () => listen(view)),
+    vscode.commands.registerCommand("hindsight.rules", () => agentRules(view)),
+    vscode.commands.registerCommand("hindsight.digest", showDigest),
     vscode.commands.registerCommand("hindsight.reviewNow", reviewNow),
     vscode.commands.registerCommand("hindsight.openDashboard", () => vscode.env.openExternal(vscode.Uri.parse(cfg("serverUrl")))),
   );
   loadToday().then((d) => updateStatus(status, d)).catch(() => {});
   startLiveCoach(context, status);
   startEditorSignals(context, cfg);
+  setTimeout(() => weeklyNudge(context), 15000);
+  startAutoReview(context, view);
   context.subscriptions.push(vscode.workspace.onDidChangeConfiguration((e) => {
-    if (e.affectsConfiguration("hindsight.liveNudges") || e.affectsConfiguration("hindsight.trackEditor")) view.refresh();
+    if (["liveNudges", "trackEditor", "autoReview", "autoReviewTime"].some((k) => e.affectsConfiguration("hindsight." + k))) view.refresh();
   }));
 }
 

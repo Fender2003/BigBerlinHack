@@ -41,6 +41,10 @@ class Turn:
     agent_text: str = ""
     commands: List[Command] = field(default_factory=list)
     edits: List[Edit] = field(default_factory=list)
+    # Agent tool calls other than shell/edit (e.g. ExitPlanMode, Task/Agent subagents, update_plan, mcp__*),
+    # each as "name" or "name: short description".
+    tools: List[str] = field(default_factory=list)
+    images: int = 0  # screenshots/images attached to the prompt
 
     @property
     def lines_changed(self) -> int:

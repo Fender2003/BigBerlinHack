@@ -9,6 +9,12 @@ from .common import EXIT_RE, clean_prompt, diff_counts, parse_ts, read_jsonl, ta
 
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 SHELL_TOOLS = {"Bash"}
+# Read-only/bookkeeping tools are not interesting evidence of how the developer steered the agent.
+READ_TOOLS = {"Read", "Glob", "Grep", "LS", "WebFetch", "WebSearch", "BashOutput", "KillShell", "ToolSearch"}
+
+
+def _image_count(content: object) -> int:
+    return sum(1 for c in content if isinstance(c, dict) and c.get("type") == "image") if isinstance(content, list) else 0
 
 
 def _user_text(content: object) -> Optional[str]:
@@ -68,7 +74,8 @@ def parse_session(path: Path) -> Optional[Chat]:
             if text is not None:
                 prompt = clean_prompt(text)
                 if prompt and not prompt.startswith(("Caveat:", "[Request interrupted")):
-                    turn = Turn(index=len(chat.turns), prompt=prompt, ts=parse_ts(rec.get("timestamp")))
+                    turn = Turn(index=len(chat.turns), prompt=prompt, ts=parse_ts(rec.get("timestamp")),
+                                images=_image_count(content))
                     chat.turns.append(turn)
                 continue
             for block in content if isinstance(content, list) else []:
@@ -100,6 +107,9 @@ def parse_session(path: Path) -> Optional[Chat]:
                     edit = _edit_from_input(name, data)
                     if edit:
                         turn.edits.append(edit)
+                elif name and name not in READ_TOOLS:
+                    desc = data.get("description") or data.get("subagent_type") or data.get("skill") or ""
+                    turn.tools.append(f"{name}: {str(desc)[:80]}" if desc else name)
     if chat is None or not chat.turns:
         return None
     return chat

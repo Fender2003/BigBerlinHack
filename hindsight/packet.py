@@ -43,8 +43,27 @@ def _select(chats: List[Chat], findings: List[Finding]) -> Dict[int, Set[int]]:
     return picked
 
 
+def _tool_summary(t: Turn) -> str:
+    """Distinct agent tools worth showing (plan mode, subagents, skills, browser/MCP), harness bookkeeping dropped."""
+    seen: List[str] = []
+    for x in t.tools:
+        name = x.split(":")[0]
+        if name.startswith("mcp__ccd_") or name in ("TodoWrite", "TaskStop", "Monitor", "SendMessage"):
+            continue
+        if name.startswith("mcp__"):
+            parts = name.split("__")
+            x = f"{parts[1]} tool" if len(parts) > 2 else name
+        x = short(x, 70)
+        if x not in seen:
+            seen.append(x)
+    return ", ".join(seen[:5]) + (f" (+{len(seen) - 5} more)" if len(seen) > 5 else "")
+
+
 def _turn_lines(t: Turn, label: str) -> List[str]:
-    out = [f"  [{label}] DEV: \"{short(t.prompt, 420)}\""]
+    out = [f"  [{label}] DEV: \"{short(t.prompt, 420)}\"" + (f" [+{t.images} image(s)]" if t.images else "")]
+    tools = _tool_summary(t)
+    if tools:
+        out.append(f"    TOOLS: {tools}")
     if t.edits:
         files = ", ".join(f"{e.path.split('/')[-1]} +{e.added}/-{e.removed}" for e in t.edits[:5])
         out.append(f"    EDITS: {files}" + (f" (+{len(t.edits) - 5} more)" if len(t.edits) > 5 else ""))

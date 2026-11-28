@@ -51,6 +51,17 @@ STORIES = [
     "adds auth / permissions to an endpoint", "writes a data migration", "integrates a third-party API with keys",
     "speeds up a slow query", "sets up CI and tests", "prototypes quickly under time pressure",
     "fixes flaky tests", "upgrades a dependency with breaking changes", "builds a UI form with validation",
+    "plans a feature in plan mode, then implements it in small steps", "test-drives a bug fix",
+    "lets the agent build a whole feature in one go", "has a subagent review a risky change before merging",
+]
+# Claude Code / engineering habits to show (or violate) in a synthetic day, so every finding kind appears in training.
+HABITS = [
+    "uses plan mode (TOOLS: ExitPlanMode) before letting the agent edit", "asks the agent to ask clarifying questions first",
+    "writes the failing test before the fix", "tells the agent which command proves the work is done, and it runs it",
+    "has a fresh subagent review the diff (TOOLS: Agent: review ...)", "updates CLAUDE.md with a project convention",
+    "attaches a screenshot of the broken UI", "corrects the agent and explains why",
+    "repeats the same failed prompt word for word", "accepts a 300+ line change with a bare 'ok'",
+    "lets one turn rewrite 500+ lines", "pastes an API key into the prompt", "runs git push --force",
 ]
 
 SYNTH_INSTRUCTIONS = """You generate realistic EVIDENCE PACKETS that summarise one day of a developer working with AI coding
@@ -69,6 +80,7 @@ WORK:
 Chat A (<claude|codex>, <n> turns):
   [A0] DEV: "<the developer's prompt, written as real developers type: typos, terse or detailed>"
     EDITS: <file> +<added>/-<removed>, <file> +<added>/-<removed>
+    TOOLS: <optional: agent tools used this turn, e.g. ExitPlanMode, Agent: review the diff, Skill: deploy, Claude_Browser tool>
     RAN: <command> -> ok
     RAN: <command> -> FAILED | <short error tail>
     (+<n> other commands)
@@ -80,10 +92,16 @@ ADDED CODE (excerpts):
   <a few added code lines>
 
 Measured findings must be consistent with the WORK lines (e.g. a failing test run appears as RAN ... -> FAILED).
+A DEV line may end with " [+N image(s)]" when screenshots were attached.
 Findings use only these kinds: vague follow-up prompt, detailed prompt with constraints or acceptance criteria,
 shared concrete error output with the agent, asked for a plan/trade-offs/structure, pasted a secret into the prompt
 (shown as [SECRET]), risky command run, test run passed/failed, N lines changed and no test run recorded,
-last test run of the day failed, three vague 'fix it' prompts in a row.
+last test run of the day failed, three vague 'fix it' prompts in a row, used plan mode before letting the agent edit,
+had the agent ask clarifying questions before building, one turn changed N lines (hard to review),
+updated the agent's project memory / instructions (CLAUDE.md, AGENTS.md, commands), attached N screenshot(s)/image(s)
+as context, corrected the agent and explained why, repeated the same prompt instead of adding information,
+gave the agent a check to run and it ran commands, wrote/updated the test before the code (test-first),
+asked for an independent review of the change, accepted a N-line change with a bare 'ok'.
 Length: 1500-6000 characters. Use 1-3 chats and 3-12 shown turns."""
 
 
@@ -93,10 +111,12 @@ def synth_brief(rng: random.Random) -> str:
     levels["prompt_craft"] = rng.choice(LEVELS[:3])
     day = f"2026-{rng.randint(1, 11):02d}-{rng.randint(1, 28):02d}"
     agent = rng.choice(["claude", "codex", "claude and codex"])
+    habits = "; ".join(rng.sample(HABITS, rng.randint(1, 3)))
     traits = "; ".join(f"{d}: {lvl}" + (" (not exercised today: leave it out of SCORE ONLY)" if lvl == "absent" else "")
                        for d, lvl in levels.items())
     return (f"Project {project} ({stack}), day {day}, agent(s): {agent}. Story: the developer {rng.choice(STORIES)}.\n"
             f"Developer quality today per dimension -> {traits}.\n"
+            f"Habits to show today (keep FINDINGS consistent with them): {habits}.\n"
             "Show the quality through concrete behaviour (prompts, what they ran, what they accepted), never by stating it.")
 
 
@@ -194,14 +214,18 @@ def job_description() -> Dict[str, str]:
             "(3) every non-null score and every moment has a quote that appears verbatim in the input packet; "
             "(4) each score is within 1 point of the reference answer's score for that dimension, and a dimension the "
             "reference scored is not left null without reason; "
-            "(5) the summary and reasons are concrete, short, and never contradict the FINDINGS section."),
+            "(5) the summary and reasons are concrete, short, and never contradict the FINDINGS section; "
+            "(6) each reason starts with the name of the principle it judges (as listed in the task description)."),
         "synthetic_data_generation_instructions": (
             "Inputs are evidence packets summarising ONE developer-day with AI coding agents, in exactly the layout of "
             "the examples: 'SCORE ONLY:' line, 'PROJECT:' stats line, 'FINDINGS (measured, already final):' bullets, "
-            "'WORK:' with chats, [A0]-style turns, DEV prompts, EDITS, RAN lines with -> ok / -> FAILED, AGENT replies, "
+            "'WORK:' with chats, [A0]-style turns, DEV prompts, EDITS, optional TOOLS lines (plan mode, subagents, skills), "
+            "RAN lines with -> ok / -> FAILED, AGENT replies, "
             "and optional 'ADDED CODE (excerpts):'. Vary languages, stacks, project types, number of chats and turns, "
             "developer skill per dimension (strong, average, weak) and which dimensions appear under SCORE ONLY. "
             "Include realistic messy prompts, blind 'fix it' loops, careful hypothesis-driven debugging, skipped tests, "
+            "plan mode and clarifying questions before building, test-first work, giving the agent a check to run, "
+            "independent review by a subagent, CLAUDE.md updates, huge single-turn edits accepted with a bare 'ok', "
             "pasted secrets shown as [SECRET], risky commands, and good planning. Keep FINDINGS consistent with WORK. "
             "Outputs must follow the task description exactly; every quote must be copied verbatim from the packet."),
     }

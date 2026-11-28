@@ -75,7 +75,8 @@ def parse_session(path: Path) -> Optional[Chat]:
         if ptype == "message" and payload.get("role") == "user":
             prompt = _user_prompt(payload)
             if prompt:
-                turn = Turn(index=len(chat.turns), prompt=prompt, ts=parse_ts(rec.get("timestamp")))
+                images = sum(1 for c in payload.get("content") or [] if isinstance(c, dict) and c.get("type") == "input_image")
+                turn = Turn(index=len(chat.turns), prompt=prompt, ts=parse_ts(rec.get("timestamp")), images=images)
                 chat.turns.append(turn)
         elif turn is None:
             continue
@@ -88,6 +89,9 @@ def parse_session(path: Path) -> Optional[Chat]:
             raw = payload.get("input") if ptype == "custom_tool_call" else payload.get("arguments")
             if name == "apply_patch" or (isinstance(raw, str) and raw.lstrip().startswith("*** Begin Patch")):
                 turn.edits.extend(parse_patch(raw if isinstance(raw, str) else ""))
+                continue
+            if name in ("update_plan", "view_image") or name.startswith("mcp__"):
+                turn.tools.append(name)
                 continue
             cmd_text = _command_from_args(raw)
             if cmd_text and "apply_patch" in cmd_text and "*** Begin Patch" in cmd_text:

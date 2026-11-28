@@ -90,3 +90,23 @@ def test_export_and_metrics():
     assert m["coverage"] == round(2 / 3, 3) and m["within1"] == 0.5
     train, test = split([{"key": str(i), "source": "local"} for i in range(10)], 0.3)
     assert len(test) == 3 and len(train) == 7
+
+
+def test_practice_findings_and_secret_fix():
+    from hindsight.signals import find
+    ts = datetime(2026, 11, 28, 10, tzinfo=timezone.utc)
+    t0 = Turn(0, "add a cache layer for the search endpoint", ts)
+    t0.tools.append("ExitPlanMode")
+    t0.edits += [Edit("tests/test_cache.py", 20, 0, "def test_hit(): ..."), Edit("app/cache.py", 230, 0, "class Cache: ...")]
+    t1 = Turn(1, "ok", ts)
+    t2 = Turn(2, "no, don't use a global dict because it leaks between tenants; run the tests after", ts, images=1)
+    t2.commands.append(Command("pytest -q", 0, False, "3 passed"))
+    msgs = [f.message for f in find([Chat("s", "claude", "/x/app", [t0, t1, t2])])]
+    assert "used plan mode before letting the agent edit" in msgs
+    assert "wrote/updated the test before the code (test-first)" in msgs
+    assert any(m.startswith("accepted a 250-line change with a bare") for m in msgs)
+    assert "corrected the agent and explained why" in msgs
+    assert "gave the agent a check to run and it ran commands" in msgs
+    assert any("screenshot" in m for m in msgs)
+    from hindsight.redact import has_secret
+    assert not has_secret("max_output_tokens=4000") and has_secret("OPENAI_API_KEY=abcdefgh123")

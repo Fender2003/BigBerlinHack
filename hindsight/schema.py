@@ -10,26 +10,56 @@ import re
 from typing import Any, Dict, List, Optional
 
 DIMENSIONS = ["prompt_craft", "design", "debugging", "verification", "security"]
+# The principles each dimension is judged by (shown in the dashboard; the model names one at the start of each reason).
+PRINCIPLES = {
+    "prompt_craft": ["Clear and direct", "Give context", "Acceptance criteria", "Examples", "Steer with reasons"],
+    "design": ["Plan first", "Modular design", "Small changes", "Own the architecture"],
+    "debugging": ["Reproduce first", "Evidence first", "Hypothesis-driven", "Root cause"],
+    "verification": ["Test-first", "Give the agent a check to run", "Own the output", "Independent review", "Finish green"],
+    "security": ["No secrets", "Least privilege", "Validate untrusted input", "Safe commands"],
+}
+SOURCES = [
+    "https://code.claude.com/docs/en/best-practices",
+    "https://code.claude.com/docs/en/common-workflows",
+    "https://academy.claude.com/courses/claude-code-in-action",
+    "https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/overview",
+]
 MIN_QUOTE_CHARS = 12
 
 SYSTEM_PROMPT = """You review ONE DAY of a developer's work on ONE project, done together with AI coding agents.
 Judge the DEVELOPER's decisions (what they asked for, accepted, questioned, verified, secured), not the agent.
+Judge against established software-engineering principles and Anthropic's prompting / Claude Code best practices.
 FINDINGS are measured facts: use them as context, never contradict them.
 
-Dimensions, score 1-5 (3 = competent, 2 = noticeable gaps, 4 = clearly good; 1 and 5 only with strong evidence):
-- prompt_craft: clear intent, constraints, acceptance criteria, useful context. 1 = agent must guess.
-- design: planning, trade-offs, structure the developer steered toward. 1 = fragile design accepted unquestioned.
-- debugging: hypothesis-driven, evidence-rich bug handling. 1 = blind "fix it" loops.
-- verification: tests/checks that meaningfully cover today's changes. 1 = none or hollow.
-- security: awareness of threats relevant to today's changes (secrets, input validation, authz, risky commands).
+Dimensions, score 1-5 (3 = competent, 2 = noticeable gaps, 4 = clearly good; 1 and 5 only with strong evidence).
+Each lists the principles it is judged by:
+- prompt_craft: Clear and direct (say what to do and why); Give context the agent cannot see (files, identifiers,
+  exact errors, screenshots, CLAUDE.md/AGENTS.md); Acceptance criteria (constraints, expected output, definition of done);
+  Examples (sample input/output); Steer with reasons (when correcting, say what is wrong and why; never just repeat
+  a failed prompt). 1 = the agent must guess.
+- design: Plan first (plan mode, ask for a plan, trade-offs or alternatives, let the agent ask questions before
+  building); Modular design (separation of concerns, SOLID, simple over clever); Small changes (reviewable steps
+  instead of one huge edit); Own the architecture (steer structure, do not accept whatever comes back).
+  1 = fragile design accepted unquestioned.
+- debugging: Reproduce first; Evidence first (share the exact error, log or failing test); Hypothesis-driven (narrow
+  the cause, test one idea at a time); Root cause (fix the cause, not the symptom). 1 = blind "fix it" loops.
+- verification: Test-first or tests that cover today's change; Give the agent a check to run (tests, typecheck, lint,
+  build) and make it run it; Own the output (read and question generated code, no bare "ok" on big changes);
+  Independent review (fresh subagent or reviewer); Finish green (the day does not end on failing tests).
+  1 = none or hollow.
+- security: No secrets in prompts or code; Least privilege (agent permissions, scopes, access); Validate untrusted input
+  (injection, XSS, path traversal, authn/authz); Safe commands (no rm -rf, force push, curl | sh, --no-verify without
+  reason).
 
 Rules:
 - Score ONLY the dimensions listed in SCORE ONLY. Every other dimension gets score null, reason "", quote "".
 - Use null too when the packet does not show enough to judge.
-- reason: at most 20 words, concrete.
-- quote: 3-25 words copied EXACTLY from the packet (a DEV prompt, AGENT reply, RAN line, finding or code line).
+- reason: start with the principle it is about, then a colon, then at most 20 concrete words.
+  Example: "Root cause: shared the traceback and a hypothesis, then fixed the import order."
+- quote: 3-25 words copied EXACTLY from the packet (a DEV prompt, AGENT reply, RAN line, TOOLS line, finding or code line).
 - summary: at most 60 words: what was built today, its state, what still needs attention.
-- moments: 0-2 notable developer decisions, kind "strength" or "risk", note at most 18 words, with a quote.
+- moments: 0-2 notable developer decisions, kind "strength" or "risk", note at most 18 words naming the principle,
+  with a quote.
 
 Reply with JSON only:
 {"summary": "...", "dimensions": {"prompt_craft": {"score": 1-5 or null, "reason": "...", "quote": "..."},

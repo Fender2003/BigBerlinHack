@@ -21,6 +21,24 @@ SECURITY_TOPIC_RE = re.compile(
     r"encrypt\w*|cors|session|cookie|oauth|jwt|subprocess|eval\(|exec\()", re.I)
 
 
+TEST_FILE_RE = re.compile(r"(^|/)(tests?|__tests__|spec)/|(^|/)test_[^/]+$|_test\.[a-z]+$|\.(test|spec)\.[a-z]+$", re.I)
+MEMORY_FILE_RE = re.compile(r"(^|/)(CLAUDE|AGENTS|GEMINI)\.md$|(^|/)\.cursorrules$|(^|/)\.claude/(commands|skills|agents)/", re.I)
+INTERVIEW_RE = re.compile(r"\b(ask me (any |some )?(clarifying )?questions|interview me|before (you )?(start|build|writ|cod)\w*,? ask)", re.I)
+CHECK_TO_RUN_RE = re.compile(r"\b(run (the )?(tests?|test suite|pytest|linter|lint|typecheck|build)|make sure (the )?(tests?|build|lint)\w* pass|"
+                             r"until (the )?tests? pass|verify (it|this|that) (works|by)|tsc --noEmit|npm (run )?(test|lint|build))", re.I)
+REVIEW_RE = re.compile(r"\b(review|audit|double[- ]check|second opinion|critique)\b", re.I)
+STEER_RE = re.compile(r"^(no|nope|don'?t|stop|instead|that'?s (wrong|not)|not like that|revert|undo)\b", re.I)
+REASON_RE = re.compile(r"\b(because|since|so that|otherwise|the reason)\b", re.I)
+ACK_RE = re.compile(r"^(ok(ay)?|thanks?( you)?|great|nice|cool|perfect|looks good|lgtm|continue|go on|next|yes|yep|sure|done)[.! ]*$", re.I)
+PLAN_TOOLS = {"ExitPlanMode", "EnterPlanMode"}
+BIG_TURN_LINES = 400
+BIG_ACCEPT_LINES = 200
+
+
+def _norm(text: str) -> str:
+    return " ".join(re.sub(r"[^a-z0-9 ]", " ", text.lower()).split())
+
+
 @dataclass
 class Finding:
     dimension: str
@@ -46,6 +64,7 @@ def find(chats: List[Chat]) -> List[Finding]:
     for ci, chat in enumerate(chats):
         L = letter(ci)
         vague_run = 0
+        prev = None
         for t in chat.turns:
             words = len(t.prompt.split())
             if VAGUE_RE.match(t.prompt.strip()) and words <= 8:
@@ -70,10 +89,44 @@ def find(chats: List[Chat]) -> List[Finding]:
                 status = "failed" if cmd.failed else "passed"
                 out.append(Finding("verification", +1 if not cmd.failed else -1,
                                    f"test run {status}: {cmd.cmd[:60]}", L, t.index))
+            out.extend(_practice_findings(prev, t, L))
+            prev = t
     if any_edits and not all_tests and lines >= 40:
         out.append(Finding("verification", -1, f"{lines} lines changed today and no test run recorded"))
     if all_tests and all_tests[-1].failed:
         out.append(Finding("verification", -1, "last test run of the day failed"))
+    return out
+
+
+def _practice_findings(prev, t, L: str) -> List[Finding]:
+    """Engineering principles and Claude Code best practices visible in one turn (see PRINCIPLES in schema.py)."""
+    out: List[Finding] = []
+    tool_names = [x.split(":")[0] for x in t.tools]
+    if any(n in PLAN_TOOLS for n in tool_names):
+        out.append(Finding("design", +1, "used plan mode before letting the agent edit", L, t.index))
+    if INTERVIEW_RE.search(t.prompt):
+        out.append(Finding("design", +1, "had the agent ask clarifying questions before building", L, t.index))
+    if t.lines_changed >= BIG_TURN_LINES:
+        out.append(Finding("design", -1, f"one turn changed {t.lines_changed} lines (hard to review)", L, t.index))
+    if any(MEMORY_FILE_RE.search(e.path) for e in t.edits):
+        out.append(Finding("prompt_craft", +1, "updated the agent's project memory / instructions (CLAUDE.md, AGENTS.md, commands)", L, t.index))
+    if t.images:
+        out.append(Finding("prompt_craft", +1, f"attached {t.images} screenshot(s)/image(s) as context", L, t.index))
+    if prev is not None and STEER_RE.match(t.prompt.strip()) and REASON_RE.search(t.prompt):
+        out.append(Finding("prompt_craft", +1, "corrected the agent and explained why", L, t.index))
+    if prev is not None and len(t.prompt) >= 20 and _norm(t.prompt) == _norm(prev.prompt):
+        out.append(Finding("prompt_craft", -1, "repeated the same prompt instead of adding information", L, t.index))
+    if CHECK_TO_RUN_RE.search(t.prompt) and t.commands:
+        out.append(Finding("verification", +1, "gave the agent a check to run and it ran commands", L, t.index))
+    code_edits = [i for i, e in enumerate(t.edits) if not TEST_FILE_RE.search(e.path)]
+    test_edits = [i for i, e in enumerate(t.edits) if TEST_FILE_RE.search(e.path)]
+    if test_edits and code_edits and test_edits[0] < code_edits[0]:
+        out.append(Finding("verification", +1, "wrote/updated the test before the code (test-first)", L, t.index))
+    if any(n in ("Agent", "Task") and REVIEW_RE.search(x) for n, x in zip(tool_names, t.tools)) or \
+            (prev is not None and prev.lines_changed >= 40 and REVIEW_RE.search(t.prompt) and len(t.prompt.split()) >= 4):
+        out.append(Finding("verification", +1, "asked for an independent review of the change", L, t.index))
+    if prev is not None and prev.lines_changed >= BIG_ACCEPT_LINES and ACK_RE.match(t.prompt.strip()):
+        out.append(Finding("verification", -1, f"accepted a {prev.lines_changed}-line change with a bare '{t.prompt.strip()[:12]}'", L, t.index))
     return out
 
 

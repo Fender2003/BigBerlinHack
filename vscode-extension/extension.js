@@ -265,11 +265,8 @@ async function askHistory() {
   let out;
   try { out = JSON.parse(await runCli(["ask", question, "--json"], 120000)); }
   catch (e) { vscode.window.showErrorMessage(`Hindsight: ${e.message.slice(0, 200)}`); return; }
-  const pick = await vscode.window.showInformationMessage(out.answer, ...(out.sql ? ["Show SQL"] : []), "Read aloud", "Ask again");
-  if (pick === "Show SQL") {
-    const doc = await vscode.workspace.openTextDocument({ language: "sql", content: `-- ${question}\n-- answered with ${out.engine}\n${out.sql}\n` });
-    vscode.window.showTextDocument(doc, { preview: true });
-  } else if (pick === "Read aloud") {
+  const pick = await vscode.window.showInformationMessage(out.answer, "Read aloud", "Ask again");
+  if (pick === "Read aloud") {
     const f = path.join(os.tmpdir(), `hindsight-answer-${Date.now()}.wav`);
     try { await runCli(["speak", out.answer, "--out", f], 60000); execFile("afplay", [f], () => fs.unlink(f, () => {})); }
     catch { if (process.platform === "darwin") execFile("say", [out.answer.slice(0, 600)], () => {}); }

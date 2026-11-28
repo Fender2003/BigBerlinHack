@@ -148,15 +148,27 @@ function page(webview, data, error) {
   button.primary { background: var(--accent); color: #fff; }
   .hist { margin-bottom: 10px; } .hist small { opacity: .65; }
   .foot { opacity: .55; font-size: 11px; margin-top: 8px; }
+  .toggles { border: 1px solid var(--track); border-radius: 12px; padding: 4px 14px; margin: 4px 0 14px; }
+  .tg { display: flex; align-items: center; gap: 10px; padding: 10px 0; cursor: pointer; }
+  .tg + .tg { border-top: 1px solid var(--track); }
+  .tg .txt { flex: 1; } .tg .txt b { display: block; font-weight: 600; } .tg .txt small { opacity: .65; font-size: 11px; line-height: 1.35; display: block; margin-top: 2px; }
+  .sw { width: 32px; height: 18px; border-radius: 99px; background: var(--track); position: relative; flex: none; transition: background .15s; }
+  .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .sw.on { background: var(--accent); } .sw.on::after { left: 16px; }
   </style></head><body>
   <div class="btns"><button class="primary" data-cmd="hindsight.reviewNow">Review today</button><button data-cmd="hindsight.listen" title="Read today's review aloud">🔊 Listen</button><button data-cmd="hindsight.openDashboard">Dashboard</button></div>
   ${picker}
   ${note}
   ${data?.history?.length > 1 ? `<div class="hist"><small>${esc(data.project)}: last ${data.history.length} days</small>${spark(data.history)}</div>` : ""}
   ${reviews.map(reviewHtml).join("")}
+  <div class="toggles">
+    <div class="tg" data-toggle="liveNudges" role="switch" aria-checked="${!!cfg("liveNudges")}"><div class="txt"><b>Live nudges</b><small>Warns you while you work: huge edits, “fix it” loops, pasted keys, risky commands, no tests.</small></div><span class="sw ${cfg("liveNudges") ? "on" : ""}"></span></div>
+    <div class="tg" data-toggle="trackEditor" role="switch" aria-checked="${!!cfg("trackEditor")}"><div class="txt"><b>Editor signals</b><small>Opt-in: notes which of the agent's files you open and edit (paths and counts only, stays on this Mac).</small></div><span class="sw ${cfg("trackEditor") ? "on" : ""}"></span></div>
+  </div>
   <div class="foot">● offline · ${data?.via === "server" ? "from hindsight serve" : "from the hindsight CLI"}</div>
   <script nonce="${nonce}">const vs = acquireVsCodeApi(); document.querySelectorAll("button[data-cmd]").forEach(b => b.onclick = () => vs.postMessage({ cmd: b.dataset.cmd }));
-  const sel = document.getElementById("proj"); if (sel) sel.onchange = () => vs.postMessage({ pick: sel.value });</script>
+  const sel = document.getElementById("proj"); if (sel) sel.onchange = () => vs.postMessage({ pick: sel.value });
+  document.querySelectorAll("[data-toggle]").forEach(t => t.onclick = () => vs.postMessage({ toggle: t.dataset.toggle }));</script>
   </body></html>`;
 }
 
@@ -193,6 +205,13 @@ class TodayView {
     view.webview.options = { enableScripts: true };
     view.webview.onDidReceiveMessage((m) => {
       if (typeof m?.pick === "string" && m.pick.length < 200) { pickedProject = m.pick; this.state?.update("hindsight.project", m.pick); this.refresh(); }
+      else if (m?.toggle === "liveNudges" || m?.toggle === "trackEditor") {
+        const conf = vscode.workspace.getConfiguration("hindsight"), on = !conf.get(m.toggle);
+        conf.update(m.toggle, on, vscode.ConfigurationTarget.Global).then(() => {
+          this.refresh();
+          vscode.window.setStatusBarMessage(`Hindsight: ${m.toggle === "liveNudges" ? "live nudges" : "editor signals"} ${on ? "on" : "off"}`, 3000);
+        });
+      }
       else if (typeof m?.cmd === "string" && m.cmd.startsWith("hindsight.")) vscode.commands.executeCommand(m.cmd);
     });
     view.onDidChangeVisibility(() => view.visible && this.refresh());
@@ -270,6 +289,9 @@ function activate(context) {
   loadToday().then((d) => updateStatus(status, d)).catch(() => {});
   startLiveCoach(context, status);
   startEditorSignals(context, cfg);
+  context.subscriptions.push(vscode.workspace.onDidChangeConfiguration((e) => {
+    if (e.affectsConfiguration("hindsight.liveNudges") || e.affectsConfiguration("hindsight.trackEditor")) view.refresh();
+  }));
 }
 
 function deactivate() {}

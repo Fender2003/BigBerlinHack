@@ -19,10 +19,20 @@ function fetchLocal(url) {
   });
 }
 
+// Find the CLI: the setting if changed, else a .venv in the open workspace or the default repo checkout, else PATH.
+function resolveCli() {
+  const fs = require("fs"), path = require("path"), home = require("os").homedir();
+  const set = cfg("cliPath").replace(/^~(?=\/)/, home);
+  if (set !== "hindsight") return set;
+  const roots = (vscode.workspace.workspaceFolders || []).map((f) => f.uri.fsPath).concat([path.join(home, "BigBerlinHack")]);
+  for (const r of roots) { const c = path.join(r, ".venv", "bin", "hindsight"); if (fs.existsSync(c)) return c; }
+  return set;
+}
+
 function runCli(args) {
   return new Promise((resolve, reject) => {
     const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-    const cli = cfg("cliPath").replace(/^~(?=\/)/, require("os").homedir());
+    const cli = resolveCli();
     execFile(cli, args, { cwd, maxBuffer: 10 * 1024 * 1024, timeout: 600000 }, (err, stdout, stderr) =>
       err ? reject(new Error(stderr || err.message)) : resolve(stdout));
   });

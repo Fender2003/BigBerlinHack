@@ -3,12 +3,13 @@
 base:
   task: question-answering
   student_model_name: Qwen3.5-2B
-  teacher_model_name: zai.glm-5.3-low-thinking
+  # GLM-5.3-flash: ~10x cheaper synthgen than GLM-5.3 ($6.70 vs $68 per ~2k rows on our packets).
+  teacher_model_name: zai.glm-5.3-flash-low-thinking
   random_seed: 123
 
 synthgen:
   output_is_json: true
-  train_generation_target: 2000   # default is 10000; start smaller to save credits, expand later
+  train_generation_target: 3000   # default is 10000; ~$13 with the flash teacher
   teacher_temperature: 0.6
   validation_max_total_length: 30000
 

@@ -27,7 +27,7 @@ Your code and prompts never leave the machine.
 
 ```bash
 uv venv && uv pip install -e ".[dev]"
-cp .env.example .env                       # add NEBIUS_API_KEY
+cp .env.example .env                       # add NEBIUS_API_KEY (teacher: DeepSeek-V4-Pro on Nebius)
 
 hindsight packets                          # your local sessions -> data/local/packets.jsonl (redacted, git-ignored)
 hindsight synth --n 80                     # fictional developer-days -> data/synthetic/packets.jsonl
@@ -44,18 +44,44 @@ distil slm download --destination models/hindsight <slm-id>
 
 ## Running offline on a Mac
 
-See [scripts/merge_adapter.py](scripts/merge_adapter.py). It merges the LoRA adapter, converts it to MLX and serves an
-OpenAI-compatible endpoint on `127.0.0.1:8080`.
+```bash
+uv pip install --python .venv/bin/python mlx-lm
+# base model for the "before" numbers (4-bit, ~1.3 GB)
+.venv/bin/python -c "from huggingface_hub import snapshot_download as s; s('mlx-community/Qwen3.5-2B-4bit', local_dir='models/base-mlx')"
+# fine-tuned model: merge the distil LoRA adapter, then quantize to MLX 4-bit (see scripts/merge_adapter.py)
+scripts/serve_local.sh base     # 127.0.0.1:8081
+scripts/serve_local.sh tuned    # 127.0.0.1:8080
+```
+
+Turn the Wi-Fi off, then:
 
 ```bash
-hindsight review                           # latest project-day, fully offline
-hindsight eval --name base-2b  --base-url http://127.0.0.1:8081/v1 --model base
-hindsight eval --name hindsight-2b --base-url http://127.0.0.1:8080/v1 --model hindsight
+hindsight review                           # latest project-day, fully offline (saved to data/reviews.jsonl)
+hindsight review --last 10                 # review the 10 most recent project-days
+hindsight eval --name base-2b      --base-url http://127.0.0.1:8081/v1
+hindsight eval --name hindsight-2b --base-url http://127.0.0.1:8080/v1
 hindsight compare runs/base-2b.json runs/hindsight-2b.json
+hindsight serve                            # dashboard on http://127.0.0.1:8765
 ```
 
 `hindsight eval` measures everything offline and without an LLM judge: valid JSON, schema, quotes found word for
 word, coverage of the teacher's scores, agreement within 1 point, MAE, and latency.
+
+## Dashboard and VS Code extension
+
+`hindsight serve` is a single-file dashboard served by the Python standard library on 127.0.0.1: no CDN, no external
+requests. It shows:
+
+* **Days**: per project, the overall score per day, and each day's review: summary, five dimension scores with reasons
+  and the verbatim quote behind each one, strengths/risks, and the rule-based findings.
+* **Trends**: per-dimension averages across all projects, whether each is improving, and the latest risks.
+* **Base vs fine-tuned**: every `runs/*.json` eval side by side, plus per-example grounded scores.
+
+Reviews come from `data/reviews.jsonl` (local model). Until you have run the local model, your own days' teacher labels
+from `data/labeled.jsonl` are shown and marked "teacher label".
+
+[`vscode-extension/`](vscode-extension/) puts today's average in the status bar and opens today's review in a side panel.
+It reads from `hindsight serve` or falls back to `hindsight today`.
 
 ## Layout
 
@@ -67,4 +93,6 @@ word, coverage of the teacher's scores, agreement within 1 point, MAE, and laten
 | `hindsight/schema.py` | system prompt, JSON schema, contract check |
 | `hindsight/dataset.py` | synthetic packets, teacher labels, distil labs export |
 | `hindsight/evaluate.py` | held-out metrics |
+| `hindsight/store.py`, `server.py`, `web/` | review store and the offline dashboard |
+| `vscode-extension/` | status bar + side panel with today's review |
 | `distil/` | `config.yaml` and `job_description.json` for distil labs |

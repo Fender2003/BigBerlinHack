@@ -1,0 +1,6 @@
+# distil labs runs
+
+| when (UTC+1) | what | id | notes |
+|---|---|---|---|
+| 2026-11-28 12:40 | seed dataset upload | `2144840c-0f3a-4f23-996d-0c3d8121c765` | 98 train / 53 test (79 real + 75 synthetic packets, teacher DeepSeek-V4-Pro) |
+| 2026-11-28 12:45 | synthetic train data (3000 target, GLM-5.3-flash) | `9bd1dcd2-1377-4da4-9317-327e10916b92` | est. $13.39 |

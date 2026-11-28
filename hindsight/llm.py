@@ -81,7 +81,7 @@ def synth_teacher() -> ChatClient:
 
 def local(model: Optional[str] = None, base_url: Optional[str] = None) -> ChatClient:
     return ChatClient(base_url or os.environ.get("HINDSIGHT_LOCAL_BASE_URL", "http://127.0.0.1:8080/v1"),
-                      model or os.environ.get("HINDSIGHT_LOCAL_MODEL", "hindsight"),
+                      model or os.environ.get("HINDSIGHT_LOCAL_MODEL", "default_model"),
                       os.environ.get("HINDSIGHT_LOCAL_API_KEY", "EMPTY"),
                       json_schema=os.environ.get("HINDSIGHT_LOCAL_JSON_SCHEMA", "0") == "1")
 

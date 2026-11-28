@@ -663,7 +663,24 @@ function renderEval() {
         <div class="legend">${runs.map(r => `<span><i style="background:${pal[rank(r.name)]}"></i>${esc(runLabel(r.name))}</span>`).join("")}</div></div>
     </div>
     <div class="card" style="margin-bottom:28px"><h2>Held-out metrics</h2><table><thead><tr><th>metric</th>${runs.map(r => `<th>${esc(runLabel(r.name))}<br><span class="quote" style="font-style:normal">${esc(r.name)}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="card" id="distilcard" style="margin-bottom:28px"><h2>distil labs judge <span class="tag">LLM-AS-A-JUDGE · GLM-5.3</span></h2><div class="today">Loading…</div></div>
     ${examples ? `<div class="card"><h2>Per day: base vs fine-tuned</h2>${examples}</div>` : ""}`;
+  loadDistil();
+}
+
+// distil labs' own scores: a GLM-5.3 judge marks each held-out answer good / bad against DeepSeek's answer key.
+async function loadDistil() {
+  let d; try { d = await (await fetch("/api/distil")).json(); } catch { return; }
+  const card = $("#distilcard"); if (!card) return;
+  if (!d.entries?.length) { card.innerHTML = `<h2>distil labs judge</h2><div class="today">No distil scores saved yet: <code>hindsight distil-metrics --slm &lt;id&gt;</code></div>`; return; }
+  const groups = {}; for (const e of d.entries) (groups[e.test_set] ||= []).push(e);
+  const pal = { base: "var(--faint)", tuned: "var(--accent)", teacher: "var(--d3)" };
+  const bar = (e, k) => { const v = e[k] || 0; return `<div class="hbar"><span>${esc(e.label)}</span><span class="track"><i style="width:${Math.max(2, v * 100)}%;background:${pal[e.kind]}"></i></span><b>${Math.round(v * 100)}%</b></div>`; };
+  card.innerHTML = `<h2>distil labs judge <span class="tag">LLM-AS-A-JUDGE · GLM-5.3</span></h2>
+    <div class="today" style="margin-bottom:14px">distil's platform scores: a GLM-5.3 judge marks each held-out review as good only if it is valid JSON, respects SCORE ONLY, quotes verbatim, stays within 1 point of the answer key and names the principle. All-or-nothing per day, so it is stricter than our check above.</div>
+    ${Object.entries(groups).map(([t, es]) => `<h4 style="margin:18px 0 4px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">${esc(t)}</h4>
+      ${es.sort((a, b) => ["base", "tuned", "teacher"].indexOf(a.kind) - ["base", "tuned", "teacher"].indexOf(b.kind)).map(e => bar(e, "llm-as-a-judge")).join("")}`).join("")}
+    <div class="legend"><span><i style="background:var(--faint)"></i>base model</span><span><i style="background:var(--accent)"></i>fine-tuned</span><span><i style="background:var(--d3)"></i>GLM-5.3 teacher</span></div>`;
 }
 
 

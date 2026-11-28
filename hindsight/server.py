@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 from urllib.parse import parse_qs, urlparse
 
-from . import agent_rules, analytics, auth, coach, digest, store, voice
+from . import agent_rules, analytics, auth, coach, digest, safe_io, store, voice
 from .schema import DIMENSIONS
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -287,6 +287,11 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/script":
             r = next((x for x in reviews if x["key"] == q.get("key", [""])[0]), None)
             return self._json({"text": coach.review_script(r) if r else ""})
+        if url.path == "/api/distil":
+            try:
+                return self._json(json.loads(safe_io.read_text(self.runs_path / "distil.json")))
+            except (OSError, ValueError):
+                return self._json({"entries": []})
         if url.path == "/api/runs":
             return self._json(store.load_runs(self.runs_path))
         return self._json({"error": "not found"}, 404)

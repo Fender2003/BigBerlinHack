@@ -113,6 +113,8 @@ def overall(judgment: Dict[str, Any]) -> Optional[float]:
 def load_runs(runs: Path = RUNS) -> List[Dict[str, Any]]:
     out = []
     for p in sorted(runs.glob("*.json")) if runs.exists() else []:
+        if p.name == "distil.json":
+            continue
         try:
             data = json.loads(safe_io.read_text(p))
         except (OSError, ValueError):

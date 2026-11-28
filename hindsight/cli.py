@@ -166,6 +166,35 @@ def cmd_today(a):
     print(json.dumps(today(store.load_reviews(), a.project, store.load_settings()), ensure_ascii=False))
 
 
+def cmd_distil_metrics(a):
+    """Fetch distil labs' own judge scores (base vs fine-tuned SLM, and teacher evaluations) into runs/distil.json."""
+    import subprocess
+    out = Path(a.out)
+    try:
+        data = json.loads(safe_io.read_text(out))
+    except (OSError, ValueError):
+        data = {"entries": []}
+    def fetch(args):
+        res = subprocess.run(["distil", *args, "--output", "json"], capture_output=True, text=True, timeout=120)  # noqa: S603,S607
+        if res.returncode:
+            sys.exit(f"distil {' '.join(args)} failed: {res.stderr.strip()[:200]}")
+        return json.loads(res.stdout)
+    entries = [e for e in data["entries"] if e.get("id") not in set(a.slm + a.teacher)]
+    for sid in a.slm:
+        m = fetch(["slm", "metrics", sid])
+        for kind, key in (("base", "base_model_performance"), ("tuned", "tuned_model_performance")):
+            if key in m:
+                entries.append({"id": sid, "kind": kind, "label": f"{a.label} · {'base' if kind == 'base' else 'fine-tuned'}",
+                                "test_set": a.test_set, **m[key]})
+    for tid in a.teacher:
+        m = fetch(["teacher-evaluation", "metrics", tid])
+        entries.append({"id": tid, "kind": "teacher", "label": f"GLM-5.3 teacher ({tid[:8]})", "test_set": a.test_set,
+                        **m.get("teacher_performance", {})})
+    safe_io.write_text(out, json.dumps({"entries": entries}, indent=1))
+    for e in entries:
+        print(f"{e['label']:<45} judge {e.get('llm-as-a-judge', 0):.3f}  ref-free {e.get('llm-as-a-judge-reference-free', 0):.3f}  ({e['test_set']})")
+
+
 def cmd_lock(a):
     """Two-factor lock for the dashboard: password + SMS code via Vonage Verify."""
     import getpass
@@ -321,6 +350,14 @@ def main(argv=None):
     s = sub.add_parser("today", help="print today's stored review(s) as JSON (no model call)")
     s.add_argument("--project", help="one project (falls back to its latest day)")
     s.set_defaults(fn=cmd_today)
+
+    s = sub.add_parser("distil-metrics", help="save distil labs' own judge scores (base / fine-tuned / teacher) for the dashboard")
+    s.add_argument("--slm", nargs="*", default=[])
+    s.add_argument("--teacher", nargs="*", default=[])
+    s.add_argument("--label", default="Qwen3.5-2B")
+    s.add_argument("--test-set", default="v2 rubric, 56 held-out days")
+    s.add_argument("--out", default="runs/distil.json")
+    s.set_defaults(fn=cmd_distil_metrics)
 
     s = sub.add_parser("lock", help="2-step login for the dashboard (password + SMS code via Vonage Verify)")
     s.add_argument("action", choices=["setup", "on", "off", "status"])

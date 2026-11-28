@@ -111,3 +111,19 @@ def test_practice_findings_and_secret_fix():
     assert any("screenshot" in m for m in msgs)
     from hindsight.redact import has_secret
     assert not has_secret("max_output_tokens=4000") and has_secret("OPENAI_API_" + "KEY=" + "q" * 11)
+
+
+def test_analytics_rows_and_read_only_guard():
+    import pytest
+    from hindsight import analytics
+    rev = {"key": "a@2026-11-28", "project": "a", "day": "2026-11-28", "origin": "teacher", "model": "m",
+           "judgment": {"summary": "s", "moments": [], "dimensions": {d: {"score": 4 if d == "design" else None}
+                        for d in ["prompt_craft", "design", "debugging", "verification", "security"]}},
+           "findings": ["[-] verification: 120 lines changed today and no test run recorded"], "day_stats": {"turns": 3}}
+    revs, finds = analytics._rows([rev])
+    assert revs[0]["day_score"] == 80 and revs[0]["design"] == 4 and revs[0]["turns"] == 3
+    assert finds[0]["kind"] == "N lines changed today and no test run recorded" and finds[0]["positive"] == 0
+    for bad in ["DROP TABLE reviews", "SELECT 1; DROP TABLE reviews", "INSERT INTO reviews VALUES (1)"]:
+        with pytest.raises(ValueError):
+            analytics.run_sql(bad, [])
+    assert analytics._param("a\\b\nc") == "a\\\\b\\nc"

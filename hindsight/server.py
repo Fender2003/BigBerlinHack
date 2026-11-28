@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 from urllib.parse import parse_qs, urlparse
 
-from . import coach, store, voice
+from . import analytics, coach, store, voice
 from .schema import DIMENSIONS
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -200,6 +200,11 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/settings":
             st = store.load_settings(self.settings_path)
             return self._json({**st, "projects": selected_projects(reviews, st), "explicit": bool(st.get("projects"))})
+        if url.path == "/api/insights":
+            if not analytics.available():
+                return self._json({"error": "chdb not installed (uv pip install chdb)"}, 503)
+            names = [p for p in (q.get("projects", [""])[0] or "").split(",") if p][:200]
+            return self._json(analytics.insights(reviews, names))
         if url.path == "/api/voice":
             return self._json({"gradium": voice.enabled()})
         if url.path == "/api/script":

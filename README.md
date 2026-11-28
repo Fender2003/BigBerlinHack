@@ -103,6 +103,18 @@ from `data/labeled.jsonl` are shown and marked "teacher label".
 [`vscode-extension/`](vscode-extension/) puts today's average in the status bar and opens today's review in a side panel.
 It reads from `hindsight serve` or falls back to `hindsight today`.
 
+## Insights with ClickHouse (chDB)
+
+Every review, score and rule finding is mirrored into an embedded ClickHouse database (`data/hindsight.chdb`, via
+[chDB](https://clickhouse.com/chdb): in-process, no server, works offline). The dashboard's **Insights** tab runs the
+SQL behind your recurring mistakes, best weekday, weekly score trend, testing habit and a project leaderboard; each card
+shows its query. Ask your own questions from the terminal (read-only, parameterised, no SQL built from data):
+
+```bash
+hindsight sql "SELECT kind, count() AS times FROM findings WHERE positive = 0 GROUP BY kind ORDER BY times DESC LIMIT 5"
+hindsight sql "SELECT toDayOfWeek(day) AS dow, round(avg(day_score)) FROM reviews GROUP BY dow ORDER BY dow"
+```
+
 ## Voice (Gradium)
 
 Click **🔊 Listen** on any day report (dashboard or VS Code) to hear it, or open **🎙 Ask Hindsight** and ask
@@ -130,6 +142,7 @@ sees text, pinned dependencies and model revisions. `semgrep` (python, javascrip
 | `hindsight/store.py`, `server.py`, `web/` | review store and the offline dashboard |
 | `vscode-extension/` | status bar + side panel with today's review |
 | `hindsight/voice.py`, `coach.py` | Gradium voice and the spoken Q&A |
+| `hindsight/analytics.py` | chDB (embedded ClickHouse) store, Insights SQL, `hindsight sql` |
 | `distil/` | `config.yaml` and `job_description.json` for distil labs |
 
 ## Status and things only you can do

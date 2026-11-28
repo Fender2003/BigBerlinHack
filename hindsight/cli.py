@@ -2,7 +2,7 @@
 
 Data + training:   packets, synth, label, export, job-description
 Evaluation:        eval, compare
-Offline use:       days, review, today, serve
+Offline use:       days, review, today, serve, sql
 """
 from __future__ import annotations
 
@@ -166,6 +166,16 @@ def cmd_today(a):
     print(json.dumps(today(store.load_reviews(), a.project, store.load_settings()), ensure_ascii=False))
 
 
+def cmd_sql(a):
+    from . import analytics
+    if not analytics.available():
+        sys.exit("chDB is not installed: uv pip install chdb")
+    try:
+        print(analytics.run_sql(a.query, store.load_reviews()))
+    except ValueError as exc:
+        sys.exit(str(exc))
+
+
 def cmd_serve(a):
     from .server import serve
     serve(a.host, a.port)
@@ -248,6 +258,11 @@ def main(argv=None):
     s = sub.add_parser("today", help="print today's stored review(s) as JSON (no model call)")
     s.add_argument("--project", help="one project (falls back to its latest day)")
     s.set_defaults(fn=cmd_today)
+
+    s = sub.add_parser("sql", help="read-only ClickHouse SQL (chDB) over your review history, e.g. "
+                                   "\"SELECT project, avg(day_score) FROM reviews GROUP BY project\"")
+    s.add_argument("query")
+    s.set_defaults(fn=cmd_sql)
 
     s = sub.add_parser("serve", help="local dashboard: scores, trends, quotes, base-vs-tuned eval (offline)")
     s.add_argument("--host", default="127.0.0.1")

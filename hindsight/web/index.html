@@ -166,6 +166,16 @@ details { border-top: 1px solid var(--line); padding: 14px 0; } summary { cursor
 .askrow input { flex: 1; border: 1px solid var(--line); background: var(--tile); color: var(--ink); border-radius: 10px; padding: 9px 11px; font: inherit; font-size: 14px; min-width: 0; }
 .hints { padding: 0 18px; display: flex; gap: 6px; flex-wrap: wrap; }
 .hints button { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 99px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+
+/* insights (chDB) */
+pre.sql { background: var(--tile); border-radius: 10px; padding: 12px 14px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); white-space: pre-wrap; margin: 10px 0 0; }
+.hbar { display: grid; grid-template-columns: minmax(0, 1fr) 160px 48px; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.hbar:first-child { border-top: 0; }
+.hbar .track { height: 8px; background: var(--chip); border-radius: 99px; overflow: hidden; }
+.hbar .track i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+.hbar b { text-align: right; font-weight: 600; }
+.engine { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); background: var(--tile); border: 1px solid var(--line); padding: 6px 12px; border-radius: 99px; margin-bottom: 32px; }
+@media (max-width: 700px) { .hbar { grid-template-columns: minmax(0, 1fr) 90px 40px; } }
 </style>
 </head>
 <body>
@@ -175,7 +185,7 @@ details { border-top: 1px solid var(--line); padding: 14px 0; } summary { cursor
   <div class="status"><span class="dot"></span><span id="status">Offline · served from 127.0.0.1</span></div>
 </header>
 <main>
-  <div class="tabs"><a href="#/" id="nav-days">Projects</a><a href="#/trends" id="nav-trends">Trends</a><a href="#/eval" id="nav-eval">Base vs fine-tuned</a></div>
+  <div class="tabs"><a href="#/" id="nav-days">Projects</a><a href="#/trends" id="nav-trends">Trends</a><a href="#/insights" id="nav-insights">Insights</a><a href="#/eval" id="nav-eval">Base vs fine-tuned</a></div>
   <div id="app"><div class="empty">Loading…</div></div>
 </main>
 <div class="picker" id="picker"></div>
@@ -229,7 +239,8 @@ document.addEventListener("keydown", (e) => {
 
 function route() {
   const h = location.hash || "#/";
-  for (const id of ["days", "trends", "eval"]) $("#nav-" + id).classList.remove("on");
+  for (const id of ["days", "trends", "insights", "eval"]) $("#nav-" + id).classList.remove("on");
+  if (h.startsWith("#/insights")) { $("#nav-insights").classList.add("on"); return renderInsights(); }
   if (h.startsWith("#/eval")) { $("#nav-eval").classList.add("on"); return renderEval(); }
   if (h.startsWith("#/trends")) { $("#nav-trends").classList.add("on"); return renderTrends(); }
   $("#nav-days").classList.add("on"); renderProjects();
@@ -599,6 +610,43 @@ function renderEval() {
     </div>
     <div class="card" style="margin-bottom:28px"><h2>Held-out metrics</h2><table><thead><tr><th>metric</th>${runs.map(r => `<th>${esc(runLabel(r.name))}<br><span class="quote" style="font-style:normal">${esc(r.name)}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
     ${examples ? `<div class="card"><h2>Per day: base vs fine-tuned</h2>${examples}</div>` : ""}`;
+}
+
+
+// ---------------- Insights: SQL over your history with chDB (embedded ClickHouse) ----------------
+async function renderInsights() {
+  $("#app").innerHTML = `<div class="empty">Running ClickHouse queries…</div>`;
+  let d;
+  try { const r = await fetch("/api/insights?projects=" + encodeURIComponent(selectedNames().join(","))); d = await r.json(); if (!r.ok) throw new Error(d.error); }
+  catch (e) { $("#app").innerHTML = `<div class="card empty">Insights need chDB: <code>uv pip install chdb</code>. ${esc(e.message || "")}</div>`; return; }
+  const sql = (k) => `<details><summary style="font-size:13px;color:var(--muted)">SQL</summary><pre class="sql">${esc(d.sql[k])}</pre></details>`;
+  const bars = (rows, label, val, max, fmt = (v) => v) => rows.map(r => `<div class="hbar"><span>${label(r)}</span><span class="track"><i style="width:${Math.max(3, 100 * (val(r) || 0) / (max || 1))}%"></i></span><b>${fmt(val(r))}</b></div>`).join("") || `<div class="empty">no data yet</div>`;
+  const maxT = Math.max(...d.recurring.map(r => r.times), 1);
+  const wd = d.weekday.filter(r => r.days >= 2), best = wd.slice().sort((a, b) => b.avg_score - a.avg_score)[0];
+  const weeks = d.weekly.map(w => ({ label: "week of " + w.week, short: w.week.slice(5), v: w.day_score ?? 0 }));
+  const lastT = d.testing[d.testing.length - 1];
+  $("#app").innerHTML = `<div class="titlerow"><div><h1>Insights</h1>
+      <div class="sub">SQL over every review of your ${selectedNames().length} chosen project(s)</div></div>
+      <button class="btn" id="choose" style="margin-bottom:32px">☰ Choose projects</button></div>
+    <div class="engine">⚡ ${esc(d.engine)} · runs inside Hindsight on this Mac · try <code>hindsight sql "SELECT …"</code></div>
+    <div class="grid g-mid">
+      <div class="card"><h2>Your recurring mistakes <span class="tag">RULE FINDINGS</span></h2>
+        ${bars(d.recurring, r => `${esc(r.kind)} <span class="dimtag">${esc(r.dimension)}</span>`, r => r.times, maxT, v => v + "×")}${sql("recurring")}</div>
+      <div class="card"><h2>Best weekday</h2>
+        <div class="big" style="margin-top:0"><b style="font-size:40px">${best ? esc(best.weekday) : "–"}</b></div>
+        <div class="today">${best ? `average day score ${best.avg_score} over ${best.days} days` : "needs more days"}</div>
+        <div style="margin-top:16px">${bars(wd, r => esc(r.weekday.slice(0, 3)), r => r.avg_score, 100)}</div>${sql("weekday")}</div>
+    </div>
+    <div class="grid g-mid">
+      <div class="card"><h2>Day score by week <span class="tag">${d.weekly.length} WEEKS</span></h2>${areaChart(weeks)}${sql("weekly")}</div>
+      <div class="card"><h2>Testing habit</h2>
+        <div class="big" style="margin-top:0"><b style="font-size:40px">${lastT ? lastT.pct + "%" : "–"}</b></div>
+        <div class="today">${lastT ? `of coding days ran tests in ${new Date(lastT.month + "T12:00:00").toLocaleDateString(undefined, { month: "long" })}` : ""}</div>
+        <div style="margin-top:16px">${bars(d.testing.slice(-6), r => new Date(r.month + "T12:00:00").toLocaleDateString(undefined, { month: "short" }), r => r.pct, 100, v => v + "%")}</div>${sql("testing")}</div>
+    </div>
+    <div class="card"><h2>Project leaderboard</h2><table><thead><tr><th>project</th><th>avg day score</th><th>best</th><th>days</th><th>test runs</th><th>last active</th></tr></thead>
+      <tbody>${d.leaderboard.map(r => `<tr><td>${esc(r.project)}</td><td>${r.avg_score ?? "–"}</td><td>${r.best ?? "–"}</td><td>${r.days}</td><td>${r.test_runs}</td><td>${fmtDay(r.last_day)}</td></tr>`).join("")}</tbody></table>${sql("leaderboard")}</div>`;
+  $("#choose").onclick = openPicker;
 }
 
 // ---------------- voice: Gradium via the local server, offline browser speech as fallback ----------------

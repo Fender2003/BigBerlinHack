@@ -43,6 +43,40 @@ Rule-based findings feed the model measured facts for these: tests passed/failed
 the code, a check given to the agent, a subagent review, CLAUDE.md updated, screenshots attached, huge single-turn edits,
 big diffs accepted with a bare "ok", repeated prompts, pasted secrets, risky commands.
 
+## Results (held-out, measured offline on an 8 GB M1)
+
+56 held-out developer-days (real + synthetic), never seen in training. Answer key: DeepSeek-V4-Pro labels.
+Our check is deterministic (no LLM judge): a score is *useful* if the answer key scored that area, the model's quote is
+copied verbatim from the day, and the score is within 1 point.
+
+| | Base Qwen3.5-2B (4-bit) | **Fine-tuned Qwen3.5-2B** (distil, 4-bit + LoRA) | GLM-5.3 (cloud teacher) |
+|---|---|---|---|
+| valid JSON | 95% | **95%** | 100% |
+| matches schema | 59% | **91%** | 52-55% |
+| quotes copied verbatim | 83% | **92%** | 91-93% |
+| answer key's scores covered | 67% | **84%** | 92% |
+| within 1 point | 85% | **97%** | 97-99% |
+| **useful score rate** | **57%** | **81%** | 89-91% |
+| seconds per day (M1, offline) | 22 | **15** | cloud |
+
+distil labs' own LLM judge (GLM-5.3, all-or-nothing per day) on the training run's test set: base **1.9% -> 64.2%**
+fine-tuned; the GLM-5.3 teacher scores 50-54% on the current test set. The fine-tuned model above is training #1
+(first rubric); the retrain on the principle-based rubric with the hackathon playbook settings is queued on distil
+(IDs in [distil/RUNS.md](distil/RUNS.md)) and drops in with `scripts/install_tuned.sh <id>`.
+
+The adapter runs without merging (`scripts/peft_to_mlx.py`): ~1 GB RAM for the 2B, verified exact against a
+hand-computed LoRA layer.
+
+## Partner technologies
+
+| Partner | Used for |
+|---|---|
+| **distil labs** | synthetic data (GLM-5.3, validator, mutators) and fine-tuning the Qwen3.5 student |
+| **Gradium** | voice: Listen to any review, ask your history out loud (TTS + STT, verified live) |
+| **ClickHouse** (chDB, embedded) | the Insights tab, `hindsight sql`, and spoken history questions, fully offline |
+| **Vonage** (Verify v2) | 2-step dashboard login: password + SMS code |
+| **Aikido** | security scanning; findings fixed (safe file I/O, SSRF guard, DNS-rebinding guard, pinned deps) |
+
 ## Pipeline
 
 ```bash

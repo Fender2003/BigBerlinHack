@@ -2,7 +2,7 @@
   "name": "hindsight-review",
   "displayName": "Hindsight",
   "description": "Offline daily review of how you work with AI coding agents: prompt craft, design, debugging, verification and security, judged against engineering and Claude Code principles by a small local model.",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "publisher": "hindsight",
   "license": "MIT",
   "engines": {
@@ -30,7 +30,7 @@
       {
         "command": "hindsight.reviewNow",
         "title": "Hindsight: Review today now (local model)",
-        "icon": "$(play)"
+        "icon": "$(sparkle)"
       },
       {
         "command": "hindsight.openDashboard",
@@ -52,11 +52,13 @@
       },
       {
         "command": "hindsight.rules",
-        "title": "Hindsight: Suggest agent rules (CLAUDE.md / AGENTS.md)"
+        "title": "Hindsight: Suggest agent rules (CLAUDE.md / AGENTS.md)",
+        "icon": "$(checklist)"
       },
       {
         "command": "hindsight.digest",
-        "title": "Hindsight: Weekly digest"
+        "title": "Hindsight: Weekly digest",
+        "icon": "$(calendar)"
       }
     ],
     "configuration": {
@@ -126,14 +128,29 @@
           "group": "navigation@1"
         },
         {
-          "command": "hindsight.refresh",
+          "command": "hindsight.listen",
           "when": "view == hindsight.today",
           "group": "navigation@2"
         },
         {
-          "command": "hindsight.openDashboard",
+          "command": "hindsight.digest",
           "when": "view == hindsight.today",
           "group": "navigation@3"
+        },
+        {
+          "command": "hindsight.rules",
+          "when": "view == hindsight.today",
+          "group": "navigation@4"
+        },
+        {
+          "command": "hindsight.openDashboard",
+          "when": "view == hindsight.today",
+          "group": "navigation@5"
+        },
+        {
+          "command": "hindsight.refresh",
+          "when": "view == hindsight.today",
+          "group": "navigation@6"
         }
       ]
     }

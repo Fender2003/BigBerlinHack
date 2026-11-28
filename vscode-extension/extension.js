@@ -114,22 +114,48 @@ function reviewHtml(r) {
   </section>`;
 }
 
+const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICON = {
+  speaker: svg('<path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>'),
+  calendar: svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="M8 14h3v3H8z"/>'),
+  rules: svg('<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>'),
+  gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+  chev: svg('<path d="m9 6 6 6-6 6"/>'),
+  spark: svg('<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/>'),
+};
+
 function page(webview, data, error) {
   const nonce = crypto.randomBytes(16).toString("hex");
   const reviews = data?.reviews || [];
   const note = error ? `<div class="note err">${esc(error)}</div>`
-    : !reviews.length ? `<div class="note">No review stored yet. Click <b>Review today</b> (needs the local model on 127.0.0.1:8080).</div>`
-    : data.is_today ? "" : `<div class="note">Nothing reviewed for today yet; showing the latest day${data.project ? ` of <b>${esc(data.project)}</b>` : ""}.</div>`;
+    : !reviews.length ? `<div class="note">No review stored yet for this project.<button class="cta" data-cmd="hindsight.reviewNow">${ICON.spark}Review today</button></div>`
+    : data.is_today ? "" : `<div class="note">Nothing reviewed for today yet; showing the latest day${data.project ? ` of <b>${esc(data.project)}</b>` : ""}.<button class="cta" data-cmd="hindsight.reviewNow">${ICON.spark}Review today</button></div>`;
   const choices = data?.projects || [];
   const picker = choices.length > 1 ? `<select id="proj" title="Your chosen projects (pick them in the dashboard)">${choices.map((p) =>
     `<option value="${esc(p.project)}" ${p.project === data.project ? "selected" : ""}>${esc(p.project)} · ${esc(p.last)}</option>`).join("")}</select>` : "";
   return `<!doctype html><html><head><meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">
   <style>
-  :root { --accent: #7487a8; --good: #7fae90; --orange: #c9a06c; --bad: #c98a84; --track: var(--vscode-editorWidget-border, rgba(128,128,128,.2));
-          --soft: rgba(116,135,168,.14); --tile: var(--vscode-sideBar-background); }
+  :root { --accent: #c8784a; --good: #6a9a7e; --orange: #c9a06c; --bad: #c27e78; --track: var(--vscode-editorWidget-border, rgba(128,128,128,.2));
+          --soft: rgba(200,120,74,.12); --tile: var(--vscode-sideBar-background); }
+  body.vscode-dark, body.vscode-high-contrast { --accent: #d9a27c; --good: #8fbf9f; --bad: #d49a94; --soft: rgba(217,162,124,.14); }
   body { font-family: var(--vscode-font-family); font-size: 13px; color: var(--vscode-foreground); padding: 8px 12px 24px; }
-  .card { background: var(--vscode-editor-background); border: 1px solid var(--track); border-radius: 12px; padding: 18px 16px; margin-bottom: 14px; }
+  .card { background: var(--vscode-editor-background); border: 1px solid var(--track); border-radius: 14px; padding: 18px 16px; margin-bottom: 14px; }
+  .card .top { background: linear-gradient(135deg, var(--soft), transparent 70%); margin: -18px -16px 4px; padding: 16px; border-radius: 14px 14px 0 0; }
+  .label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; opacity: .6; margin: 2px 0 6px; }
+  .acts { display: flex; gap: 6px; margin: 2px 0 14px; }
+  .act { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 4px; border-radius: 10px; cursor: pointer;
+         background: transparent; border: 1px solid var(--track); color: var(--vscode-foreground); font: inherit; font-size: 11px; }
+  .act:hover { background: var(--soft); border-color: var(--accent); }
+  .act svg { width: 18px; height: 18px; stroke: var(--accent); }
+  .cta { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px; border: 0; border-radius: 10px;
+         background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; margin-top: 8px; }
+  .cta svg { width: 15px; height: 15px; stroke: #fff; }
+  details.settings { border: 1px solid var(--track); border-radius: 12px; padding: 2px 14px; margin: 4px 0 14px; }
+  details.settings summary { cursor: pointer; padding: 10px 0; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
+  details.settings summary::-webkit-details-marker { display: none; }
+  details.settings summary svg { width: 15px; height: 15px; stroke: currentColor; opacity: .7; }
+  details.settings summary .chev { margin-left: auto; transition: transform .15s; } details.settings[open] summary .chev { transform: rotate(90deg); }
   .top { display: flex; gap: 12px; align-items: center; }
   .rn { font-size: 22px; font-weight: 600; fill: var(--vscode-foreground); }
   .proj { font-weight: 700; font-size: 15px; } .day { opacity: .7; }
@@ -155,26 +181,30 @@ function page(webview, data, error) {
   button.primary { background: var(--accent); color: #fff; }
   .hist { margin-bottom: 10px; } .hist small { opacity: .65; }
   .foot { opacity: .55; font-size: 11px; margin-top: 8px; }
-  .toggles { border: 1px solid var(--track); border-radius: 12px; padding: 4px 14px; margin: 4px 0 14px; }
   .tg { display: flex; align-items: center; gap: 10px; padding: 10px 0; cursor: pointer; }
+  .tg { border-top: 1px solid var(--track); }
   .tg + .tg { border-top: 1px solid var(--track); }
   .tg .txt { flex: 1; } .tg .txt b { display: block; font-weight: 600; } .tg .txt small { opacity: .65; font-size: 11px; line-height: 1.35; display: block; margin-top: 2px; }
   .sw { width: 32px; height: 18px; border-radius: 99px; background: var(--track); position: relative; flex: none; transition: background .15s; }
   .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
   .sw.on { background: var(--accent); } .sw.on::after { left: 16px; }
   </style></head><body>
-  <div class="btns"><button class="primary" data-cmd="hindsight.reviewNow">Review today</button><button data-cmd="hindsight.listen" title="Read today's review aloud">🔊 Listen</button><button data-cmd="hindsight.rules" title="Turn your recurring mistakes into CLAUDE.md / AGENTS.md rules">🧭 Rules</button><button data-cmd="hindsight.digest" title="This week: where you are lacking and where you improved">📅 Week</button><button data-cmd="hindsight.openDashboard">Dashboard</button></div>
-  ${picker}
+  ${picker ? `<div class="label">Project</div>${picker}` : ""}
   ${note}
   ${data?.history?.length > 1 ? `<div class="hist"><small>${esc(data.project)}: last ${data.history.length} days</small>${spark(data.history)}</div>` : ""}
+  ${reviews.length ? `<div class="acts">
+    <button class="act" data-cmd="hindsight.listen" title="Read this review aloud">${ICON.speaker}Listen</button>
+    <button class="act" data-cmd="hindsight.digest" title="Where you are lacking and where you improved this week">${ICON.calendar}This week</button>
+    <button class="act" data-cmd="hindsight.rules" title="Turn recurring mistakes into CLAUDE.md / AGENTS.md rules">${ICON.rules}Agent rules</button>
+  </div>` : ""}
   ${reviews.map(reviewHtml).join("")}
-  <div class="toggles">
+  <details class="settings"><summary>${ICON.gear}Settings<span class="chev">${ICON.chev}</span></summary>
     <div class="tg" data-toggle="liveNudges" role="switch" aria-checked="${!!cfg("liveNudges")}"><div class="txt"><b>Live nudges</b><small>Warns you while you work: huge edits, “fix it” loops, pasted keys, risky commands, no tests.</small></div><span class="sw ${cfg("liveNudges") ? "on" : ""}"></span></div>
     <div class="tg" data-toggle="autoReview" role="switch" aria-checked="${!!cfg("autoReview")}"><div class="txt"><b>Auto review at ${esc(cfg("autoReviewTime") || "18:30")}</b><small>Reviews today's work with the local model on this Mac and tells you your day score and what to focus on.</small></div><span class="sw ${cfg("autoReview") ? "on" : ""}"></span></div>
     <div class="tg" data-toggle="trackEditor" role="switch" aria-checked="${!!cfg("trackEditor")}"><div class="txt"><b>Editor signals</b><small>Opt-in: notes which of the agent's files you open and edit (paths and counts only, stays on this Mac).</small></div><span class="sw ${cfg("trackEditor") ? "on" : ""}"></span></div>
-  </div>
+  </details>
   <div class="foot">● offline · ${data?.via === "server" ? "from hindsight serve" : "from the hindsight CLI"}</div>
-  <script nonce="${nonce}">const vs = acquireVsCodeApi(); document.querySelectorAll("button[data-cmd]").forEach(b => b.onclick = () => vs.postMessage({ cmd: b.dataset.cmd }));
+  <script nonce="${nonce}">const vs = acquireVsCodeApi(); document.querySelectorAll("[data-cmd]").forEach(b => b.onclick = () => vs.postMessage({ cmd: b.dataset.cmd }));
   const sel = document.getElementById("proj"); if (sel) sel.onchange = () => vs.postMessage({ pick: sel.value });
   document.querySelectorAll("[data-toggle]").forEach(t => t.onclick = () => vs.postMessage({ toggle: t.dataset.toggle }));</script>
   </body></html>`;

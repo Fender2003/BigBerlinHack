@@ -61,8 +61,8 @@ const fmtDay = (d) => new Date(d + "T12:00:00").toLocaleDateString(undefined, { 
 function ring(v) {
   const size = 92, r = 38, c = 2 * Math.PI * r, val = Math.max(0, Math.min(100, v || 0));
   const col = val >= 75 ? "var(--good)" : val >= 55 ? "var(--orange)" : "var(--bad)";
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="46" cy="46" r="${r}" fill="none" stroke="var(--track)" stroke-width="9"/>
-  <circle cx="46" cy="46" r="${r}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * val) / 100} ${c}" transform="rotate(-90 46 46)"/>
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="46" cy="46" r="${r}" fill="none" stroke="var(--track)" stroke-width="7"/>
+  <circle cx="46" cy="46" r="${r}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(c * val) / 100} ${c}" transform="rotate(-90 46 46)"/>
   <text x="46" y="47" text-anchor="middle" dominant-baseline="central" class="rn">${v ?? "–"}</text></svg>`;
 }
 
@@ -113,28 +113,28 @@ function page(webview, data, error) {
   return `<!doctype html><html><head><meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">
   <style>
-  :root { --accent: #6b6bea; --good: #3fae6c; --orange: #e8853d; --bad: #e05a5a; --track: var(--vscode-editorWidget-border, rgba(128,128,128,.25));
-          --soft: rgba(107,107,234,.16); --tile: var(--vscode-sideBar-background); }
+  :root { --accent: #7487a8; --good: #7fae90; --orange: #c9a06c; --bad: #c98a84; --track: var(--vscode-editorWidget-border, rgba(128,128,128,.2));
+          --soft: rgba(116,135,168,.14); --tile: var(--vscode-sideBar-background); }
   body { font-family: var(--vscode-font-family); font-size: 13px; color: var(--vscode-foreground); padding: 8px 12px 24px; }
-  .card { background: var(--vscode-editor-background); border: 1px solid var(--track); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .card { background: var(--vscode-editor-background); border: 1px solid var(--track); border-radius: 12px; padding: 18px 16px; margin-bottom: 14px; }
   .top { display: flex; gap: 12px; align-items: center; }
-  .rn { font-size: 24px; font-weight: 700; fill: var(--vscode-foreground); }
+  .rn { font-size: 22px; font-weight: 600; fill: var(--vscode-foreground); }
   .proj { font-weight: 700; font-size: 15px; } .day { opacity: .7; }
   .chip { display: inline-block; margin-top: 6px; background: var(--soft); color: var(--accent); border-radius: 99px; padding: 2px 9px; font-weight: 600; font-size: 11px; }
   .stats { opacity: .75; margin: 10px 0 4px; font-size: 12px; }
-  .sum { margin: 6px 0 10px; line-height: 1.45; }
-  .dim { padding: 8px 0; border-top: 1px solid var(--track); } .dim.na { opacity: .5; }
+  .sum { margin: 8px 0 14px; line-height: 1.55; }
+  .dim { padding: 11px 0; border-top: 1px solid var(--track); } .dim.na { opacity: .5; }
   .dh { display: flex; justify-content: space-between; font-weight: 600; }
-  .bar { height: 6px; background: var(--track); border-radius: 99px; margin: 5px 0; overflow: hidden; }
+  .bar { height: 4px; background: var(--track); border-radius: 99px; margin: 5px 0; overflow: hidden; }
   .bar i { display: block; height: 100%; border-radius: 99px; } .bar .g { background: var(--good); } .bar .o { background: var(--orange); } .bar .r { background: var(--bad); }
   .why { line-height: 1.4; } .q { opacity: .65; font-style: italic; margin-top: 3px; font-size: 12px; }
   .ptag { background: var(--soft); color: var(--accent); border-radius: 6px; padding: 0 6px; margin-right: 5px; font-weight: 600; font-size: 11px; }
   h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; opacity: .7; margin: 14px 0 4px; } .n { opacity: .7; }
-  .it { display: grid; grid-template-columns: 14px 1fr; gap: 6px; padding: 6px 0; border-top: 1px solid var(--track); }
+  .it { display: grid; grid-template-columns: 14px 1fr; gap: 8px; padding: 9px 0; border-top: 1px solid var(--track); }
   .sg { font-weight: 700; } .sg.p { color: var(--good); } .sg.m { color: var(--bad); }
   .dt { display: inline-block; margin-top: 3px; font-size: 11px; opacity: .7; border: 1px solid var(--track); border-radius: 5px; padding: 0 5px; }
   .note { background: var(--soft); border-radius: 10px; padding: 10px; margin-bottom: 10px; } .note.err { background: rgba(224,90,90,.15); }
-  .btns { display: flex; gap: 8px; margin: 4px 0 12px; }
+  .btns { display: flex; gap: 8px; margin: 6px 0 16px; }
   button { flex: 1; border: 0; border-radius: 8px; padding: 7px 10px; font: inherit; font-weight: 600; cursor: pointer;
            background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
   button.primary { background: var(--accent); color: #fff; }

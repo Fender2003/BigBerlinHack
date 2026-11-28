@@ -6,97 +6,99 @@
 <title>Hindsight</title>
 <style>
 :root {
-  --bg: #f5f5f7; --panel: #ffffff; --tile: #f4f4f6; --ink: #1d1d1f; --muted: #6e6e73; --faint: #a1a1a6; --line: #e8e8ec;
-  --accent: #5b5bd6; --accent-soft: #ececfb; --orange: #e8853d; --good: #2f9e5b; --bad: #d94a4a; --chip: #efeff2;
-  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.04);
-  --d0: #5b5bd6; --d1: #1c9ab0; --d2: #e8853d; --d3: #2f9e5b; --d4: #c2417a;
+  --bg: #fbfbfa; --panel: #ffffff; --tile: #f7f7f5; --ink: #2b2d31; --muted: #73767d; --faint: #a9acb2; --line: #eeeeeb;
+  --accent: #5e6f8f; --accent-soft: #eff1f6; --orange: #c89a62; --good: #6a9a7e; --bad: #c27e78; --chip: #f3f3f1;
+  --shadow: 0 1px 2px rgba(30,32,36,.03);
+  --d0: #7487a8; --d1: #6fa3a3; --d2: #c9a06c; --d3: #84a98c; --d4: #b98a9e;
+  --hi-bg: #eef5f0; --mid-bg: #f8f2ea; --lo-bg: #f8eeed;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #111113; --panel: #1b1b1e; --tile: #232327; --ink: #f2f2f4; --muted: #a0a0a8; --faint: #6c6c74; --line: #2c2c31;
-          --accent: #8b8bf0; --accent-soft: #2a2a48; --orange: #f0a060; --good: #5cc98a; --bad: #f07a7a; --chip: #2a2a2f;
-          --shadow: none; --d0: #8b8bf0; --d1: #46c3d8; --d2: #f0a060; --d3: #5cc98a; --d4: #ec7aa8; }
+  :root { --bg: #161719; --panel: #1c1d20; --tile: #222326; --ink: #e6e6e8; --muted: #9c9ea5; --faint: #6b6e75; --line: #2a2b2f;
+          --accent: #9aa9c6; --accent-soft: #262a33; --orange: #d4ae7e; --good: #8fbf9f; --bad: #d49a94; --chip: #25262a;
+          --shadow: none; --d0: #9aa9c6; --d1: #8cbcbc; --d2: #d4ae7e; --d3: #9fc2a7; --d4: #c9a3b4;
+          --hi-bg: #1f2b24; --mid-bg: #2d2720; --lo-bg: #2e2221; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
-header { display: flex; align-items: center; gap: 12px; padding: 14px 28px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+header { display: flex; align-items: center; gap: 12px; padding: 18px 40px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
 .logo { width: 34px; height: 34px; border-radius: 9px; background: var(--accent-soft); display: grid; place-items: center; }
 .brand { font-weight: 650; font-size: 17px; }
 .status { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); background: var(--tile); padding: 6px 12px; border-radius: 99px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
-main { max-width: 1180px; margin: 0 auto; padding: 36px 24px 80px; }
-h1 { font-size: 44px; letter-spacing: -.03em; line-height: 1.05; margin: 0 0 8px; font-weight: 750; }
-.sub { color: var(--muted); font-size: 16px; margin-bottom: 22px; }
-.tabs { display: inline-flex; background: var(--chip); border-radius: 99px; padding: 4px; gap: 2px; margin-bottom: 26px; }
-.tabs a { padding: 7px 16px; border-radius: 99px; color: var(--muted); text-decoration: none; font-weight: 550; font-size: 14px; }
+main { max-width: 1160px; margin: 0 auto; padding: 56px 40px 96px; }
+@media (max-width: 700px) { main { padding: 32px 16px 64px; } header { padding: 14px 16px; } }
+h1 { font-size: 36px; letter-spacing: -.02em; line-height: 1.1; margin: 0 0 10px; font-weight: 640; }
+.sub { color: var(--muted); font-size: 15px; margin-bottom: 32px; }
+.tabs { display: inline-flex; background: var(--chip); border-radius: 99px; padding: 4px; gap: 2px; margin-bottom: 40px; }
+.tabs a { padding: 7px 18px; border-radius: 99px; color: var(--muted); text-decoration: none; font-weight: 550; font-size: 14px; }
 .tabs a.on { background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
-.pills { display: flex; gap: 6px; overflow-x: auto; padding: 4px; background: var(--chip); border-radius: 99px; margin-bottom: 24px; scrollbar-width: none; }
+.pills { display: flex; gap: 8px; overflow-x: auto; padding: 5px; background: var(--chip); border-radius: 99px; margin-bottom: 36px; scrollbar-width: none; }
 .pill { white-space: nowrap; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 560; padding: 8px 14px; border-radius: 99px; cursor: pointer; display: flex; gap: 8px; align-items: center; }
 .pill.on { background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
 .num { background: var(--accent-soft); color: var(--accent); border-radius: 99px; padding: 1px 8px; font-size: 13px; font-weight: 650; }
-.grid { display: grid; gap: 20px; margin-bottom: 20px; }
+.grid { display: grid; gap: 28px; margin-bottom: 28px; }
 .g-top { grid-template-columns: 1fr 1.9fr; }
 .g-mid { grid-template-columns: 1.9fr 1fr; }
 @media (max-width: 900px) { .g-top, .g-mid { grid-template-columns: 1fr; } h1 { font-size: 34px; } }
-.card { background: var(--panel); border-radius: 22px; padding: 24px; box-shadow: var(--shadow); border: 1px solid var(--line); min-width: 0; }
-.card h2 { font-size: 13px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 0 0 18px; font-weight: 650; display: flex; justify-content: space-between; align-items: center; }
+.card { background: var(--panel); border-radius: 18px; padding: 32px; box-shadow: var(--shadow); border: 1px solid var(--line); min-width: 0; }
+.card h2 { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 24px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
 .tag { font-size: 11px; letter-spacing: .06em; background: var(--chip); color: var(--muted); padding: 3px 10px; border-radius: 99px; }
-.ringwrap { display: flex; gap: 26px; align-items: center; }
-.ring-n { font-size: 46px; font-weight: 750; letter-spacing: -.03em; fill: var(--ink); }
+.ringwrap { display: flex; gap: 32px; align-items: center; flex-wrap: wrap; }
+.ring-n { font-size: 34px; font-weight: 600; letter-spacing: -.03em; fill: var(--ink); }
 .today { color: var(--muted); font-size: 14px; }
-.chip { display: inline-block; background: var(--accent-soft); color: var(--accent); font-weight: 620; border-radius: 99px; padding: 5px 13px; margin: 8px 0; font-size: 14px; }
+.chip { display: inline-block; background: var(--accent-soft); color: var(--accent); font-weight: 560; border-radius: 99px; padding: 5px 13px; margin: 10px 0; font-size: 13px; }
 .chip.grey { background: var(--chip); color: var(--muted); }
-.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 @media (max-width: 600px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
-.tile { background: var(--tile); border-radius: 16px; padding: 14px 16px; }
-.tile b { display: block; font-size: 28px; letter-spacing: -.02em; font-weight: 720; }
+.tile { background: var(--tile); border-radius: 14px; padding: 18px 20px; }
+.tile b { display: block; font-size: 26px; letter-spacing: -.01em; font-weight: 600; margin-bottom: 2px; }
 .tile span { color: var(--muted); font-size: 13px; }
 svg text { fill: var(--faint); font-size: 11px; font-family: inherit; }
 .days { list-style: none; margin: 0; padding: 0; }
-.days li { display: grid; grid-template-columns: 110px 64px 1fr 110px; gap: 14px; align-items: center; padding: 12px 8px; border-top: 1px solid var(--line); cursor: pointer; border-radius: 10px; }
+.days li { display: grid; grid-template-columns: 120px 60px 1fr 110px; gap: 20px; align-items: center; padding: 16px 12px; border-top: 1px solid var(--line); cursor: pointer; border-radius: 10px; }
 .days li:first-child { border-top: 0; }
 .days li:hover { background: var(--tile); }
-.days .d { font-weight: 600; }
+.days .d { font-weight: 560; }
 .days .s { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mini { display: flex; gap: 4px; justify-content: flex-end; }
 .mini i { width: 14px; height: 14px; border-radius: 4px; background: var(--chip); }
 @media (max-width: 700px) { .days li { grid-template-columns: 90px 54px 1fr; } .mini { display: none; } }
-.score { font-weight: 700; text-align: center; border-radius: 99px; padding: 2px 0; font-size: 14px; }
-.hi { background: #e3f4ea; color: var(--good); } .mid { background: #fbeee2; color: var(--orange); } .lo { background: #fbe5e5; color: var(--bad); }
-@media (prefers-color-scheme: dark) { .hi { background: #1e3527; } .mid { background: #3a2b1d; } .lo { background: #3d2222; } }
+.score { font-weight: 600; text-align: center; border-radius: 99px; padding: 2px 0; font-size: 14px; }
+.hi { background: var(--hi-bg); color: var(--good); } .mid { background: var(--mid-bg); color: var(--orange); } .lo { background: var(--lo-bg); color: var(--bad); }
 /* drawer */
-.scrim { position: fixed; inset: 0; background: rgba(20,20,24,.28); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 10; display: none; }
-.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(640px, 100%); background: var(--panel); z-index: 11; transform: translateX(100%); transition: transform .22s ease; display: flex; flex-direction: column; box-shadow: -10px 0 40px rgba(0,0,0,.12); }
+.scrim { position: fixed; inset: 0; background: rgba(30,32,36,.16); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 10; display: none; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(640px, 100%); background: var(--panel); z-index: 11; transform: translateX(100%); transition: transform .22s ease; display: flex; flex-direction: column; box-shadow: -8px 0 32px rgba(0,0,0,.06); border-left: 1px solid var(--line); }
 .open .scrim { display: block; } .open .drawer { transform: none; }
-.dhead { display: flex; justify-content: space-between; align-items: center; padding: 22px 28px; border-bottom: 1px solid var(--line); }
-.dhead h3 { margin: 0; font-size: 28px; letter-spacing: -.02em; }
+.dhead { display: flex; justify-content: space-between; align-items: center; padding: 28px 36px; border-bottom: 1px solid var(--line); }
+.dhead h3 { margin: 0; font-size: 24px; letter-spacing: -.01em; font-weight: 620; }
 .dhead small { display: block; color: var(--muted); font-size: 13px; font-weight: 500; letter-spacing: 0; }
 .x { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--chip); font-size: 20px; cursor: pointer; color: var(--ink); }
-.dbody { padding: 20px 28px 40px; overflow-y: auto; }
-.lead { font-size: 19px; line-height: 1.45; margin: 12px 0; }
-.summary { color: var(--muted); margin: 0 0 18px; }
-.filters { display: flex; gap: 8px; margin: 18px 0 8px; }
+.dbody { padding: 24px 36px 48px; overflow-y: auto; }
+.lead { font-size: 17px; line-height: 1.55; margin: 16px 0 10px; }
+.summary { color: var(--muted); margin: 0 0 24px; line-height: 1.6; }
+.filters { display: flex; gap: 8px; margin: 24px 0 12px; }
 .filters button { border: 0; font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 99px; background: var(--chip); color: var(--muted); cursor: pointer; }
-.filters button.on { background: var(--ink); color: var(--panel); }
-.item { display: grid; grid-template-columns: 22px 1fr; gap: 8px; padding: 14px 0; border-top: 1px solid var(--line); }
+.filters button.on { background: var(--accent); color: #fff; }
+.item { display: grid; grid-template-columns: 22px 1fr; gap: 10px; padding: 18px 0; border-top: 1px solid var(--line); }
 .sign { font-weight: 700; font-size: 18px; line-height: 1.3; }
 .sign.p { color: var(--good); } .sign.m { color: var(--bad); } .sign.n { color: var(--faint); }
-.it { font-size: 16px; }
-.meta { color: var(--faint); font-size: 13px; margin-top: 4px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.it { font-size: 15px; line-height: 1.5; }
+.meta { color: var(--faint); font-size: 12px; margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .dimtag { background: var(--chip); color: var(--muted); border-radius: 7px; padding: 1px 8px; font-weight: 600; font-size: 12px; }
 .ptag { background: var(--accent-soft); color: var(--accent); border-radius: 7px; padding: 1px 8px; font-weight: 600; font-size: 12px; }
-.quote { color: var(--muted); font-style: italic; margin-top: 4px; font-size: 14px; }
+.quote { color: var(--muted); font-style: italic; margin-top: 6px; font-size: 14px; line-height: 1.5; }
 .empty { color: var(--muted); padding: 40px; text-align: center; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-th, td { text-align: right; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+th, td { text-align: right; padding: 13px 14px; border-bottom: 1px solid var(--line); }
 th:first-child, td:first-child { text-align: left; }
 th { color: var(--muted); font-weight: 600; font-size: 13px; }
 td.best { color: var(--good); font-weight: 700; }
-.kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 28px; }
 @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
 .up { color: var(--good); } .down { color: var(--bad); }
-details { border-top: 1px solid var(--line); padding: 10px 0; } summary { cursor: pointer; font-weight: 560; }
+details { border-top: 1px solid var(--line); padding: 14px 0; } summary { cursor: pointer; font-weight: 560; }
 .ex { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
 @media (max-width: 700px) { .ex { grid-template-columns: 1fr; } }
 .col { background: var(--tile); border-radius: 12px; padding: 12px; font-size: 14px; }
@@ -159,8 +161,8 @@ function projects() {
 function ring(value, size = 170) {
   const r = size / 2 - 12, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, value || 0));
   const col = v >= 75 ? "var(--good)" : v >= 55 ? "var(--orange)" : "var(--bad)";
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--chip)" stroke-width="14"/>
-    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${c * v / 100} ${c}" transform="rotate(-90 ${size/2} ${size/2})"/>
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--chip)" stroke-width="10"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c * v / 100} ${c}" transform="rotate(-90 ${size/2} ${size/2})"/>
     <text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" class="ring-n">${value ?? "–"}</text></svg>`;
 }
 
@@ -177,11 +179,11 @@ function areaChart(points, H = 220) {
     const q = pts[i - 1], mx = (q[0] + p[0]) / 2;
     return `C${mx},${q[1]} ${mx},${p[1]} ${p[0]},${p[1]}`;
   }).join(" ");
-  g += `<defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>`;
-  if (pts.length > 1) g += `<path d="${path} L${pts[pts.length - 1][0]},${ys(0)} L${pts[0][0]},${ys(0)} Z" fill="url(#fill)"/><path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>`;
+  g += `<defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".14"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>`;
+  if (pts.length > 1) g += `<path d="${path} L${pts[pts.length - 1][0]},${ys(0)} L${pts[0][0]},${ys(0)} Z" fill="url(#fill)"/><path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
   points.forEach((p, i) => {
     const col = p.v >= 75 ? "var(--good)" : p.v >= 55 ? "var(--orange)" : "var(--bad)";
-    g += `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="6" fill="var(--panel)" stroke="${col}" stroke-width="3" style="cursor:${p.key ? "pointer" : "default"}" ${p.key ? `data-key="${esc(p.key)}"` : ""}><title>${esc(p.label)}: ${p.v}</title></circle>`;
+    g += `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="4.5" fill="var(--panel)" stroke="${col}" stroke-width="2" style="cursor:${p.key ? "pointer" : "default"}" ${p.key ? `data-key="${esc(p.key)}"` : ""}><title>${esc(p.label)}: ${p.v}</title></circle>`;
   });
   const step = Math.max(1, Math.ceil(points.length / 9));
   points.forEach((p, i) => { if (i % step === 0 || i === points.length - 1) g += `<text x="${xs(i)}" y="${H - 6}" text-anchor="middle">${esc(p.short || p.label)}</text>`; });
@@ -196,7 +198,7 @@ function radar(avg) {
   DIMS.forEach((d, i) => { const [x, y] = pt(i, 5); g += `<line x1="${c}" y1="${c}" x2="${x}" y2="${y}" stroke="var(--line)"/>`;
     const [lx, ly] = pt(i, 6.3); g += `<text x="${lx}" y="${ly + 4}" text-anchor="middle" style="fill:var(--muted);font-size:12px">${LABEL[d]}</text>`; });
   const have = DIMS.map((d, i) => pt(i, avg[d] ?? 0));
-  g += `<polygon points="${have.map(p => p.join(",")).join(" ")}" fill="var(--accent)" fill-opacity=".18" stroke="var(--accent)" stroke-width="2"/>`;
+  g += `<polygon points="${have.map(p => p.join(",")).join(" ")}" fill="var(--accent)" fill-opacity=".1" stroke="var(--accent)" stroke-width="1.5"/>`;
   DIMS.forEach((d, i) => { if (avg[d] != null) { const [x, y] = pt(i, avg[d]); g += `<circle cx="${x}" cy="${y}" r="4" fill="var(--accent)"><title>${LABEL[d]}: ${avg[d].toFixed(1)}/5</title></circle>`; } });
   return `<svg viewBox="0 0 ${S} ${S}" width="100%" style="max-width:320px;display:block;margin:auto">${g}</svg>`;
 }
@@ -217,7 +219,7 @@ function renderProjects() {
     <div class="sub">Each project-day is reviewed against engineering and Claude Code principles · nothing leaves this Mac</div>
     <div class="pills">${ps.map(x => `<button class="pill ${x.name === p.name ? "on" : ""}" data-p="${esc(x.name)}">${esc(x.name)} <span class="num">${x.score}</span></button>`).join("")}</div>
     <div class="grid g-top">
-      <div class="card"><h2>Project score</h2><div class="ringwrap">${ring(p.score)}
+      <div class="card"><h2>Project score</h2><div class="ringwrap">${ring(p.score, 136)}
         <div><div class="today">${last.day === today ? "Today so far" : "Last active day"}</div>
         <span class="chip">Day score ${dayScore(last) ?? "–"}</span>
         <div class="today">${days.length} active day(s)<br>since ${fmtDay(days[0].day)}</div></div></div></div>
@@ -239,7 +241,7 @@ function renderProjects() {
       const s = dayScore(r);
       return `<li data-k="${esc(r.key)}"><span class="d">${fmtDay(r.day)}</span><span class="score ${band(s)}">${s ?? "–"}</span>
         <span class="s">${esc(r.judgment.summary)}</span>
-        <span class="mini">${DIMS.map((d, i) => { const v = score(r, d); return `<i title="${LABEL[d]}: ${v ?? "not scored"}" style="${v != null ? `background:${COLORS[i]};opacity:${0.25 + v * 0.15}` : ""}"></i>`; }).join("")}</span></li>`;
+        <span class="mini">${DIMS.map((d, i) => { const v = score(r, d); return `<i title="${LABEL[d]}: ${v ?? "not scored"}" style="${v != null ? `background:${COLORS[i]};opacity:${0.2 + v * 0.14}` : ""}"></i>`; }).join("")}</span></li>`;
     }).join("")}</ul></div>`;
   document.querySelectorAll(".pill").forEach(b => b.onclick = () => { state.project = b.dataset.p; renderProjects(); });
   document.querySelectorAll(".days li, circle[data-key]").forEach(el => el.onclick = () => openDrawer(el.dataset.k || el.dataset.key));
@@ -292,7 +294,7 @@ function lineChart(rows) {
   for (let v = 1; v <= 5; v++) g += `<line x1="${L}" x2="${W - R}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${L - 8}" y="${ys(v) + 4}" text-anchor="end">${v}</text>`;
   DIMS.forEach((d, i) => {
     const pts = rows.map((r, j) => [xs(j), r[d]]).filter(p => p[1] != null);
-    if (pts.length > 1) g += `<polyline fill="none" stroke="${COLORS[i]}" stroke-width="2.2" points="${pts.map(p => `${p[0]},${ys(p[1])}`).join(" ")}"/>`;
+    if (pts.length > 1) g += `<polyline fill="none" stroke="${COLORS[i]}" stroke-width="1.8" points="${pts.map(p => `${p[0]},${ys(p[1])}`).join(" ")}"/>`;
   });
   const step = Math.max(1, Math.ceil(rows.length / 9));
   rows.forEach((r, i) => { if (i % step === 0) g += `<text x="${xs(i)}" y="${H - 6}" text-anchor="middle">${r.day.slice(5)}</text>`; });
@@ -316,7 +318,7 @@ function renderTrends() {
   const risks = state.reviews.flatMap(r => (r.judgment.moments || []).filter(m => m.kind === "risk").map(m => ({ ...m, r }))).slice(-8).reverse();
   $("#app").innerHTML = `<h1>Your habits</h1><div class="sub">All projects together, 1–5 per dimension</div>
     <div class="kpis">${kpi}</div>
-    <div class="card" style="margin-bottom:20px"><h2>Score per dimension <span class="tag">ROLLING 7 ACTIVE DAYS</span></h2>${lineChart(smooth)}</div>
+    <div class="card" style="margin-bottom:28px"><h2>Score per dimension <span class="tag">ROLLING 7 ACTIVE DAYS</span></h2>${lineChart(smooth)}</div>
     <div class="card"><h2>Recent risks</h2>${risks.map(m => `<div class="item" data-k="${esc(m.r.key)}" style="cursor:pointer"><span class="sign m">−</span><div><div class="it">${esc(m.note)}</div><div class="quote">“${esc(m.quote)}”</div><div class="meta"><span class="dimtag">${esc(m.r.project)}</span><span>${fmtDay(m.r.day)}</span></div></div></div>`).join("") || `<div class="empty">none flagged</div>`}</div>`;
   document.querySelectorAll(".item[data-k]").forEach(el => el.onclick = () => openDrawer(el.dataset.k));
 }
@@ -342,11 +344,11 @@ function renderEval() {
   const teacher = runs.find(r => rank(r.name) === 2);
   const pct = (r) => r ? Math.round((r.metrics.useful_score_rate || 0) * 100) : null;
   const W = 760, keys = [["json_ok", "valid JSON"], ["quote_ok", "verbatim quotes"], ["coverage", "coverage"], ["within1", "within 1 point"], ["useful_score_rate", "useful score rate"]];
-  const pal = { 0: "var(--faint)", 1: "var(--accent)", 2: "var(--good)" };
+  const pal = { 0: "var(--faint)", 1: "var(--accent)", 2: "var(--d3)" };
   let y = 6, svg = "";
   for (const [k, l] of keys) {
     svg += `<text x="0" y="${y + 12}" style="fill:var(--muted);font-size:12px">${l}</text>`;
-    for (const r of runs) { const v = r.metrics[k] ?? 0; svg += `<rect x="150" y="${y}" width="${Math.max(2, v * (W - 220))}" height="14" rx="7" fill="${pal[rank(r.name)]}"><title>${esc(r.name)}: ${v}</title></rect><text x="${158 + v * (W - 220)}" y="${y + 11}">${Math.round(v * 100)}%</text>`; y += 18; }
+    for (const r of runs) { const v = r.metrics[k] ?? 0; svg += `<rect x="150" y="${y}" width="${Math.max(2, v * (W - 220))}" height="12" rx="6" fill="${pal[rank(r.name)]}"><title>${esc(r.name)}: ${v}</title></rect><text x="${158 + v * (W - 220)}" y="${y + 11}">${Math.round(v * 100)}%</text>`; y += 18; }
     y += 12;
   }
   let examples = "";
@@ -358,14 +360,14 @@ function renderEval() {
   }
   $("#app").innerHTML = `<h1>Base vs fine-tuned</h1><div class="sub">Same held-out days, scored against the teacher without any LLM judge</div>
     <div class="grid g-top">
-      <div class="card"><h2>Useful score rate</h2><div class="ringwrap">${ring(pct(tuned) ?? pct(base))}
+      <div class="card"><h2>Useful score rate</h2><div class="ringwrap">${ring(pct(tuned) ?? pct(base), 136)}
         <div><div class="today">${tuned ? esc(tuned.name) : "fine-tuned: not evaluated yet"}</div>
         ${base ? `<span class="chip grey">base ${pct(base)}</span>` : ""} ${teacher ? `<span class="chip grey">teacher ${pct(teacher)}</span>` : ""}
         <div class="today">share of the teacher's scores reproduced,<br>grounded in a verbatim quote, within 1 point</div></div></div></div>
       <div class="card"><h2>At a glance</h2><svg viewBox="0 0 ${W} ${y}" width="100%">${svg}</svg>
         <div class="legend">${runs.map(r => `<span><i style="background:${pal[rank(r.name)]}"></i>${esc(r.name)}</span>`).join("")}</div></div>
     </div>
-    <div class="card" style="margin-bottom:20px"><h2>Held-out metrics</h2><table><thead><tr><th>metric</th>${runs.map(r => `<th>${esc(r.name)}<br><span class="quote" style="font-style:normal">${esc(r.model || "")}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="card" style="margin-bottom:28px"><h2>Held-out metrics</h2><table><thead><tr><th>metric</th>${runs.map(r => `<th>${esc(r.name)}<br><span class="quote" style="font-style:normal">${esc(r.model || "")}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
     ${examples ? `<div class="card"><h2>Per day: base vs fine-tuned</h2>${examples}</div>` : ""}`;
 }
 load();

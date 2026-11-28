@@ -6,24 +6,32 @@
 <title>Hindsight</title>
 <style>
 :root {
-  --bg: #fbfbfa; --panel: #ffffff; --tile: #f7f7f5; --ink: #2b2d31; --muted: #73767d; --faint: #a9acb2; --line: #eeeeeb;
-  --accent: #5e6f8f; --accent-soft: #eff1f6; --orange: #c89a62; --good: #6a9a7e; --bad: #c27e78; --chip: #f3f3f1;
-  --shadow: 0 1px 2px rgba(30,32,36,.03);
-  --d0: #7487a8; --d1: #6fa3a3; --d2: #c9a06c; --d3: #84a98c; --d4: #b98a9e;
-  --hi-bg: #eef5f0; --mid-bg: #f8f2ea; --lo-bg: #f8eeed;
+  /* light: warm paper with a soft terracotta-orange accent */
+  --bg: #fdfaf6; --panel: #ffffff; --tile: #faf5ef; --ink: #2d2a27; --muted: #7a726a; --faint: #b0a89f; --line: #f1e9e0;
+  --accent: #c8784a; --accent-soft: #fbeee4; --orange: #d49a5c; --good: #6a9a7e; --bad: #c27e78; --chip: #f6efe7;
+  --shadow: 0 1px 2px rgba(60,40,20,.04);
+  --d0: #d08a5f; --d1: #6fa3a3; --d2: #7487a8; --d3: #84a98c; --d4: #b98a9e;
+  --hi-bg: #eef5f0; --mid-bg: #fbf0e3; --lo-bg: #f9ecea; color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #161719; --panel: #1c1d20; --tile: #222326; --ink: #e6e6e8; --muted: #9c9ea5; --faint: #6b6e75; --line: #2a2b2f;
-          --accent: #9aa9c6; --accent-soft: #262a33; --orange: #d4ae7e; --good: #8fbf9f; --bad: #d49a94; --chip: #25262a;
-          --shadow: none; --d0: #9aa9c6; --d1: #8cbcbc; --d2: #d4ae7e; --d3: #9fc2a7; --d4: #c9a3b4;
-          --hi-bg: #1f2b24; --mid-bg: #2d2720; --lo-bg: #2e2221; }
+  :root:not([data-theme="light"]) { --bg: #161719; --panel: #1c1d20; --tile: #222326; --ink: #e6e6e8; --muted: #9c9ea5; --faint: #6b6e75; --line: #2a2b2f;
+          --accent: #d9a27c; --accent-soft: #2e2621; --orange: #d4ae7e; --good: #8fbf9f; --bad: #d49a94; --chip: #25262a;
+          --shadow: none; --d0: #d9a27c; --d1: #8cbcbc; --d2: #9aa9c6; --d3: #9fc2a7; --d4: #c9a3b4;
+          --hi-bg: #1f2b24; --mid-bg: #2d2720; --lo-bg: #2e2221; color-scheme: dark; }
 }
+:root[data-theme="dark"] { --bg: #161719; --panel: #1c1d20; --tile: #222326; --ink: #e6e6e8; --muted: #9c9ea5; --faint: #6b6e75; --line: #2a2b2f;
+          --accent: #d9a27c; --accent-soft: #2e2621; --orange: #d4ae7e; --good: #8fbf9f; --bad: #d49a94; --chip: #25262a;
+          --shadow: none; --d0: #d9a27c; --d1: #8cbcbc; --d2: #9aa9c6; --d3: #9fc2a7; --d4: #c9a3b4;
+          --hi-bg: #1f2b24; --mid-bg: #2d2720; --lo-bg: #2e2221; color-scheme: dark; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
 header { display: flex; align-items: center; gap: 12px; padding: 18px 40px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
 .logo { width: 34px; height: 34px; border-radius: 9px; background: var(--accent-soft); display: grid; place-items: center; }
 .brand { font-weight: 650; font-size: 17px; }
-.status { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); background: var(--tile); padding: 6px 12px; border-radius: 99px; }
+.status { margin-left: auto; margin-right: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); background: var(--tile); padding: 6px 12px; border-radius: 99px; }
+.themebtn { margin-left: 8px; order: 3; border: 1px solid var(--line); background: var(--tile); color: var(--muted); border-radius: 99px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.themebtn:hover { color: var(--ink); }
+.status { order: 2; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
 main { max-width: 1160px; margin: 0 auto; padding: 56px 40px 96px; }
 @media (max-width: 700px) { main { padding: 32px 16px 64px; } header { padding: 14px 16px; } }
@@ -182,6 +190,7 @@ pre.sql { background: var(--tile); border-radius: 10px; padding: 12px 14px; font
 <header>
   <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
   <div class="brand">Hindsight</div>
+  <button class="themebtn" id="themebtn" title="Theme: auto / light / dark" aria-label="Switch theme"></button>
   <div class="status"><span class="dot"></span><span id="status">Offline · served from 127.0.0.1</span></div>
 </header>
 <main>
@@ -196,6 +205,18 @@ pre.sql { background: var(--tile); border-radius: 10px; padding: 12px 14px; font
   <div class="askrow"><button class="vbtn" id="mic" title="Hold a question (click to start / stop)">🎙</button><input id="askq" placeholder="Type or speak a question…" autocomplete="off"><button class="vbtn" id="asksend">Ask</button></div></div><div class="toast" id="toast"></div>
 <div id="layer"><div class="scrim" id="scrim"></div><aside class="drawer" id="drawer"></aside></div>
 <script>
+// Theme: auto (follow the system) / light / dark, remembered in this browser.
+const THEMES = ["auto", "light", "dark"], THEME_LABEL = { auto: "◐ Auto", light: "☀ Light", dark: "☾ Dark" };
+function applyTheme(t) {
+  if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", t);
+  const b = document.getElementById("themebtn"); if (b) b.textContent = THEME_LABEL[t];
+}
+let theme = "auto"; try { theme = localStorage.getItem("hindsight.theme") || "auto"; } catch {}
+applyTheme(theme);
+document.getElementById("themebtn").onclick = () => {
+  theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]; applyTheme(theme);
+  try { localStorage.setItem("hindsight.theme", theme); } catch {}
+};
 const DIMS = ["prompt_craft", "design", "debugging", "verification", "security"];
 const LABEL = { prompt_craft: "Prompt craft", design: "Design", debugging: "Debugging", verification: "Verification", security: "Security" };
 const COLORS = DIMS.map((_, i) => `var(--d${i})`);

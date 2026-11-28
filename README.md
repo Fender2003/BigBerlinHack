@@ -96,3 +96,15 @@ It reads from `hindsight serve` or falls back to `hindsight today`.
 | `hindsight/store.py`, `server.py`, `web/` | review store and the offline dashboard |
 | `vscode-extension/` | status bar + side panel with today's review |
 | `distil/` | `config.yaml` and `job_description.json` for distil labs |
+
+## Status and things only you can do
+
+Done so far: 154 labeled packets (79 of your real days + 75 fictional), distil seed dataset uploaded, synthetic train
+data generating (IDs in [distil/RUNS.md](distil/RUNS.md)), base Qwen3.5-2B (4-bit MLX) evaluated locally on the held-out set.
+
+Only you can:
+
+- [ ] Top up distil credits if you want the bigger GLM-5.3 teacher for synthgen (~$68 for 2k rows; we used GLM-5.3-flash, ~$13 for 3k).
+- [ ] Install the VS Code extension: open `vscode-extension/` in VS Code and press F5, or package it with `npx @vscode/vsce package`.
+- [ ] For the demo: turn Wi-Fi off, run `scripts/serve_local.sh tuned` and `hindsight serve`, and show `hindsight review` + the dashboard.
+- [ ] Look through a few of your own days in the dashboard and check that the reviews feel fair (`data/labeled.jsonl` holds the teacher's).

@@ -182,6 +182,12 @@ function renderTrends() {
     for (const d of DIMS) { const v = rs.map(r => score(r, d)).filter(x => x != null); dims[d] = { score: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null }; }
     return { day, judgment: { dimensions: dims } };
   });
+  // 7-day rolling mean so the lines show direction rather than day-to-day noise.
+  const smooth = rows.map((r, i) => {
+    const win = rows.slice(Math.max(0, i - 6), i + 1), dims = {};
+    for (const d of DIMS) { const v = win.map(w => w.judgment.dimensions[d].score).filter(x => x != null); dims[d] = { score: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null }; }
+    return { day: r.day, judgment: { dimensions: dims } };
+  });
   const avg = (d) => { const v = state.reviews.map(r => score(r, d)).filter(x => x != null); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length) : null; };
   const half = Math.floor(rows.length / 2);
   const delta = (d) => {
@@ -193,7 +199,7 @@ function renderTrends() {
   $("#app").innerHTML = `<div class="stack">
     <div class="kpis">${DIMS.map((d, i) => { const a = avg(d), dl = delta(d);
       return `<div class="card kpi"><div class="l"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${COLORS[i]}"></i> ${d}</div><div class="v">${a == null ? "–" : a.toFixed(2)}</div><div class="l">${dl == null ? "&nbsp;" : `<span class="${dl >= 0 ? "up" : "down"}">${dl >= 0 ? "▲" : "▼"} ${Math.abs(dl).toFixed(2)}</span> recent half vs earlier`}</div></div>`; }).join("")}</div>
-    <div class="card"><h2>All projects: mean score per dimension per day</h2>${trendChart(rows, false)}</div>
+    <div class="card"><h2>All projects: score per dimension (rolling mean over 7 active days)</h2>${trendChart(smooth, false)}</div>
     <div class="card"><h2>Recent risks</h2>${risks.map(m => `<div class="moment risk"><b>${esc(m.key)}</b>: ${esc(m.note)}<div class="quote">“${esc(m.quote)}”</div></div>`).join("") || `<div class="na">none flagged</div>`}</div>
   </div>`;
 }
@@ -206,8 +212,10 @@ const METRICS = [
   ["median_seconds", "median latency (s)", -1],
 ];
 
+function rank(name) { return /^base/i.test(name) ? 0 : /^teacher/i.test(name) ? 2 : 1; }
+
 function renderEval() {
-  const runs = state.runs;
+  const runs = state.runs.slice().sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
   if (!runs.length) { $("#app").innerHTML = `<div class="card empty">No eval runs yet. Run <code>hindsight eval --name base-2b …</code> and <code>hindsight eval --name hindsight-2b …</code>; results land in <code>runs/</code>.</div>`; return; }
   const fmt = (v) => v == null ? "–" : typeof v === "number" ? (Number.isInteger(v) ? v : v.toFixed(3)) : v;
   const rows = METRICS.map(([k, label, dir]) => {
@@ -233,7 +241,8 @@ function renderEval() {
   // Per-example side by side for the first two runs.
   let examples = "";
   if (runs.length >= 2) {
-    const [a, b] = [runs[0], runs[runs.length - 1]];
+    const a = runs.find(r => rank(r.name) === 0) || runs[0];
+    const b = runs.find(r => rank(r.name) === 1) || runs.find(r => r !== a);
     const bm = new Map(b.predictions.map(p => [p.key, p]));
     examples = a.predictions.slice(0, 40).map(pa => {
       const pb = bm.get(pa.key); if (!pb) return "";
@@ -245,7 +254,7 @@ function renderEval() {
     <div class="card"><h2>Held-out metrics (deterministic, against teacher labels)</h2>
       <table><thead><tr><th>metric</th>${runs.map(r => `<th>${esc(r.name)}<br><span class="meta">${esc(r.model || "")}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
     <div class="card"><h2>At a glance</h2><svg viewBox="0 0 ${W} ${H}" width="100%">${svg}</svg><div class="legend">${legend}</div></div>
-    ${examples ? `<div class="card"><h2>Per example: ${esc(runs[0].name)} vs ${esc(runs[runs.length - 1].name)}</h2>${examples}</div>` : ""}
+    ${examples ? `<div class="card"><h2>Per example: base vs fine-tuned</h2>${examples}</div>` : ""}
   </div>`;
 }
 load();

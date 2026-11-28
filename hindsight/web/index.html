@@ -317,7 +317,7 @@ const TIPS = [
   [/pasted a secret/, "No secrets", "Keep keys in .env and mention the variable name; never paste the key into a prompt."],
   [/risky command/, "Safe commands", "Ask the agent to show destructive commands (rm -rf, force push) before it runs them."],
   [/one turn changed/, "Small changes", "Ask for a plan first, then let the agent change one file or function at a time."],
-  [/accepted a .*bare/, "Own the output", "Skim the diff and ask one question before accepting a big change."],
+  [/accepted a .*bare|never opened/, "Own the output", "Open the files the agent changed and skim the diff before accepting it."],
   [/repeated the same prompt/, "Steer with reasons", "When an answer is wrong, say what is wrong and why instead of re-sending the prompt."],
 ];
 const KEEP = [
@@ -326,6 +326,7 @@ const KEEP = [
   [/error output/, "Evidence first", "You hand the agent real error output instead of guessing."],
   [/plan|clarifying questions/, "Plan first", "You plan before the agent edits."],
   [/screenshot|CLAUDE\.md|explained why/, "Give context", "You give the agent context it cannot see."],
+  [/opened \d+ of \d+ files|edited the agent's code by hand/, "Own the output", "You read and refine what the agent writes."],
 ];
 function habit(reviews) {
   const recentDays = [...new Set(reviews.map(r => r.day))].sort().slice(-14);

@@ -100,7 +100,9 @@ requests. It shows:
 Reviews come from `data/reviews.jsonl` (local model). Until you have run the local model, your own days' teacher labels
 from `data/labeled.jsonl` are shown and marked "teacher label".
 
-[`vscode-extension/`](vscode-extension/) puts today's average in the status bar and opens today's review in a side panel.
+[`vscode-extension/`](vscode-extension/) puts today's score in the status bar and today's review in a sidebar view, nudges you
+**live** while you work with the agent (big unreviewed edits, "fix it" loops, pasted secrets, risky commands, no tests yet),
+and, if you opt in, records which of the agent's changes you actually opened so reviews can judge ownership.
 It reads from `hindsight serve` or falls back to `hindsight today`.
 
 ## Insights with ClickHouse (chDB)

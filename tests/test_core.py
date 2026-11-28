@@ -127,3 +127,25 @@ def test_analytics_rows_and_read_only_guard():
         with pytest.raises(ValueError):
             analytics.run_sql(bad, [])
     assert analytics._param("a\\b\nc") == "a\\\\b\\nc"
+
+
+def test_editor_signals_become_findings(tmp_path):
+    from hindsight import editor
+    d = make_day()
+    d.chats[0].cwd = "/x/shop"
+    (tmp_path / f"{d.day.isoformat()}.jsonl").write_text("\n".join(json.dumps(e) for e in [
+        {"type": "view", "ws": "/x/shop", "file": "app/other.py", "seconds": 40},
+        {"type": "human_edit", "ws": "/x/shop", "file": "app/auth.py", "lines": 3},
+        {"type": "diagnostics", "ws": "/x/shop", "errors": 2, "warnings": 0},
+        {"type": "view", "ws": "/elsewhere", "file": "app/auth.py", "seconds": 99},
+    ]))
+    for c in d.chats:
+        for t in c.turns:
+            for e in t.edits:
+                e.path = "/x/shop/" + e.path
+    out = editor.findings(d.chats, d.day, tmp_path)
+    msgs = [m for _, _, m in out]
+    assert any(m.startswith("never opened 1 file(s) the agent changed (auth.py)") for m in msgs)
+    assert "edited the agent's code by hand in 1 file(s)" in msgs
+    assert "editor showed 2 error(s) at the end of the day" in msgs
+    assert editor.findings(d.chats, date(2020, 1, 1), tmp_path) == []  # no tracking that day -> nothing

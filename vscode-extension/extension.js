@@ -7,6 +7,8 @@ const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
 const { execFile } = require("child_process");
+const { Tailer } = require("./live");
+const { startEditorSignals } = require("./editor");
 
 const DIMS = ["prompt_craft", "design", "debugging", "verification", "security"];
 const LABEL = { prompt_craft: "Prompt craft", design: "Design", debugging: "Debugging", verification: "Verification", security: "Security" };
@@ -212,6 +214,36 @@ function updateStatus(status, data) {
   status.tooltip = data.is_today ? "Today's day score (click to open)" : "No review for today yet (click for the latest)";
 }
 
+// Live coach: nudges while you work (watches the agent's own logs for the open folder; offline, no model).
+function startLiveCoach(context, status) {
+  let tailer, timer, muteUntil = 0, count = 0;
+  const start = () => {
+    stop();
+    const ws = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+    if (!ws || !cfg("liveNudges")) return;
+    tailer = new Tailer(ws, async (n) => {
+      count += 1;
+      status.tooltip = `${count} live nudge(s) this session · latest: ${n.principle}`;
+      if (Date.now() < muteUntil) return;
+      const pick = await vscode.window.showWarningMessage(`Hindsight · ${n.principle}: ${n.message}`, "Why?", "Mute 1h");
+      if (pick === "Why?") vscode.window.showInformationMessage(`${n.principle}: ${n.why}`, { modal: false });
+      if (pick === "Mute 1h") muteUntil = Date.now() + 3600e3;
+    });
+    timer = setInterval(() => { try { tailer.poll(); } catch (e) { console.error("hindsight live", e); } }, 2000);
+  };
+  const stop = () => { if (timer) clearInterval(timer); timer = undefined; tailer = undefined; };
+  start();
+  context.subscriptions.push(
+    { dispose: stop },
+    vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration("hindsight.liveNudges")) start(); }),
+    vscode.workspace.onDidChangeWorkspaceFolders(start),
+    vscode.commands.registerCommand("hindsight.toggleLive", async () => {
+      await vscode.workspace.getConfiguration("hindsight").update("liveNudges", !cfg("liveNudges"), vscode.ConfigurationTarget.Global);
+      vscode.window.showInformationMessage(`Hindsight live nudges ${cfg("liveNudges") ? "on" : "off"}.`);
+    }),
+  );
+}
+
 function activate(context) {
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
   status.command = "hindsight.showToday";
@@ -236,6 +268,8 @@ function activate(context) {
     vscode.commands.registerCommand("hindsight.openDashboard", () => vscode.env.openExternal(vscode.Uri.parse(cfg("serverUrl")))),
   );
   loadToday().then((d) => updateStatus(status, d)).catch(() => {});
+  startLiveCoach(context, status);
+  startEditorSignals(context, cfg);
 }
 
 function deactivate() {}

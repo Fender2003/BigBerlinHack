@@ -26,7 +26,7 @@ TIPS = [
     (r"pasted a secret", "Keep keys in a dot env file and mention the variable name, never paste the key into a prompt."),
     (r"risky command", "Ask the agent to show destructive commands like force push before it runs them."),
     (r"one turn changed", "Ask for a plan first, then let the agent change one file at a time."),
-    (r"accepted a .*bare", "Skim the diff and ask one question before accepting a big change."),
+    (r"accepted a .*bare|never opened", "Open the files the agent changed and skim the diff before accepting it."),
     (r"repeated the same prompt", "When an answer is wrong, say what is wrong and why instead of sending the prompt again."),
 ]
 KEEP = [
@@ -35,6 +35,7 @@ KEEP = [
     (r"error output", "you give the agent real error output"),
     (r"plan|clarifying questions", "you plan before the agent edits"),
     (r"screenshot|CLAUDE\.md|explained why", "you give the agent context it cannot see"),
+    (r"opened \d+ of \d+ files|edited the agent's code by hand", "you read and refine what the agent writes"),
 ]
 
 

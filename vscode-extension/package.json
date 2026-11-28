@@ -2,7 +2,7 @@
   "name": "hindsight-review",
   "displayName": "Hindsight",
   "description": "Offline daily review of how you work with AI coding agents: prompt craft, design, debugging, verification and security, judged against engineering and Claude Code principles by a small local model.",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "publisher": "hindsight",
   "license": "MIT",
   "engines": {
@@ -41,6 +41,14 @@
         "command": "hindsight.listen",
         "title": "Hindsight: Read today's review aloud",
         "icon": "$(unmute)"
+      },
+      {
+        "command": "hindsight.toggleLive",
+        "title": "Hindsight: Toggle live nudges"
+      },
+      {
+        "command": "hindsight.toggleEditor",
+        "title": "Hindsight: Toggle editor signals (opt-in)"
       }
     ],
     "configuration": {
@@ -55,6 +63,16 @@
           "type": "string",
           "default": "hindsight",
           "description": "Path to the hindsight CLI, used when the server is not running."
+        },
+        "hindsight.liveNudges": {
+          "type": "boolean",
+          "default": true,
+          "description": "Live coach: watch your Claude Code / Codex session logs for the open folder and nudge you in the moment (big unreviewed edits, 'fix it' loops, pasted secrets, risky commands, no tests yet). Offline; nothing leaves your machine."
+        },
+        "hindsight.trackEditor": {
+          "type": "boolean",
+          "default": false,
+          "description": "Editor signals (opt-in): log which files you open and for how long, which you edit by hand, and the editor's error count, so reviews can tell whether you actually read the agent's changes. Only paths and counts, never file contents; stored in ~/.hindsight/editor."
         }
       }
     },
@@ -95,5 +113,8 @@
         }
       ]
     }
+  },
+  "scripts": {
+    "test": "node test/live.test.js"
   }
 }

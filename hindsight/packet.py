@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Dict, List, Set
 
+from . import editor
 from .ingest import Day
 from .models import Chat, Turn
 from .redact import redact
@@ -96,6 +97,8 @@ def _excerpts(chats: List[Chat]) -> List[str]:
 def build(day: Day) -> Packet:
     chats = day.chats
     findings = find(chats)
+    # Opt-in editor signals from the VS Code extension (did you open what the agent changed?), when present.
+    findings += [Finding(dim, pol, msg) for dim, pol, msg in editor.findings(chats, day.day)]
     allowed = applicable_dimensions(chats, findings)
     turns = [t for c in chats for t in c.turns]
     picked = _select(chats, findings)

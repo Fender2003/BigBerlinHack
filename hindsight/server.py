@@ -181,9 +181,13 @@ class Handler(BaseHTTPRequestHandler):
                 if names:
                     reviews = [r for r in reviews if r["project"] in names] or reviews
                 question = str(data.get("question", ""))[:300]
+                hit = None
                 if analytics.available():
                     from . import history_qa
-                    hit = history_qa.answer(question, reviews, sorted(names))
+                    try:
+                        hit = history_qa.answer(question, reviews, sorted(names))
+                    except Exception:  # noqa: BLE001 - analytics DB busy/unavailable -> fall back to the coach
+                        hit = None
                     if hit:
                         return self._json({"answer": hit["answer"], "sql": " ".join(hit["sql"].split()), "engine": "ClickHouse (chDB)"})
                 return self._json({"answer": coach.answer(question, reviews)})

@@ -68,7 +68,20 @@ def cmd_eval(a):
     if a.limit:
         rows = rows[: a.limit]
     client = llm.teacher() if a.teacher else llm.local(a.model, a.base_url)
-    preds = evaluate.run(client, rows, workers=a.workers)
+    # Resumable: every finished day is appended to runs/<name>.partial.jsonl; a re-run skips days already done
+    # (except failed calls), so a process killed on a low-memory Mac loses nothing.
+    partial = Path(f"runs/{a.name}.partial.jsonl")
+    done = {p["key"]: p for p in (safe_io.read_jsonl(partial) if partial.exists() else [])
+            if "call failed" not in (p.get("error") or "")}
+    todo = [r for r in rows if r["key"] not in done]
+    if done:
+        print(f"resuming: {len(done)} day(s) already done, {len(todo)} to go")
+    for i, row in enumerate(todo, 1):
+        pred = evaluate.run(client, [row], workers=1)[0]
+        safe_io.append_line(partial, json.dumps(pred, ensure_ascii=False))
+        done[row["key"]] = pred
+        print(f"  {i}/{len(todo)} {row['key']}: {'ok' if pred.get('json_ok') else pred.get('error', 'invalid')[:60]}", flush=True)
+    preds = [done[r["key"]] for r in rows if r["key"] in done]
     result = evaluate.metrics(rows, preds)
     out = Path(a.out or f"runs/{a.name}.json")
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -254,7 +267,10 @@ def cmd_ask(a):
     out = None
     if analytics.available():
         from . import history_qa
-        hit = history_qa.answer(a.question, pool, chosen)
+        try:
+            hit = history_qa.answer(a.question, pool, chosen)
+        except Exception:  # noqa: BLE001 - analytics DB busy -> coach answer
+            hit = None
         if hit:
             out = {"answer": hit["answer"], "sql": " ".join(hit["sql"].split()), "engine": "ClickHouse (chDB)"}
     out = out or {"answer": coach.answer(a.question, pool)}

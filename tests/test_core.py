@@ -200,3 +200,21 @@ def test_safe_io_refuses_paths_outside_hindsight(tmp_path):
     (tmp_path / "link.json").symlink_to("/etc/hosts")
     with pytest.raises(safe_io.UnsafePath):
         safe_io.read_text(tmp_path / "link.json")  # symlink escaping the allowed folder
+
+
+def test_history_questions_map_to_fixed_sql():
+    from datetime import date as D
+    from hindsight import history_qa as h
+    t = D(2026, 11, 28)
+    assert h.window("mistakes this month", t)[:2] == (D(2026, 11, 1), t)
+    assert h.window("how did I do last week", t)[:2] == (D(2026, 11, 15), D(2026, 11, 21))
+    assert h.window("which day of the week am I best", t)[2] == "overall"
+    assert h.window("tests in the last 7 days", t)[:2] == (D(2026, 11, 22), t)
+    assert h.intent("what's my most common mistake") == "mistakes"
+    assert h.intent("which project am I best at") == "projects"
+    assert h.intent("is my security getting better") == "trend"
+    assert h.intent("how often did I run tests last week") == "testing"
+    assert h.intent("what should I focus on") is None  # handled by the simple coach instead
+    assert h.spoken("one turn changed N lines (hard to review)") == "very large single-turn edits"
+    for sql in h.SQL.values():  # values only ever travel as typed parameters
+        assert "{start:Date}" in sql and "{projects:String}" in sql and "%" not in sql

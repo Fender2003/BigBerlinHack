@@ -168,14 +168,24 @@ def cmd_today(a):
 
 def cmd_distil_metrics(a):
     """Fetch distil labs' own judge scores (base vs fine-tuned SLM, and teacher evaluations) into runs/distil.json."""
-    import subprocess
+    import re
+    import shutil
+    import subprocess  # nosec B404 - fixed argv to the distil CLI, no shell, UUID-validated ids
+    distil_bin = shutil.which("distil")
+    if not distil_bin:
+        sys.exit("distil CLI not found")
+    uuid = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+    for i in a.slm + a.teacher:
+        if not uuid.match(i):
+            sys.exit(f"not a distil id: {i!r}")
     out = Path(a.out)
     try:
         data = json.loads(safe_io.read_text(out))
     except (OSError, ValueError):
         data = {"entries": []}
     def fetch(args):
-        res = subprocess.run(["distil", *args, "--output", "json"], capture_output=True, text=True, timeout=120)  # noqa: S603,S607
+        res = subprocess.run([distil_bin, *args, "--output", "json"], capture_output=True, text=True,  # nosec B603
+                             timeout=120, shell=False)
         if res.returncode:
             sys.exit(f"distil {' '.join(args)} failed: {res.stderr.strip()[:200]}")
         return json.loads(res.stdout)

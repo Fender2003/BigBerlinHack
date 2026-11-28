@@ -180,7 +180,13 @@ class Handler(BaseHTTPRequestHandler):
                 reviews = store.load_reviews(self.reviews_path, self.labeled_path)
                 if names:
                     reviews = [r for r in reviews if r["project"] in names] or reviews
-                return self._json({"answer": coach.answer(str(data.get("question", ""))[:300], reviews)})
+                question = str(data.get("question", ""))[:300]
+                if analytics.available():
+                    from . import history_qa
+                    hit = history_qa.answer(question, reviews, sorted(names))
+                    if hit:
+                        return self._json({"answer": hit["answer"], "sql": " ".join(hit["sql"].split()), "engine": "ClickHouse (chDB)"})
+                return self._json({"answer": coach.answer(question, reviews)})
             if path == "/api/speak":
                 if not voice.enabled():
                     return self._json({"error": "voice not configured"}, 503)

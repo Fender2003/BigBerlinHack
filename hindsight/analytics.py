@@ -160,3 +160,10 @@ def run_sql(sql: str, reviews: List[Dict[str, Any]], fmt: str = "PrettyCompactMo
     with _LOCK:
         res = _session().query(sql.strip().rstrip(";"), fmt)
     return res.bytes().decode() if hasattr(res, "bytes") else str(res)
+
+
+def query(reviews: List[Dict[str, Any]], sql: str, params: Dict[str, str]) -> List[Dict[str, Any]]:
+    """Run one of our fixed, parameterised statements (values only ever travel as parameters)."""
+    sync(reviews)
+    with _LOCK:
+        return _q(sql, params)

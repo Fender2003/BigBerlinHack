@@ -201,7 +201,7 @@ pre.sql { background: var(--tile); border-radius: 10px; padding: 12px 14px; font
 <div class="picker" id="picker"></div>
 <button class="askfab" id="askfab" title="Ask Hindsight about your days">🎙 Ask Hindsight</button>
 <div class="askpanel" id="askpanel"><div class="askhead">Ask Hindsight <small id="voicemode"></small></div>
-  <div class="hints"><button>How did I do today?</button><button>What should I focus on?</button><button>How is my security?</button><button>What am I good at?</button></div>
+  <div class="hints"><button>How did I do today?</button><button>My most common mistake this month?</button><button>Is my security getting better?</button><button>Which project am I best at?</button><button>How often did I run tests last week?</button></div>
   <div class="asklog" id="asklog"></div>
   <div class="askrow"><button class="vbtn" id="mic" title="Hold a question (click to start / stop)">🎙</button><input id="askq" placeholder="Type or speak a question…" autocomplete="off"><button class="vbtn" id="asksend">Ask</button></div></div><div class="toast" id="toast"></div>
 <div id="layer"><div class="scrim" id="scrim"></div><aside class="drawer" id="drawer"></aside></div>
@@ -775,7 +775,10 @@ async function ask(question) {
   bubble("me", question); $("#askq").value = "";
   try {
     const r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, projects: selectedNames() }) });
-    const { answer } = await r.json(); bubble("hs", answer); say({ text: answer });
+    const { answer, sql, engine } = await r.json(); bubble("hs", answer); say({ text: answer });
+    if (sql) { const d = document.createElement("details"); d.className = "bub hs"; d.style.padding = "6px 12px";
+      d.innerHTML = `<summary style="font-size:12px;color:var(--muted)">⚡ answered with ${esc(engine)}: show SQL</summary><pre class="sql">${esc(sql)}</pre>`;
+      $("#asklog").appendChild(d); $("#asklog").scrollTop = 1e9; }
   } catch { bubble("hs", "Sorry, I could not reach the local server."); }
 }
 function wav(samples, rate) {

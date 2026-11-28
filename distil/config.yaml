@@ -1,21 +1,53 @@
-# distil labs training config for the Hindsight judge.
-# Student: Qwen3.5-2B fits comfortably on an 8 GB M1 (4-bit ~1.5 GB). Swap to Qwen3.5-4B if eval shows a gap.
+# distil labs config for the Hindsight judge, following the distil-labs/hackathon playbook ("Settings for the weekend",
+# JSON-extraction row): GLM-5.3 teacher and judge, 32 parallel requests, validator + mutators, 2 epochs, batch 4x4, lr 2e-4.
+# Student: Qwen3.5-2B fits an 8 GB M1 (4-bit ~1.5 GB). Try Qwen3.5-4B (~2.5 GB at 4-bit) if the 2B stays below the teacher.
 base:
   task: question-answering
   student_model_name: Qwen3.5-2B
-  # GLM-5.3-flash: ~10x cheaper synthgen than GLM-5.3 ($6.70 vs $68 per ~2k rows on our packets).
-  teacher_model_name: zai.glm-5.3-flash-low-thinking
+  teacher_model_name: zai.glm-5.3-low-thinking
+  llm_num_parallel_requests: 32
   random_seed: 123
 
 synthgen:
   output_is_json: true
-  train_generation_target: 3000   # default is 10000; ~$13 with the flash teacher
-  teacher_temperature: 0.6
+  train_generation_target: 1500      # first run; top-ups 300-700, 3000 total at most
   validation_max_total_length: 30000
+  validation_instructions: >-
+    Re-derive the review from the input packet yourself before reading the answer. Reject the example if: any
+    non-null score or any moment has a quote that is not copied word for word from the input packet; a dimension
+    that is not listed on the packet's "SCORE ONLY" line has a non-null score; a score or reason contradicts a
+    line in the FINDINGS section; a reason does not start with one of the principle names from the task
+    description followed by a colon; a score is more than 1 point away from what the packet's evidence supports;
+    or the answer contains anything besides the single JSON object.
+  mutators:
+    - name: developer
+      values:
+        - "a day where the developer is strong on most dimensions: clear prompts with acceptance criteria, a plan first, tests run and green"
+        - "a mixed day: good prompts but weak verification, or careful debugging but a risky command"
+        - "a weak day: terse vague prompts, blind 'fix it' loops, large changes accepted with a bare 'ok', no tests"
+      target_distribution: [2, 3, 2]
+    - name: practice
+      values:
+        - "a day that shows plan mode or asking the agent for trade-offs before it edits"
+        - "a day that shows test-first work or giving the agent a command that proves the work is done"
+        - "a day that shows a subagent or reviewer checking the diff, or a CLAUDE.md / AGENTS.md update"
+        - "a day that shows a pasted secret, a force push, rm -rf or --no-verify"
+        - "a day that shows sharing exact error output and narrowing the cause step by step"
+        - "a day with a huge single-turn edit, or the same failed prompt repeated word for word"
+      target_distribution: [2, 2, 1, 2, 2, 2]
+    - name: size
+      values:
+        - "a short day: one chat with 2 to 4 turns and only some dimensions under SCORE ONLY"
+        - "a typical day: one or two chats with 4 to 8 turns"
+        - "a long day: two or three chats with 8 to 12 shown turns, Claude Code and Codex mixed"
+      target_distribution: [2, 3, 2]
 
 tuning:
-  num_train_epochs: 4
-  max_completion_length: 1536     # a full judgment is ~350-700 tokens
+  num_train_epochs: 2                # long JSON outputs
+  per_device_train_batch_size: 4
+  gradient_accumulation_steps: 4
+  learning_rate: 2e-4
+  max_completion_length: 1536        # a full judgment is ~350-700 tokens
 
 evaluation:
   llm_as_a_judge_model_name: zai.glm-5.3-low-thinking

@@ -11,3 +11,7 @@
 | 2026-11-28 14:40 | **rubric v2** seed dataset | `905d68f4-67c3-40bd-8849-c725f1abe2c6` | 103 train / 56 test (80 real + 80 synthetic, teacher DeepSeek-V4-Pro); teacher self-check useful 1.0 |
 | 2026-11-28 14:41 | v2 synthgen, 3000 rows, GLM-5.3-flash | `d4aab3c9-9cc7-4895-ac5e-e5fcd0d4be99` | → training #2 |
 | 2026-11-28 14:41 | v2 synthgen, 1000 rows, GLM-5.3 | `dce8ba50-7ea1-4634-b1a4-8af07940b4b6` | → training #3 |
+| 2026-11-28 14:39 | training #1 (rubric v1, flash data) finished | `d53bf9b3-dfcb-4d21-a40e-87299fe4dbfc` | distil judge: base 1.9% → tuned 64.2% (reference-free 3.8% → 73.6%); adapter downloaded |
+| 2026-11-28 14:43 | cancelled both v2 batches (inside the 30-min refund window) | `d4aab3c9…`, `dce8ba50…` | switching to the distil-labs/hackathon playbook settings |
+| 2026-11-28 14:43 | **hackathon config** synthgen, 1500 rows, GLM-5.3, 32 parallel, validator + 3 mutators | `7becbb7e-d566-4ad3-bfb7-45d051200fac` | est. $50.89 → trains 2B and 4B at once (2 epochs, 4x4, lr 2e-4) |
+| 2026-11-28 14:43 | teacher evaluation x2 (noise check) on rubric-v2 seed | `60f88693-7993-4bd5-abd9-d715e4b7fd7d`, `cf2e8096-23e1-4736-babf-86b011556536` | est. $1.01 each |

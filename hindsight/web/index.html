@@ -103,6 +103,51 @@ details { border-top: 1px solid var(--line); padding: 14px 0; } summary { cursor
 @media (max-width: 700px) { .ex { grid-template-columns: 1fr; } }
 .col { background: var(--tile); border-radius: 12px; padding: 12px; font-size: 14px; }
 .col div { margin-top: 6px; }
+
+/* v3: picker, hero, heatmap */
+.titlerow { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.btn { border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; font-weight: 560; padding: 8px 14px; border-radius: 10px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+.btn:hover { background: var(--tile); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.picker { position: fixed; inset: 0; z-index: 12; display: none; align-items: flex-start; justify-content: center; padding: 80px 16px; background: rgba(30,32,36,.16); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.picker.open { display: flex; }
+.pbox { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; width: min(560px, 100%); max-height: calc(100vh - 160px); display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.08); }
+.phead { padding: 24px 28px 16px; border-bottom: 1px solid var(--line); }
+.phead h3 { margin: 0 0 4px; font-size: 20px; font-weight: 620; }
+.phead p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+.search { width: 100%; border: 1px solid var(--line); background: var(--tile); color: var(--ink); border-radius: 10px; padding: 10px 12px; font: inherit; }
+.plist { overflow-y: auto; padding: 8px 16px; }
+.prow { display: grid; grid-template-columns: 22px 1fr auto auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 10px; cursor: pointer; }
+.prow:hover { background: var(--tile); }
+.prow input { width: 16px; height: 16px; accent-color: var(--accent); }
+.prow .pn { font-weight: 540; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prow small { color: var(--faint); font-size: 12px; white-space: nowrap; }
+.pfoot { display: flex; gap: 8px; padding: 16px 28px 22px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.pfoot .sp { flex: 1; }
+.hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 0; padding: 0; overflow: hidden; margin-bottom: 28px; }
+.hero > div { padding: 32px; }
+.hero .right { background: var(--tile); }
+@media (max-width: 860px) { .hero { grid-template-columns: 1fr; } }
+.hello { color: var(--muted); font-size: 14px; margin-bottom: 6px; }
+.big { display: flex; align-items: baseline; gap: 14px; margin: 6px 0 10px; }
+.big b { font-size: 56px; font-weight: 600; letter-spacing: -.03em; line-height: 1; }
+.delta { font-size: 14px; font-weight: 600; padding: 3px 10px; border-radius: 99px; }
+.delta.up { background: var(--hi-bg); color: var(--good); } .delta.down { background: var(--lo-bg); color: var(--bad); } .delta.flat { background: var(--chip); color: var(--muted); }
+.facts { display: flex; gap: 22px; flex-wrap: wrap; color: var(--muted); font-size: 14px; margin-top: 14px; }
+.facts strong { color: var(--ink); font-weight: 600; }
+.focus h4 { margin: 0 0 10px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.focus .tip { font-size: 17px; line-height: 1.5; margin: 8px 0 6px; }
+.focus .why { color: var(--muted); font-size: 13px; }
+.focus + .focus { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 13px); gap: 4px; overflow-x: auto; padding-bottom: 4px; }
+.heat i { width: 13px; height: 13px; border-radius: 3px; background: var(--chip); display: block; }
+.heatlegend { display: flex; gap: 6px; align-items: center; color: var(--faint); font-size: 12px; margin-top: 12px; }
+.heatlegend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+.dnav { display: flex; gap: 8px; align-items: center; }
+.kbd { font-size: 11px; color: var(--faint); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; }
+@media (max-width: 700px) { .status { display: none; } .tabs a { padding: 7px 12px; } }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--panel); padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 20; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.toast.show { opacity: 1; }
 </style>
 </head>
 <body>
@@ -115,6 +160,7 @@ details { border-top: 1px solid var(--line); padding: 14px 0; } summary { cursor
   <div class="tabs"><a href="#/" id="nav-days">Projects</a><a href="#/trends" id="nav-trends">Trends</a><a href="#/eval" id="nav-eval">Base vs fine-tuned</a></div>
   <div id="app"><div class="empty">Loading…</div></div>
 </main>
+<div class="picker" id="picker"></div><div class="toast" id="toast"></div>
 <div id="layer"><div class="scrim" id="scrim"></div><aside class="drawer" id="drawer"></aside></div>
 <script>
 const DIMS = ["prompt_craft", "design", "debugging", "verification", "security"];
@@ -122,7 +168,11 @@ const LABEL = { prompt_craft: "Prompt craft", design: "Design", debugging: "Debu
 const COLORS = DIMS.map((_, i) => `var(--d${i})`);
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-const state = { reviews: [], runs: [], project: null, filter: "all" };
+const state = { reviews: [], runs: [], project: null, filter: "all", selected: null };
+const STORE_KEY = "hindsight.projects.v1";
+function loadSelection() { try { const v = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); return Array.isArray(v) ? v : null; } catch { return null; } }
+function saveSelection() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state.selected)); } catch {} }
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1800); }
 const fmtDay = (d) => new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 const score = (r, d) => r.judgment.dimensions[d]?.score ?? null;
 const mean = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
@@ -131,14 +181,19 @@ const band = (s) => s == null ? "" : s >= 75 ? "hi" : s >= 55 ? "mid" : "lo";
 
 async function load() {
   const [reviews, runs] = await Promise.all([fetch("/api/reviews").then(r => r.json()), fetch("/api/runs").then(r => r.json())]);
-  state.reviews = reviews; state.runs = runs;
+  state.reviews = reviews; state.runs = runs; state.selected = loadSelection();
   const local = reviews.filter(r => r.origin !== "teacher").length;
   $("#status").textContent = local ? `Offline · ${local} day(s) reviewed on this Mac` : "Offline · showing teacher labels until the local model runs";
   route();
 }
 window.addEventListener("hashchange", route);
 $("#scrim").onclick = closeDrawer;
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { closeDrawer(); $("#picker").classList.remove("open"); }
+  if (!state.drawerKey || e.target.tagName === "INPUT") return;
+  if (e.key === "ArrowLeft" && state.prevKey) openDrawer(state.prevKey);
+  if (e.key === "ArrowRight" && state.nextKey) openDrawer(state.nextKey);
+});
 
 function route() {
   const h = location.hash || "#/";
@@ -203,20 +258,107 @@ function radar(avg) {
   return `<svg viewBox="0 0 ${S} ${S}" width="100%" style="max-width:320px;display:block;margin:auto">${g}</svg>`;
 }
 
+// Projects shown everywhere: the user's selection, or by default the 5 most recently active.
+function allProjects() { return projects(); }
+function selectedNames() {
+  const all = allProjects().map(p => p.name);
+  const sel = (state.selected || []).filter(n => all.includes(n));
+  return sel.length ? sel : all.slice(0, 5);
+}
+function visibleReviews() { const sel = new Set(selectedNames()); return state.reviews.filter(r => sel.has(r.project)); }
+
+// "Focus next": turn the most frequent rule finding of the last 14 active days into one concrete habit.
+const TIPS = [
+  [/vague follow-up|fix it' prompts/, "Clear and direct", "Name the file, the expected behaviour and one constraint instead of “fix it”."],
+  [/no test run recorded|last test run of the day failed|test run failed/, "Finish green", "End each change by telling the agent which command proves it works, and have it run that command."],
+  [/pasted a secret/, "No secrets", "Keep keys in .env and mention the variable name; never paste the key into a prompt."],
+  [/risky command/, "Safe commands", "Ask the agent to show destructive commands (rm -rf, force push) before it runs them."],
+  [/one turn changed/, "Small changes", "Ask for a plan first, then let the agent change one file or function at a time."],
+  [/accepted a .*bare/, "Own the output", "Skim the diff and ask one question before accepting a big change."],
+  [/repeated the same prompt/, "Steer with reasons", "When an answer is wrong, say what is wrong and why instead of re-sending the prompt."],
+];
+const KEEP = [
+  [/test run passed|check to run|test-first/, "Verification", "You run checks on the agent's work. Keep it up."],
+  [/acceptance criteria/, "Acceptance criteria", "Your prompts state what done looks like."],
+  [/error output/, "Evidence first", "You hand the agent real error output instead of guessing."],
+  [/plan|clarifying questions/, "Plan first", "You plan before the agent edits."],
+  [/screenshot|CLAUDE\.md|explained why/, "Give context", "You give the agent context it cannot see."],
+];
+function habit(reviews) {
+  const recentDays = [...new Set(reviews.map(r => r.day))].sort().slice(-14);
+  const rs = reviews.filter(r => recentDays.includes(r.day));
+  const count = (sign, table) => {
+    const c = table.map(() => 0);
+    for (const r of rs) for (const f of r.findings || []) if (f.startsWith(`[${sign}]`)) table.forEach(([re], i) => { if (re.test(f)) c[i]++; });
+    const i = c.indexOf(Math.max(...c));
+    return c[i] ? { tip: table[i][2], principle: table[i][1], n: c[i] } : null;
+  };
+  return { fix: count("-", TIPS), keep: count("+", KEEP), days: recentDays.length };
+}
+function streak(reviews) {
+  const days = new Set(reviews.map(r => r.day));
+  let n = 0; const d = new Date(); 
+  if (!days.has(d.toISOString().slice(0, 10))) d.setDate(d.getDate() - 1);
+  while (days.has(d.toISOString().slice(0, 10))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function heatmap(reviews, weeks = 26) {
+  const best = new Map();
+  for (const r of reviews) { const s = dayScore(r); if (s != null) best.set(r.day, Math.max(best.get(r.day) ?? 0, s)); }
+  const end = new Date(); end.setHours(12);
+  const start = new Date(end); start.setDate(start.getDate() - (weeks * 7 - 1) - ((end.getDay() + 6) % 7 === 6 ? 0 : 0));
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7)); // start on a Monday
+  const col = (s) => s == null ? "" : s >= 75 ? "background:var(--good)" : s >= 55 ? "background:var(--orange)" : "background:var(--bad)";
+  let cells = "", active = 0;
+  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+    const k = d.toISOString().slice(0, 10), s = best.get(k);
+    if (s != null) active++;
+    cells += `<i title="${k}${s != null ? `: day score ${s}` : ": no AI coding"}" style="${col(s)};${s != null ? `opacity:${0.45 + (s / 100) * 0.55}` : ""}"></i>`;
+  }
+  return { html: `<div class="heat">${cells}</div>`, active };
+}
+function greeting() { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; }
+
 function renderProjects() {
-  const ps = projects();
-  if (!ps.length) { $("#app").innerHTML = `<div class="card empty">No reviews yet. Run <code>hindsight review --last 10</code> with the local model, or <code>hindsight label</code>.</div>`; return; }
+  if (!state.reviews.length) { $("#app").innerHTML = `<div class="card empty">No reviews yet. Run <code>hindsight review --last 10</code> with the local model, or <code>hindsight label</code>.</div>`; return; }
+  const names = selectedNames(), total = allProjects().length;
+  const ps = allProjects().filter(p => names.includes(p.name));
   if (!state.project || !ps.find(p => p.name === state.project)) state.project = ps[0].name;
   const p = ps.find(x => x.name === state.project);
+  const vis = visibleReviews();
+  const latest = vis.slice().sort((a, b) => a.day.localeCompare(b.day)).pop();
+  const latestScore = dayScore(latest);
+  const usual = mean(vis.filter(r => r !== latest).map(dayScore).filter(x => x != null));
+  const delta = latestScore != null && usual != null ? Math.round(latestScore - usual) : null;
+  const h = habit(vis), st = streak(vis), heat = heatmap(vis);
+  const today = new Date().toISOString().slice(0, 10);
   const days = p.days, last = days[days.length - 1];
   const tot = (k) => days.reduce((a, r) => a + (r.day_stats?.[k] || 0), 0);
   const risks = days.reduce((a, r) => a + (r.judgment.moments || []).filter(m => m.kind === "risk").length + (r.findings || []).filter(f => f.startsWith("[-]")).length, 0);
   const avg = {}; for (const d of DIMS) { const v = days.map(r => score(r, d)).filter(x => x != null); avg[d] = v.length ? mean(v) : null; }
   const observed = DIMS.filter(d => avg[d] != null).length;
-  const today = new Date().toISOString().slice(0, 10);
   $("#app").innerHTML = `
-    <h1>Your projects</h1>
-    <div class="sub">Each project-day is reviewed against engineering and Claude Code principles · nothing leaves this Mac</div>
+    <div class="titlerow"><div><h1>Your projects</h1>
+      <div class="sub">Reviewed against engineering and Claude Code principles · nothing leaves this Mac</div></div>
+      <button class="btn" id="choose" style="margin-bottom:32px">☰ Choose projects <span class="num">${names.length}/${total}</span></button></div>
+
+    <div class="card hero">
+      <div>
+        <div class="hello">${greeting()} · latest day: <b>${esc(latest.project)}</b>, ${latest.day === today ? "today" : fmtDay(latest.day)}</div>
+        <div class="big"><b>${latestScore ?? "–"}</b>${delta == null ? "" : `<span class="delta ${delta > 2 ? "up" : delta < -2 ? "down" : "flat"}">${delta > 0 ? "▲" : delta < 0 ? "▼" : "•"} ${Math.abs(delta)} vs your usual</span>`}</div>
+        <div class="summary" style="margin:0">${esc(latest.judgment.summary)}</div>
+        <div class="facts"><span><strong>${st}</strong>-day streak</span><span><strong>${heat.active}</strong> active days in 6 months</span><span><strong>${vis.length}</strong> days reviewed</span></div>
+        <div style="margin-top:20px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-open="${esc(latest.key)}">Open latest report</button></div>
+      </div>
+      <div class="right">
+        ${h.fix ? `<div class="focus"><h4>Focus next</h4><span class="ptag">${esc(h.fix.principle)}</span><div class="tip">${esc(h.fix.tip)}</div><div class="why">Flagged ${h.fix.n}× in your last ${h.days} active days</div></div>` : ""}
+        ${h.keep ? `<div class="focus"><h4>Keep doing</h4><span class="ptag">${esc(h.keep.principle)}</span><div class="tip">${esc(h.keep.tip)}</div><div class="why">Seen ${h.keep.n}× in your last ${h.days} active days</div></div>` : ""}
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:28px"><h2>Activity <span class="tag">LAST 26 WEEKS · BEST DAY SCORE</span></h2>${heat.html}
+      <div class="heatlegend">no AI coding <i style="background:var(--chip)"></i> <i style="background:var(--bad);opacity:.7"></i> below 55 <i style="background:var(--orange);opacity:.8"></i> 55–74 <i style="background:var(--good)"></i> 75+</div></div>
+
     <div class="pills">${ps.map(x => `<button class="pill ${x.name === p.name ? "on" : ""}" data-p="${esc(x.name)}">${esc(x.name)} <span class="num">${x.score}</span></button>`).join("")}</div>
     <div class="grid g-top">
       <div class="card"><h2>Project score</h2><div class="ringwrap">${ring(p.score, 136)}
@@ -237,14 +379,40 @@ function renderProjects() {
         ${areaChart(days.map(r => ({ label: fmtDay(r.day), short: r.day.slice(5), v: dayScore(r) ?? 0, key: r.key })))}</div>
       <div class="card"><h2>Skills radar <span class="tag">${observed}/5 OBSERVED</span></h2>${radar(avg)}</div>
     </div>
-    <div class="card"><h2>Day reports <span class="tag">CLICK TO OPEN</span></h2><ul class="days">${days.slice().reverse().map(r => {
+    <div class="card"><h2>Day reports <span class="tag">CLICK TO OPEN · ← → TO MOVE</span></h2><ul class="days">${days.slice().reverse().map(r => {
       const s = dayScore(r);
       return `<li data-k="${esc(r.key)}"><span class="d">${fmtDay(r.day)}</span><span class="score ${band(s)}">${s ?? "–"}</span>
         <span class="s">${esc(r.judgment.summary)}</span>
         <span class="mini">${DIMS.map((d, i) => { const v = score(r, d); return `<i title="${LABEL[d]}: ${v ?? "not scored"}" style="${v != null ? `background:${COLORS[i]};opacity:${0.2 + v * 0.14}` : ""}"></i>`; }).join("")}</span></li>`;
     }).join("")}</ul></div>`;
   document.querySelectorAll(".pill").forEach(b => b.onclick = () => { state.project = b.dataset.p; renderProjects(); });
-  document.querySelectorAll(".days li, circle[data-key]").forEach(el => el.onclick = () => openDrawer(el.dataset.k || el.dataset.key));
+  document.querySelectorAll(".days li, circle[data-key], [data-open]").forEach(el => el.onclick = () => openDrawer(el.dataset.k || el.dataset.key || el.dataset.open));
+  $("#choose").onclick = openPicker;
+}
+
+function openPicker() {
+  const all = allProjects(), sel = new Set(selectedNames());
+  const draw = (q = "") => {
+    const rows = all.filter(p => p.name.toLowerCase().includes(q.toLowerCase()));
+    $("#plist").innerHTML = rows.map(p => `<label class="prow"><input type="checkbox" data-n="${esc(p.name)}" ${sel.has(p.name) ? "checked" : ""}>
+      <span class="pn">${esc(p.name)}</span><small>${p.days.length} day(s) · last ${fmtDay(p.last)}</small><span class="num">${p.score}</span></label>`).join("") || `<div class="empty">no match</div>`;
+    document.querySelectorAll("#plist input").forEach(i => i.onchange = () => { i.checked ? sel.add(i.dataset.n) : sel.delete(i.dataset.n); $("#pcount").textContent = `${sel.size} selected`; });
+  };
+  $("#picker").innerHTML = `<div class="pbox"><div class="phead"><h3>Choose projects</h3><p>Only these appear on the dashboard and in trends. Saved in this browser.</p>
+      <input class="search" id="psearch" placeholder="Search ${all.length} projects…" autocomplete="off"></div>
+    <div class="plist" id="plist"></div>
+    <div class="pfoot"><button class="btn" id="precent">5 most recent</button><button class="btn" id="pall">All</button><button class="btn" id="pnone">None</button>
+      <span class="sp"></span><span id="pcount" style="align-self:center;color:var(--muted);font-size:13px">${sel.size} selected</span><button class="btn primary" id="pdone">Done</button></div></div>`;
+  draw();
+  $("#psearch").oninput = (e) => draw(e.target.value);
+  $("#precent").onclick = () => { sel.clear(); all.slice(0, 5).forEach(p => sel.add(p.name)); draw($("#psearch").value); $("#pcount").textContent = `${sel.size} selected`; };
+  $("#pall").onclick = () => { all.forEach(p => sel.add(p.name)); draw($("#psearch").value); $("#pcount").textContent = `${sel.size} selected`; };
+  $("#pnone").onclick = () => { sel.clear(); draw($("#psearch").value); $("#pcount").textContent = "0 selected"; };
+  const close = () => { $("#picker").classList.remove("open"); };
+  $("#pdone").onclick = () => { state.selected = [...sel]; saveSelection(); close(); route(); toast(sel.size ? `Showing ${sel.size} project(s)` : "Showing the 5 most recent projects"); };
+  $("#picker").onclick = (e) => { if (e.target.id === "picker") close(); };
+  $("#picker").classList.add("open");
+  setTimeout(() => $("#psearch").focus(), 30);
 }
 
 function items(r) {
@@ -270,7 +438,12 @@ function openDrawer(key) {
   const counts = { all: all.length, good: all.filter(i => i.kind === "good").length, bad: all.filter(i => i.kind === "bad").length };
   const shown = all.filter(i => state.filter === "all" || i.kind === state.filter);
   const who = r.origin === "teacher" ? "Teacher label" : "Local model";
-  $("#drawer").innerHTML = `<div class="dhead"><h3>${fmtDay(r.day)}<small>${esc(r.project)}</small></h3><button class="x" id="x">×</button></div>
+  const sib = state.reviews.filter(x => x.project === r.project).sort((a, b) => a.day.localeCompare(b.day));
+  const idx = sib.findIndex(x => x.key === key);
+  state.drawerKey = key; state.prevKey = sib[idx - 1]?.key; state.nextKey = sib[idx + 1]?.key;
+  $("#drawer").innerHTML = `<div class="dhead"><h3>${fmtDay(r.day)}<small>${esc(r.project)}</small></h3>
+    <div class="dnav"><button class="btn" id="dprev" ${state.prevKey ? "" : "disabled"} title="Previous day (←)">←</button><button class="btn" id="dnext" ${state.nextKey ? "" : "disabled"} title="Next day (→)">→</button>
+    <button class="btn" id="copy" title="Copy this report as Markdown">Copy</button><button class="x" id="x">×</button></div></div>
     <div class="dbody">
       <span class="chip">Day score ${s ?? "–"}</span> <span class="chip grey">${who}</span> ${r.stats?.scored != null ? `<span class="chip grey">quotes checked ${r.stats.kept}/${r.stats.scored}</span>` : ""}
       <div class="lead">${st.chats ?? "?"} chat(s), ${st.turns ?? "?"} prompt(s); ${st.lines_changed ?? "?"} lines changed; ${st.test_runs ?? 0} test run(s); ${st.failed_commands ?? 0} failed command(s).</div>
@@ -281,10 +454,22 @@ function openDrawer(key) {
         <div class="meta">${i.dim ? `<span class="dimtag">${esc(i.dim)}</span>` : ""}${i.principle ? `<span class="ptag">${esc(i.principle)}</span>` : ""}<span>${esc(i.src)}</span></div></div></div>`).join("") || `<div class="empty">nothing here</div>`}
     </div>`;
   $("#x").onclick = closeDrawer;
+  $("#dprev").onclick = () => state.prevKey && openDrawer(state.prevKey);
+  $("#dnext").onclick = () => state.nextKey && openDrawer(state.nextKey);
+  $("#copy").onclick = () => copyMarkdown(r);
   document.querySelectorAll(".filters button").forEach(b => b.onclick = () => { state.filter = b.dataset.f; openDrawer(key); });
   $("#layer").classList.add("open");
 }
-function closeDrawer() { $("#layer").classList.remove("open"); }
+function closeDrawer() { $("#layer").classList.remove("open"); state.drawerKey = null; }
+function copyMarkdown(r) {
+  const j = r.judgment, lines = [`## Hindsight: ${r.project}, ${fmtDay(r.day)} (day score ${dayScore(r) ?? "–"})`, "", j.summary, ""];
+  for (const d of DIMS) { const v = j.dimensions[d]; if (v?.score != null) lines.push(`- **${LABEL[d]} ${v.score}/5**: ${v.reason}  \n  > ${v.quote}`); }
+  for (const m of j.moments || []) lines.push(`- ${m.kind === "risk" ? "⚠️" : "✅"} ${m.note}  \n  > ${m.quote}`);
+  const text = lines.join("\n");
+  const done = () => toast("Report copied as Markdown");
+  try { navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done)); } catch { fallbackCopy(text, done); }
+}
+function fallbackCopy(text, done) { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); done(); } catch {} t.remove(); }
 
 function lineChart(rows) {
   const W = 760, H = 220, L = 30, R = 10, T = 10, B = 24;
@@ -303,24 +488,26 @@ function lineChart(rows) {
 
 function renderTrends() {
   const byDay = new Map();
-  for (const r of state.reviews) { const a = byDay.get(r.day) || []; a.push(r); byDay.set(r.day, a); }
+  const vis = visibleReviews();
+  for (const r of vis) { const a = byDay.get(r.day) || []; a.push(r); byDay.set(r.day, a); }
   const daily = [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([day, rs]) => {
     const o = { day }; for (const d of DIMS) o[d] = mean(rs.map(r => score(r, d)).filter(x => x != null)); return o; });
   const smooth = daily.map((r, i) => { const w = daily.slice(Math.max(0, i - 6), i + 1), o = { day: r.day };
     for (const d of DIMS) o[d] = mean(w.map(x => x[d]).filter(x => x != null)); return o; });
   const half = Math.floor(daily.length / 2);
   const kpi = DIMS.map((d, i) => {
-    const all = mean(state.reviews.map(r => score(r, d)).filter(x => x != null));
+    const all = mean(vis.map(r => score(r, d)).filter(x => x != null));
     const a = mean(daily.slice(0, half).map(x => x[d]).filter(x => x != null)), b = mean(daily.slice(half).map(x => x[d]).filter(x => x != null));
     const dl = a != null && b != null ? b - a : null;
     return `<div class="tile"><span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${COLORS[i]}"></i> ${LABEL[d]}</span><b>${all == null ? "–" : all.toFixed(2)}</b>
       <span>${dl == null ? "&nbsp;" : `<span class="${dl >= 0 ? "up" : "down"}">${dl >= 0 ? "▲" : "▼"} ${Math.abs(dl).toFixed(2)}</span> recent vs earlier`}</span></div>`; }).join("");
-  const risks = state.reviews.flatMap(r => (r.judgment.moments || []).filter(m => m.kind === "risk").map(m => ({ ...m, r }))).slice(-8).reverse();
-  $("#app").innerHTML = `<h1>Your habits</h1><div class="sub">All projects together, 1–5 per dimension</div>
+  const risks = vis.slice().sort((a, b) => a.day.localeCompare(b.day)).flatMap(r => (r.judgment.moments || []).filter(m => m.kind === "risk").map(m => ({ ...m, r }))).slice(-8).reverse();
+  $("#app").innerHTML = `<div class="titlerow"><div><h1>Your habits</h1><div class="sub">Your ${selectedNames().length} chosen project(s) together, 1–5 per dimension</div></div><button class="btn" id="choose" style="margin-bottom:32px">☰ Choose projects</button></div>
     <div class="kpis">${kpi}</div>
     <div class="card" style="margin-bottom:28px"><h2>Score per dimension <span class="tag">ROLLING 7 ACTIVE DAYS</span></h2>${lineChart(smooth)}</div>
     <div class="card"><h2>Recent risks</h2>${risks.map(m => `<div class="item" data-k="${esc(m.r.key)}" style="cursor:pointer"><span class="sign m">−</span><div><div class="it">${esc(m.note)}</div><div class="quote">“${esc(m.quote)}”</div><div class="meta"><span class="dimtag">${esc(m.r.project)}</span><span>${fmtDay(m.r.day)}</span></div></div></div>`).join("") || `<div class="empty">none flagged</div>`}</div>`;
   document.querySelectorAll(".item[data-k]").forEach(el => el.onclick = () => openDrawer(el.dataset.k));
+  $("#choose").onclick = openPicker;
 }
 
 const METRICS = [

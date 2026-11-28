@@ -128,6 +128,14 @@ function stripHarness(text) {
   return /^<(task-notification|bash-|local-command|command-|side-sessions-event|ci-monitor-event|user-prompt-submit-hook)/.test(t) ? "" : t;
 }
 
+// Only ever read the agents' own session logs: resolved (symlinks followed) inside these folders, .jsonl only.
+function safeLogPath(file, home) {
+  let real; try { real = fs.realpathSync(file); } catch { return null; }
+  const roots = [path.join(home, ".claude", "projects"), path.join(home, ".codex", "sessions")]
+    .map((r) => { try { return fs.realpathSync(r); } catch { return r; } });
+  return real.endsWith(".jsonl") && roots.some((r) => real.startsWith(r + path.sep)) ? real : null;
+}
+
 // Follows growing JSONL files; starts at the end of files that existed before it started (only new activity counts).
 class Tailer {
   constructor(workspace, onNudge, { home = os.homedir(), now = Date.now() } = {}) {
@@ -143,7 +151,9 @@ class Tailer {
   }
   files() {
     const list = [];
-    const add = (dir, re, provider) => { try { for (const f of fs.readdirSync(dir)) if (re.test(f)) list.push([path.join(dir, f), provider]); } catch {} };
+    const add = (dir, re, provider) => {
+      try { for (const f of fs.readdirSync(dir)) { if (!re.test(f)) continue; const p = safeLogPath(path.join(dir, f), this.home); if (p) list.push([p, provider]); } } catch {}
+    };
     add(this.claudeDir(), /\.jsonl$/, "claude");
     for (const d of this.codexDirs()) add(d, /^rollout-.*\.jsonl$/, "codex");
     return list;
@@ -155,7 +165,7 @@ class Tailer {
       const first = !this.offsets.has(file);
       // Existing content is replayed silently once (builds context such as "lines since last test"); only new lines nudge.
       if (first) this.offsets.set(file, Math.max(0, st.size - 8 * 1024 * 1024));
-      if (provider === "codex" && !this.codexCwd.has(file)) this.codexCwd.set(file, readCodexCwd(file));
+      if (provider === "codex" && !this.codexCwd.has(file)) this.codexCwd.set(file, readCodexCwd(file, this.home));
       const off = this.offsets.get(file);
       if (st.size < off) { this.offsets.set(file, 0); this.buf.delete(file); continue; }  // truncated / rotated
       if (st.size === off) continue;
@@ -183,7 +193,8 @@ class Tailer {
 
 function inside(dir, ws) { if (!dir) return false; const d = path.resolve(dir); return d === ws || d.startsWith(ws + path.sep); }
 
-function readCodexCwd(file) {
+function readCodexCwd(file, home) {
+  if (!safeLogPath(file, home)) return "";
   try { const fd = fs.openSync(file, "r"); const b = Buffer.alloc(64 * 1024); const n = fs.readSync(fd, b, 0, b.length, 0); fs.closeSync(fd);
     const first = b.slice(0, n).toString("utf8").split("\n")[0]; return JSON.parse(first)?.payload?.cwd || ""; } catch { return ""; }
 }

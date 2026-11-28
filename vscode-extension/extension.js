@@ -16,10 +16,17 @@ const LABEL = { prompt_craft: "Prompt craft", design: "Design", debugging: "Debu
 function cfg(key) { return vscode.workspace.getConfiguration("hindsight").get(key); }
 function workspaceProject() { return vscode.workspace.workspaceFolders?.[0]?.name; }
 
+// Every HTTP request goes through this: http only, loopback hosts only, no credentials in the URL (no SSRF to other hosts).
+const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
+function localUrl(raw) {
+  let u; try { u = new URL(raw); } catch { throw new Error("invalid local URL"); }
+  if (u.protocol !== "http:" || !LOCAL_HOSTS.has(u.hostname) || u.username || u.password) throw new Error("refusing non-local URL");
+  return u;
+}
+
 function fetchLocal(url) {
   return new Promise((resolve, reject) => {
-    const u = new URL(url);
-    if (!["127.0.0.1", "localhost", "[::1]"].includes(u.hostname)) return reject(new Error("refusing non-local URL"));
+    let u; try { u = localUrl(url); } catch (e) { return reject(e); }
     const req = http.get(u, { timeout: 3000 }, (res) => {
       let body = "";
       res.on("data", (c) => (body += c));
@@ -176,8 +183,7 @@ function page(webview, data, error) {
 // Read today's review aloud: Gradium voice through `hindsight serve` when configured, else macOS's offline `say`.
 function postLocal(pathname, payload) {
   return new Promise((resolve, reject) => {
-    const u = new URL(cfg("serverUrl") + pathname);
-    if (!["127.0.0.1", "localhost", "[::1]"].includes(u.hostname)) return reject(new Error("refusing non-local URL"));
+    let u; try { u = localUrl(cfg("serverUrl") + pathname); } catch (e) { return reject(e); }
     const body = Buffer.from(JSON.stringify(payload));
     const req = http.request(u, { method: "POST", timeout: 30000, headers: { "Content-Type": "application/json", "Content-Length": body.length } }, (res) => {
       const chunks = []; res.on("data", (c) => chunks.push(c)); res.on("end", () => resolve({ status: res.statusCode, body: Buffer.concat(chunks) }));
@@ -246,8 +252,7 @@ async function weeklyNudge(context) {
 function localDay(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
 function modelUp() {
   return new Promise((resolve) => {
-    let u; try { u = new URL(cfg("modelUrl") + "/models"); } catch { return resolve(false); }
-    if (!["127.0.0.1", "localhost", "[::1]"].includes(u.hostname)) return resolve(false);
+    let u; try { u = localUrl(cfg("modelUrl") + "/models"); } catch { return resolve(false); }
     const req = http.get(u, { timeout: 2000 }, (res) => { res.resume(); resolve(res.statusCode === 200); });
     req.on("error", () => resolve(false)); req.on("timeout", () => { req.destroy(); resolve(false); });
   });

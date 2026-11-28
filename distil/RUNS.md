@@ -23,3 +23,4 @@
 | 2026-11-28 19:02 | **training #3 retry: Qwen3.5-4B** | `5a743bf6-5b0d-44ba-996f-54d9dfc14ce9` | |
 | 2026-11-28 20:39 | retry #2 after distil fixed their launcher | 2B `bd604edb-48bf-4ae4-a641-e0774c8496a8`, 4B `525c0cb8-1369-4bbe-b100-9accb3e0d2df` | |
 | 2026-11-28 21:31 | retry #3 after distil fixed their launcher config | 2B `7167b0c2-8ec4-4f2a-9111-e0187700fd8e`, 4B `89c0ae4e-6da7-43aa-8d0a-c70403354dbe` | |
+| 2026-11-28 22:15 | extra 2B (backup, same data/config; the two above stay queued) | `d4d48700-acb2-4cef-b0e2-28e97e0fab7a` | |

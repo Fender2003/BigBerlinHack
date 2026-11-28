@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 from urllib.parse import parse_qs, urlparse
 
-from . import store
+from . import coach, store, voice
 from .schema import DIMENSIONS
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -105,6 +105,49 @@ class Handler(BaseHTTPRequestHandler):
             return False
         return o.scheme == "http" and (o.hostname or "") in {"127.0.0.1", "localhost", "::1"}
 
+    def do_POST(self):  # noqa: N802
+        """Voice endpoints. Same-origin only, small bodies only."""
+        if not self._host_ok():
+            return
+        if not self._same_origin():
+            return self._json({"error": "cross-origin request refused"}, 403)
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = -1
+        if length < 0 or length > MAX_BODY:
+            return self._json({"error": "body too large"}, 413)
+        body = self.rfile.read(length) if length else b""
+        path = urlparse(self.path).path
+        try:
+            if path == "/api/ask":
+                data = json.loads(body or b"{}")
+                names = set(data.get("projects") or [])
+                reviews = store.load_reviews(self.reviews_path, self.labeled_path)
+                if names:
+                    reviews = [r for r in reviews if r["project"] in names] or reviews
+                return self._json({"answer": coach.answer(str(data.get("question", ""))[:300], reviews)})
+            if path == "/api/speak":
+                if not voice.enabled():
+                    return self._json({"error": "voice not configured"}, 503)
+                data = json.loads(body or b"{}")
+                text = str(data.get("text", ""))
+                if data.get("key"):
+                    r = next((x for x in store.load_reviews(self.reviews_path, self.labeled_path) if x["key"] == data["key"]), None)
+                    text = coach.review_script(r) if r else text
+                return self._send(voice.speak(text), "audio/wav")
+            if path == "/api/listen":
+                if not voice.enabled():
+                    return self._json({"error": "voice not configured"}, 503)
+                if (self.headers.get("Content-Type") or "").split(";")[0] != "audio/wav":
+                    return self._json({"error": "send audio/wav"}, 415)
+                return self._json({"text": voice.transcribe(body)})
+        except (ValueError, json.JSONDecodeError) as exc:
+            return self._json({"error": f"bad request: {exc}"[:200]}, 400)
+        except Exception as exc:  # noqa: BLE001 - upstream voice errors become a clean 502
+            return self._json({"error": f"voice service error: {exc.__class__.__name__}"}, 502)
+        return self._json({"error": "not found"}, 404)
+
     def do_HEAD(self):  # noqa: N802
         self._json({"error": "method not allowed"}, 405)
 
@@ -134,6 +177,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(summary(reviews))
         if url.path == "/api/today":
             return self._json(today(reviews, q.get("project", [None])[0]))
+        if url.path == "/api/voice":
+            return self._json({"gradium": voice.enabled()})
+        if url.path == "/api/script":
+            r = next((x for x in reviews if x["key"] == q.get("key", [""])[0]), None)
+            return self._json({"text": coach.review_script(r) if r else ""})
         if url.path == "/api/runs":
             return self._json(store.load_runs(self.runs_path))
         return self._json({"error": "not found"}, 404)

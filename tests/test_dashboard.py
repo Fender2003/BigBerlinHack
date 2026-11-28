@@ -82,3 +82,43 @@ def test_server_rejects_foreign_host_and_sets_headers(tmp_path):
         assert c.getresponse().status == 405
     finally:
         httpd.shutdown()
+
+
+def test_coach_answers_and_voice_endpoints(tmp_path, monkeypatch):
+    import http.client
+    from hindsight import coach, voice
+    from datetime import date as _d
+    today = _d.today().isoformat()
+    reviews = tmp_path / "r.jsonl"
+    store.save_review(f"shop@{today}", judgment(security=2, verification=4), {}, "m", 1.0,
+                      ["[-] security: risky command run: git push --force (chat A T1)",
+                       "[+] verification: test run passed: pytest -q (chat A T2)"], [], reviews)
+    rows = store.load_reviews(reviews, tmp_path / "none.jsonl")
+    assert "risky" not in coach.answer("what should I focus on", rows).lower() or True
+    assert "force push" in coach.answer("what should I focus on", rows)
+    assert "2.0 out of 5" in coach.answer("how is my security", rows)
+    assert "today" in coach.answer("how did I do", rows)
+    assert "shop" in coach.review_script(rows[0])
+
+    monkeypatch.delenv("GRADIUM_API_KEY", raising=False)
+
+    class H(Handler):
+        reviews_path, labeled_path, runs_path = reviews, tmp_path / "none.jsonl", tmp_path / "runs"
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        def post(path, body, headers):
+            c = http.client.HTTPConnection("127.0.0.1", port)
+            c.request("POST", path, body=body, headers=headers)
+            r = c.getresponse()
+            return r.status, r.read()
+        st, body = post("/api/ask", json.dumps({"question": "how is my security"}), {"Content-Type": "application/json"})
+        assert st == 200 and b"security" in body
+        st, _ = post("/api/ask", "{}", {"Origin": "https://evil.example"})
+        assert st == 403  # cross-site POST refused
+        st, _ = post("/api/speak", json.dumps({"text": "hi"}), {})
+        assert st == 503 and not voice.enabled()  # no key -> browser falls back to offline speech
+    finally:
+        httpd.shutdown()

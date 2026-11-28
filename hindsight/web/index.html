@@ -148,6 +148,24 @@ details { border-top: 1px solid var(--line); padding: 14px 0; } summary { cursor
 @media (max-width: 700px) { .status { display: none; } .tabs a { padding: 7px 12px; } }
 .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--panel); padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 20; opacity: 0; transition: opacity .2s; pointer-events: none; }
 .toast.show { opacity: 1; }
+
+/* voice */
+.vbtn { border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; font-weight: 560; padding: 8px 14px; border-radius: 10px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+.vbtn:hover { background: var(--tile); }
+.vbtn.live { border-color: var(--bad); color: var(--bad); }
+.askfab { position: fixed; right: 24px; bottom: 24px; z-index: 9; border: 0; border-radius: 99px; padding: 12px 18px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 6px 20px rgba(30,32,36,.12); }
+.askpanel { position: fixed; right: 24px; bottom: 84px; z-index: 9; width: min(380px, calc(100vw - 32px)); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 48px rgba(30,32,36,.10); display: none; flex-direction: column; }
+.askpanel.open { display: flex; }
+.askhead { padding: 16px 18px 8px; font-weight: 620; display: flex; justify-content: space-between; align-items: center; }
+.askhead small { color: var(--faint); font-weight: 500; }
+.asklog { padding: 4px 18px; max-height: 300px; overflow-y: auto; }
+.bub { padding: 10px 12px; border-radius: 12px; margin: 8px 0; font-size: 14px; line-height: 1.5; }
+.bub.me { background: var(--accent-soft); margin-left: 40px; }
+.bub.hs { background: var(--tile); margin-right: 20px; }
+.askrow { display: flex; gap: 8px; padding: 12px 18px 16px; }
+.askrow input { flex: 1; border: 1px solid var(--line); background: var(--tile); color: var(--ink); border-radius: 10px; padding: 9px 11px; font: inherit; font-size: 14px; min-width: 0; }
+.hints { padding: 0 18px; display: flex; gap: 6px; flex-wrap: wrap; }
+.hints button { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 99px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -160,7 +178,12 @@ details { border-top: 1px solid var(--line); padding: 14px 0; } summary { cursor
   <div class="tabs"><a href="#/" id="nav-days">Projects</a><a href="#/trends" id="nav-trends">Trends</a><a href="#/eval" id="nav-eval">Base vs fine-tuned</a></div>
   <div id="app"><div class="empty">Loading…</div></div>
 </main>
-<div class="picker" id="picker"></div><div class="toast" id="toast"></div>
+<div class="picker" id="picker"></div>
+<button class="askfab" id="askfab" title="Ask Hindsight about your days">🎙 Ask Hindsight</button>
+<div class="askpanel" id="askpanel"><div class="askhead">Ask Hindsight <small id="voicemode"></small></div>
+  <div class="hints"><button>How did I do today?</button><button>What should I focus on?</button><button>How is my security?</button><button>What am I good at?</button></div>
+  <div class="asklog" id="asklog"></div>
+  <div class="askrow"><button class="vbtn" id="mic" title="Hold a question (click to start / stop)">🎙</button><input id="askq" placeholder="Type or speak a question…" autocomplete="off"><button class="vbtn" id="asksend">Ask</button></div></div><div class="toast" id="toast"></div>
 <div id="layer"><div class="scrim" id="scrim"></div><aside class="drawer" id="drawer"></aside></div>
 <script>
 const DIMS = ["prompt_craft", "design", "debugging", "verification", "security"];
@@ -348,7 +371,7 @@ function renderProjects() {
         <div class="big"><b>${latestScore ?? "–"}</b>${delta == null ? "" : `<span class="delta ${delta > 2 ? "up" : delta < -2 ? "down" : "flat"}">${delta > 0 ? "▲" : delta < 0 ? "▼" : "•"} ${Math.abs(delta)} vs your usual</span>`}</div>
         <div class="summary" style="margin:0">${esc(latest.judgment.summary)}</div>
         <div class="facts"><span><strong>${st}</strong>-day streak</span><span><strong>${heat.active}</strong> active days in 6 months</span><span><strong>${vis.length}</strong> days reviewed</span></div>
-        <div style="margin-top:20px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-open="${esc(latest.key)}">Open latest report</button></div>
+        <div style="margin-top:20px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-open="${esc(latest.key)}">Open latest report</button><button class="vbtn" data-listen="${esc(latest.key)}">🔊 Listen</button></div>
       </div>
       <div class="right">
         ${h.fix ? `<div class="focus"><h4>Focus next</h4><span class="ptag">${esc(h.fix.principle)}</span><div class="tip">${esc(h.fix.tip)}</div><div class="why">Flagged ${h.fix.n}× in your last ${h.days} active days</div></div>` : ""}
@@ -388,6 +411,7 @@ function renderProjects() {
   document.querySelectorAll(".pill").forEach(b => b.onclick = () => { state.project = b.dataset.p; renderProjects(); });
   document.querySelectorAll(".days li, circle[data-key], [data-open]").forEach(el => el.onclick = () => openDrawer(el.dataset.k || el.dataset.key || el.dataset.open));
   $("#choose").onclick = openPicker;
+  document.querySelectorAll("[data-listen]").forEach(b => b.onclick = () => say({ key: b.dataset.listen }));
 }
 
 function openPicker() {
@@ -443,7 +467,7 @@ function openDrawer(key) {
   state.drawerKey = key; state.prevKey = sib[idx - 1]?.key; state.nextKey = sib[idx + 1]?.key;
   $("#drawer").innerHTML = `<div class="dhead"><h3>${fmtDay(r.day)}<small>${esc(r.project)}</small></h3>
     <div class="dnav"><button class="btn" id="dprev" ${state.prevKey ? "" : "disabled"} title="Previous day (←)">←</button><button class="btn" id="dnext" ${state.nextKey ? "" : "disabled"} title="Next day (→)">→</button>
-    <button class="btn" id="copy" title="Copy this report as Markdown">Copy</button><button class="x" id="x">×</button></div></div>
+    <button class="btn" id="listen" title="Read this report aloud">🔊</button><button class="btn" id="copy" title="Copy this report as Markdown">Copy</button><button class="x" id="x">×</button></div></div>
     <div class="dbody">
       <span class="chip">Day score ${s ?? "–"}</span> <span class="chip grey">${who}</span> ${r.stats?.scored != null ? `<span class="chip grey">quotes checked ${r.stats.kept}/${r.stats.scored}</span>` : ""}
       <div class="lead">${st.chats ?? "?"} chat(s), ${st.turns ?? "?"} prompt(s); ${st.lines_changed ?? "?"} lines changed; ${st.test_runs ?? 0} test run(s); ${st.failed_commands ?? 0} failed command(s).</div>
@@ -457,10 +481,11 @@ function openDrawer(key) {
   $("#dprev").onclick = () => state.prevKey && openDrawer(state.prevKey);
   $("#dnext").onclick = () => state.nextKey && openDrawer(state.nextKey);
   $("#copy").onclick = () => copyMarkdown(r);
+  $("#listen").onclick = () => say({ key: r.key });
   document.querySelectorAll(".filters button").forEach(b => b.onclick = () => { state.filter = b.dataset.f; openDrawer(key); });
   $("#layer").classList.add("open");
 }
-function closeDrawer() { $("#layer").classList.remove("open"); state.drawerKey = null; }
+function closeDrawer() { $("#layer").classList.remove("open"); state.drawerKey = null; stopSpeaking(); }
 function copyMarkdown(r) {
   const j = r.judgment, lines = [`## Hindsight: ${r.project}, ${fmtDay(r.day)} (day score ${dayScore(r) ?? "–"})`, "", j.summary, ""];
   for (const d of DIMS) { const v = j.dimensions[d]; if (v?.score != null) lines.push(`- **${LABEL[d]} ${v.score}/5**: ${v.reason}  \n  > ${v.quote}`); }
@@ -566,6 +591,72 @@ function renderEval() {
     <div class="card" style="margin-bottom:28px"><h2>Held-out metrics</h2><table><thead><tr><th>metric</th>${runs.map(r => `<th>${esc(runLabel(r.name))}<br><span class="quote" style="font-style:normal">${esc(r.name)}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
     ${examples ? `<div class="card"><h2>Per day: base vs fine-tuned</h2>${examples}</div>` : ""}`;
 }
+
+// ---------------- voice: Gradium via the local server, offline browser speech as fallback ----------------
+const voiceState = { gradium: null, rec: null, audio: null };
+async function voiceInfo() {
+  if (voiceState.gradium === null) { try { voiceState.gradium = (await (await fetch("/api/voice")).json()).gradium; } catch { voiceState.gradium = false; } }
+  $("#voicemode").textContent = voiceState.gradium ? "voice by Gradium" : "offline voice · type to ask";
+  return voiceState.gradium;
+}
+function stopSpeaking() { try { speechSynthesis.cancel(); } catch {} if (voiceState.audio) { voiceState.audio.pause(); voiceState.audio = null; } }
+async function say(payload) {
+  stopSpeaking();
+  if (await voiceInfo()) {
+    try {
+      const r = await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      if (r.ok) { const url = URL.createObjectURL(await r.blob()); voiceState.audio = new Audio(url); voiceState.audio.play(); return; }
+    } catch {}
+  }
+  let text = payload.text;
+  if (!text && payload.key) text = (await (await fetch("/api/script?key=" + encodeURIComponent(payload.key))).json()).text;
+  try { const u = new SpeechSynthesisUtterance(text); u.rate = 1.02; speechSynthesis.speak(u); } catch { toast("Speech is not available in this browser"); }
+}
+function bubble(cls, text) { const d = document.createElement("div"); d.className = "bub " + cls; d.textContent = text; $("#asklog").appendChild(d); $("#asklog").scrollTop = 1e9; }
+async function ask(question) {
+  question = (question || "").trim(); if (!question) return;
+  bubble("me", question); $("#askq").value = "";
+  try {
+    const r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, projects: selectedNames() }) });
+    const { answer } = await r.json(); bubble("hs", answer); say({ text: answer });
+  } catch { bubble("hs", "Sorry, I could not reach the local server."); }
+}
+function wav(samples, rate) {
+  const buf = new ArrayBuffer(44 + samples.length * 2), v = new DataView(buf), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + samples.length * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) { const x = Math.max(-1, Math.min(1, samples[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+  return new Blob([buf], { type: "audio/wav" });
+}
+async function toggleMic() {
+  if (!(await voiceInfo())) { toast("Add GRADIUM_API_KEY to .env for voice questions. Typing works offline."); $("#askq").focus(); return; }
+  if (voiceState.rec) { voiceState.rec.stop(); return; }
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { toast("Microphone permission was denied"); return; }
+  stopSpeaking();
+  const ctx = new AudioContext({ sampleRate: 24000 }), src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1), chunks = [];
+  proc.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  src.connect(proc); proc.connect(ctx.destination);
+  $("#mic").classList.add("live"); $("#mic").textContent = "■";
+  const timer = setTimeout(() => voiceState.rec && voiceState.rec.stop(), 10000);
+  voiceState.rec = { stop: async () => {
+    clearTimeout(timer); voiceState.rec = null; proc.disconnect(); src.disconnect(); stream.getTracks().forEach(t => t.stop());
+    $("#mic").classList.remove("live"); $("#mic").textContent = "🎙";
+    const all = new Float32Array(chunks.reduce((a, c) => a + c.length, 0)); let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
+    const rate = ctx.sampleRate; ctx.close();
+    if (all.length < rate * 0.4) return;
+    bubble("hs", "…listening");
+    try {
+      const r = await fetch("/api/listen", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wav(all, rate) });
+      const { text, error } = await r.json(); $("#asklog").lastChild.remove();
+      text ? ask(text) : bubble("hs", error || "I did not catch that.");
+    } catch { $("#asklog").lastChild.remove(); bubble("hs", "Voice service unavailable; type your question."); }
+  } };
+}
+$("#askfab").onclick = () => { $("#askpanel").classList.toggle("open"); voiceInfo(); if ($("#askpanel").classList.contains("open")) setTimeout(() => $("#askq").focus(), 30); };
+$("#asksend").onclick = () => ask($("#askq").value);
+$("#askq").addEventListener("keydown", (e) => { if (e.key === "Enter") ask($("#askq").value); });
+$("#mic").onclick = toggleMic;
+document.querySelectorAll(".hints button").forEach(b => b.onclick = () => ask(b.textContent));
 load();
 </script>
 </body>

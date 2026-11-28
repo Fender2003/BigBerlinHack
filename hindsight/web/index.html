@@ -199,8 +199,8 @@ pre.sql { background: var(--tile); border-radius: 10px; padding: 12px 14px; font
   <div id="app"><div class="empty">Loading…</div></div>
 </main>
 <div class="picker" id="picker"></div>
-<button class="askfab" id="askfab" title="Ask Hindsight about your days">🎙 Ask Hindsight</button>
-<div class="askpanel" id="askpanel"><div class="askhead">Ask Hindsight <small id="voicemode"></small></div>
+<button class="askfab" id="askfab" title="Ask Hindsight about your days">🎙 Ask your history</button>
+<div class="askpanel" id="askpanel"><div class="askhead">Ask your history <small id="voicemode"></small></div>
   <div class="hints"><button>How did I do today?</button><button>My most common mistake this month?</button><button>Is my security getting better?</button><button>Which project am I best at?</button><button>How often did I run tests last week?</button></div>
   <div class="asklog" id="asklog"></div>
   <div class="askrow"><button class="vbtn" id="mic" title="Hold a question (click to start / stop)">🎙</button><input id="askq" placeholder="Type or speak a question…" autocomplete="off"><button class="vbtn" id="asksend">Ask</button></div></div><div class="toast" id="toast"></div>
@@ -419,7 +419,7 @@ function renderProjects() {
         <div class="big"><b>${latestScore ?? "–"}</b>${delta == null ? "" : `<span class="delta ${delta > 2 ? "up" : delta < -2 ? "down" : "flat"}">${delta > 0 ? "▲" : delta < 0 ? "▼" : "•"} ${Math.abs(delta)} vs your usual</span>`}</div>
         <div class="summary" style="margin:0">${esc(latest.judgment.summary)}</div>
         <div class="facts"><span><strong>${st}</strong>-day streak</span><span><strong>${heat.active}</strong> active days in 6 months</span><span><strong>${vis.length}</strong> days reviewed</span></div>
-        <div style="margin-top:20px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-open="${esc(latest.key)}">Open latest report</button><a class="btn" href="#/trends" style="text-decoration:none">📅 This week</a><button class="vbtn" data-listen="${esc(latest.key)}">🔊 Listen</button></div>
+        <div style="margin-top:20px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-open="${esc(latest.key)}">Open latest report</button><a class="btn" href="#/trends" style="text-decoration:none">📅 This week</a></div>
       </div>
       <div class="right">
         ${h.fix ? `<div class="focus"><h4>Focus next</h4><span class="ptag">${esc(h.fix.principle)}</span><div class="tip">${esc(h.fix.tip)}</div><div class="why">Flagged ${h.fix.n}× in your last ${h.days} active days</div></div>` : ""}
@@ -460,7 +460,6 @@ function renderProjects() {
   document.querySelectorAll(".pill").forEach(b => b.onclick = () => { state.project = b.dataset.p; renderProjects(); });
   document.querySelectorAll(".days li, circle[data-key], [data-open]").forEach(el => el.onclick = () => openDrawer(el.dataset.k || el.dataset.key || el.dataset.open));
   $("#choose").onclick = openPicker;
-  document.querySelectorAll("[data-listen]").forEach(b => b.onclick = () => say({ key: b.dataset.listen }));
   loadRules(p.name);
 }
 
@@ -539,7 +538,7 @@ function openDrawer(key) {
   state.drawerKey = key; state.prevKey = sib[idx - 1]?.key; state.nextKey = sib[idx + 1]?.key;
   $("#drawer").innerHTML = `<div class="dhead"><h3>${fmtDay(r.day)}<small>${esc(r.project)}</small></h3>
     <div class="dnav"><button class="btn" id="dprev" ${state.prevKey ? "" : "disabled"} title="Previous day (←)">←</button><button class="btn" id="dnext" ${state.nextKey ? "" : "disabled"} title="Next day (→)">→</button>
-    <button class="btn" id="listen" title="Read this report aloud">🔊</button><button class="btn" id="copy" title="Copy this report as Markdown">Copy</button><button class="x" id="x">×</button></div></div>
+    <button class="btn" id="copy" title="Copy this report as Markdown">Copy</button><button class="x" id="x">×</button></div></div>
     <div class="dbody">
       <span class="chip">Day score ${s ?? "–"}</span> <span class="chip grey">${who}</span> ${r.stats?.scored != null ? `<span class="chip grey">quotes checked ${r.stats.kept}/${r.stats.scored}</span>` : ""}
       <div class="lead">${st.chats ?? "?"} chat(s), ${st.turns ?? "?"} prompt(s); ${st.lines_changed ?? "?"} lines changed; ${st.test_runs ?? 0} test run(s); ${st.failed_commands ?? 0} failed command(s).</div>
@@ -553,7 +552,6 @@ function openDrawer(key) {
   $("#dprev").onclick = () => state.prevKey && openDrawer(state.prevKey);
   $("#dnext").onclick = () => state.nextKey && openDrawer(state.nextKey);
   $("#copy").onclick = () => copyMarkdown(r);
-  $("#listen").onclick = () => say({ key: r.key });
   document.querySelectorAll(".filters button").forEach(b => b.onclick = () => { state.filter = b.dataset.f; openDrawer(key); });
   $("#layer").classList.add("open");
 }
@@ -744,8 +742,7 @@ async function loadDigest() {
       <div><h4 style="margin:0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">Where you are lacking</h4>${lack.join("") || `<div class="today">Nothing stands out.</div>`}</div>
       <div><h4 style="margin:0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">Where you improved</h4>${good.join("")}</div></div>
     ${d.goal ? `<div class="focus" style="margin-top:20px;padding:18px 20px;background:var(--tile);border-radius:14px"><h4>Goal for next week</h4><div class="tip" style="margin:4px 0">${esc(d.goal.text)}</div><div class="why">${esc(d.goal.baseline)}</div></div>` : ""}
-    <div style="display:flex;gap:8px;margin-top:18px"><button class="vbtn" id="dlisten">🔊 Listen</button><button class="btn" id="dcopy">Copy as Markdown</button></div>`;
-  $("#dlisten").onclick = () => say({ text: d.script });
+    <div style="display:flex;gap:8px;margin-top:18px"><button class="btn" id="dcopy">Copy as Markdown</button></div>`;
   $("#dcopy").onclick = () => { try { navigator.clipboard.writeText(d.markdown).then(() => toast("Digest copied")); } catch { fallbackCopy(d.markdown, () => toast("Digest copied")); } };
 }
 

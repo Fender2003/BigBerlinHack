@@ -9,6 +9,7 @@ const crypto = require("crypto");
 const { execFile } = require("child_process");
 const { Tailer } = require("./live");
 const { startEditorSignals } = require("./editor");
+const digestView = require("./digest_view");
 
 const DIMS = ["prompt_craft", "design", "debugging", "verification", "security"];
 const LABEL = { prompt_craft: "Prompt craft", design: "Design", debugging: "Debugging", verification: "Verification", security: "Security" };
@@ -194,11 +195,6 @@ function page(webview, data, error) {
   ${picker ? `<div class="label">Project</div>${picker}` : ""}
   ${note}
   ${data?.history?.length > 1 ? `<div class="hist"><small>${esc(data.project)}: last ${data.history.length} days</small>${spark(data.history)}</div>` : ""}
-  ${reviews.length ? `<div class="acts">
-    <button class="act" data-cmd="hindsight.listen" title="Read this review aloud">${ICON.speaker}Listen</button>
-    <button class="act" data-cmd="hindsight.digest" title="Where you are lacking and where you improved this week">${ICON.calendar}This week</button>
-    <button class="act" data-cmd="hindsight.rules" title="Turn recurring mistakes into CLAUDE.md / AGENTS.md rules">${ICON.rules}Agent rules</button>
-  </div>` : ""}
   ${reviews.map(reviewHtml).join("")}
   <details class="settings"><summary>${ICON.gear}Settings<span class="chev">${ICON.chev}</span></summary>
     <div class="tg" data-toggle="liveNudges" role="switch" aria-checked="${!!cfg("liveNudges")}"><div class="txt"><b>Live nudges</b><small>Warns you while you work: huge edits, “fix it” loops, pasted keys, risky commands, no tests.</small></div><span class="sw ${cfg("liveNudges") ? "on" : ""}"></span></div>
@@ -212,62 +208,39 @@ function page(webview, data, error) {
   </body></html>`;
 }
 
-// Read today's review aloud: Gradium voice through `hindsight serve` when configured, else macOS's offline `say`.
-function postLocal(pathname, payload) {
-  return new Promise((resolve, reject) => {
-    let u; try { u = localUrl(cfg("serverUrl") + pathname); } catch (e) { return reject(e); }
-    const body = Buffer.from(JSON.stringify(payload));
-    const req = http.request(u, { method: "POST", timeout: 30000, headers: { "Content-Type": "application/json", "Content-Length": body.length } }, (res) => {
-      const chunks = []; res.on("data", (c) => chunks.push(c)); res.on("end", () => resolve({ status: res.statusCode, body: Buffer.concat(chunks) }));
-    });
-    req.on("error", reject); req.on("timeout", () => req.destroy(new Error("timeout"))); req.end(body);
-  });
-}
-async function listen(view) {
-  const r = view.last?.reviews?.[0];
-  if (!r) { vscode.window.showInformationMessage("Hindsight: no review to read yet."); return; }
-  const play = (file) => execFile("afplay", [file], () => fs.unlink(file, () => {}));
-  try {
-    const res = await postLocal("/api/speak", { key: r.key });
-    if (res.status === 200) { const f = path.join(os.tmpdir(), `hindsight-${Date.now()}.wav`); fs.writeFileSync(f, res.body, { mode: 0o600 }); play(f); return; }
-  } catch {}
-  let text = `${r.project}. ${r.judgment.summary}`;
-  try { text = (await fetchLocal(cfg("serverUrl") + "/api/script?key=" + encodeURIComponent(r.key))).text || text; } catch {}
-  if (process.platform === "darwin") execFile("say", [text.slice(0, 1500)], () => {});
-  else vscode.window.showInformationMessage(text.slice(0, 400));
-}
-
-// Suggested agent rules (CLAUDE.md / AGENTS.md) from your recurring mistakes; offline, via the hindsight CLI.
-async function agentRules(view) {
-  const project = view.last?.project || pickedProject || workspaceProject();
-  if (!project) return;
-  let info;
-  try { info = JSON.parse(await runCli(["rules", "--project", project, "--json"], 120000)); }
-  catch (e) { vscode.window.showErrorMessage(`Hindsight rules: ${e.message.slice(0, 200)}`); return; }
-  if (!info.rules.length) { vscode.window.showInformationMessage(`No recurring problems in ${project}'s recent days: nothing to add.`); return; }
-  if (!info.root) { vscode.window.showWarningMessage(`Could not find ${project}'s folder on this machine.`); return; }
-  const picks = await vscode.window.showQuickPick(info.rules.map((r, i) => ({ label: r.rule, description: `${r.principle} · ${r.days} day(s)`, picked: true, i })),
-    { canPickMany: true, title: `Working agreements for ${project}`, placeHolder: "Pick the rules your agent should follow" });
-  if (!picks?.length) return;
-  const file = info.files.length > 1 ? await vscode.window.showQuickPick(info.files, { title: "Which file does your agent read?" }) : info.files[0];
-  if (!file) return;
-  const ok = await vscode.window.showWarningMessage(`Add ${picks.length} rule(s) to ${file} in ${info.root}? Your own text is kept; Hindsight only updates its marked section.`, { modal: true }, "Add");
-  if (ok !== "Add") return;
-  try {
-    await runCli(["rules", "--project", project, "--file", file, "--apply", "--only", ...picks.map((p) => String(p.i))], 120000);
-    const doc = await vscode.workspace.openTextDocument(path.join(info.root, file));
-    vscode.window.showTextDocument(doc, { preview: true });
-  } catch (e) { vscode.window.showErrorMessage(`Hindsight rules: ${e.message.slice(0, 200)}`); }
-}
-
 // Weekly digest (offline): opens as a Markdown preview; a notification once per week.
+let digestPanel;
 async function showDigest() {
-  let md;
-  try { md = JSON.parse(await runCli(["digest", "--json"], 120000)).markdown; }
+  let d;
+  try { d = JSON.parse(await runCli(["digest", "--json"], 120000)); }
   catch (e) { vscode.window.showErrorMessage(`Hindsight digest: ${e.message.slice(0, 200)}`); return; }
-  const doc = await vscode.workspace.openTextDocument({ language: "markdown", content: md });
-  await vscode.commands.executeCommand("markdown.showPreview", doc.uri).then(undefined, () => vscode.window.showTextDocument(doc));
+  if (!digestPanel) {
+    digestPanel = vscode.window.createWebviewPanel("hindsight.digest", "Hindsight · Your week", vscode.ViewColumn.One, { enableScripts: false });
+    digestPanel.onDidDispose(() => (digestPanel = undefined));
+  }
+  digestPanel.webview.html = digestView.render(d);
+  digestPanel.reveal();
 }
+
+// Ask your history (ClickHouse + coach, offline). The answer can be read aloud with Gradium when it is configured.
+async function askHistory() {
+  const question = await vscode.window.showInputBox({ title: "Ask Hindsight", prompt: "Ask about your history",
+    placeHolder: "e.g. my most common mistake this month? · is my security getting better? · which project am I best at?" });
+  if (!question) return;
+  let out;
+  try { out = JSON.parse(await runCli(["ask", question, "--json"], 120000)); }
+  catch (e) { vscode.window.showErrorMessage(`Hindsight: ${e.message.slice(0, 200)}`); return; }
+  const pick = await vscode.window.showInformationMessage(out.answer, ...(out.sql ? ["Show SQL"] : []), "Read aloud", "Ask again");
+  if (pick === "Show SQL") {
+    const doc = await vscode.workspace.openTextDocument({ language: "sql", content: `-- ${question}\n-- answered with ${out.engine}\n${out.sql}\n` });
+    vscode.window.showTextDocument(doc, { preview: true });
+  } else if (pick === "Read aloud") {
+    const f = path.join(os.tmpdir(), `hindsight-answer-${Date.now()}.wav`);
+    try { await runCli(["speak", out.answer, "--out", f], 60000); execFile("afplay", [f], () => fs.unlink(f, () => {})); }
+    catch { if (process.platform === "darwin") execFile("say", [out.answer.slice(0, 600)], () => {}); }
+  } else if (pick === "Ask again") askHistory();
+}
+
 function weekKey(d = new Date()) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7;
   t.setUTCDate(t.getUTCDate() + 4 - day); const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return `${t.getUTCFullYear()}-W${Math.ceil(((t - y) / 864e5 + 1) / 7)}`; }
 async function weeklyNudge(context) {
@@ -315,9 +288,8 @@ function startAutoReview(context, view) {
       const worst = DIMS.filter((d) => r.judgment.dimensions[d]?.score != null).sort((a, b) => r.judgment.dimensions[a].score - r.judgment.dimensions[b].score)[0];
       const focus = worst ? (r.judgment.dimensions[worst].reason || "").split(":")[0] : "";
       await view.refresh();
-      const pick = await vscode.window.showInformationMessage(`Hindsight · today on ${project}: day score ${score}${focus ? ` · focus next: ${focus}` : ""}`, "Open review", "Listen");
+      const pick = await vscode.window.showInformationMessage(`Hindsight · today on ${project}: day score ${score}${focus ? ` · focus next: ${focus}` : ""}`, "Open review");
       if (pick === "Open review") vscode.commands.executeCommand("hindsight.today.focus");
-      if (pick === "Listen") vscode.commands.executeCommand("hindsight.listen");
     } finally { busy = false; }
   };
   const timer = setInterval(tick, 60000);
@@ -409,7 +381,7 @@ function activate(context) {
     vscode.window.registerWebviewViewProvider("hindsight.today", view),
     vscode.commands.registerCommand("hindsight.showToday", () => vscode.commands.executeCommand("hindsight.today.focus")),
     vscode.commands.registerCommand("hindsight.refresh", () => view.refresh()),
-    vscode.commands.registerCommand("hindsight.listen", () => listen(view)),
+    vscode.commands.registerCommand("hindsight.ask", askHistory),
     vscode.commands.registerCommand("hindsight.rules", () => agentRules(view)),
     vscode.commands.registerCommand("hindsight.digest", showDigest),
     vscode.commands.registerCommand("hindsight.reviewNow", reviewNow),

@@ -234,6 +234,33 @@ def cmd_lock(a):
               + ("" if os.environ.get("VONAGE_API_KEY") else "; VONAGE_API_KEY missing in .env"))
 
 
+def cmd_speak(a):
+    """Gradium text-to-speech into a WAV file (used by the VS Code extension to read an answer aloud)."""
+    from . import voice
+    if not voice.enabled():
+        sys.exit("GRADIUM_API_KEY is not set")
+    out = safe_io.check(a.out, write=True, suffixes={".wav"})
+    out.write_bytes(voice.speak(a.text))
+    print(out)
+
+
+def cmd_ask(a):
+    """Answer a question about your history: ClickHouse (chDB) queries, else the rule-based coach. Offline."""
+    from . import analytics, coach
+    from .server import selected_projects
+    reviews = store.load_reviews()
+    chosen = selected_projects(reviews, store.load_settings())
+    pool = [r for r in reviews if r["project"] in set(chosen)] or reviews
+    out = None
+    if analytics.available():
+        from . import history_qa
+        hit = history_qa.answer(a.question, pool, chosen)
+        if hit:
+            out = {"answer": hit["answer"], "sql": " ".join(hit["sql"].split()), "engine": "ClickHouse (chDB)"}
+    out = out or {"answer": coach.answer(a.question, pool)}
+    print(json.dumps(out) if a.json else out["answer"] + (f"\n\nSQL: {out['sql']}" if out.get("sql") else ""))
+
+
 def cmd_digest(a):
     from . import digest
     from .server import selected_projects
@@ -373,6 +400,16 @@ def main(argv=None):
     s.add_argument("action", choices=["setup", "on", "off", "status"])
     s.add_argument("--phone")
     s.set_defaults(fn=cmd_lock)
+
+    s = sub.add_parser("speak", help="Gradium text-to-speech into a .wav (optional, online)")
+    s.add_argument("text")
+    s.add_argument("--out", required=True)
+    s.set_defaults(fn=cmd_speak)
+
+    s = sub.add_parser("ask", help="ask your history a question (ClickHouse + rule-based coach, offline)")
+    s.add_argument("question")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_ask)
 
     s = sub.add_parser("digest", help="weekly digest: where you are lacking, where you improved, one goal (offline)")
     s.add_argument("--projects", help="comma separated (default: your chosen projects)")

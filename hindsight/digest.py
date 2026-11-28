@@ -107,7 +107,52 @@ def weekly(reviews: List[Dict[str, Any]], today: Optional[date] = None) -> Dict[
         "best_day": {"day": best["day"], "project": best["project"], "score": day_score(best)},
         "testing": {"tested": tested, "coding": coding, "tested_last": tested_last, "coding_last": coding_last},
         "goal": goal, "headline": headline,
+        # detail for the visual report
+        "daily": _daily(this, today),
+        "projects_week": _projects(this),
+        "mistakes_top": [{"kind": k, "label": _spoken(k), "times": n, "fix": next((tip for pat, tip in TIPS if re.search(pat, k)), None)}
+                         for k, n in mistakes.most_common(3)],
+        "strengths_top": [{"kind": k, "label": _spoken(k), "times": n} for k, n in strengths.most_common(3)],
+        "moments": _moments(this),
+        "stats": {"prompts": sum((r.get("day_stats") or {}).get("turns", 0) for r in this),
+                  "lines": sum((r.get("day_stats") or {}).get("lines_changed", 0) for r in this),
+                  "test_runs": sum((r.get("day_stats") or {}).get("test_runs", 0) for r in this),
+                  "failed": sum((r.get("day_stats") or {}).get("failed_commands", 0) for r in this)},
     }
+
+
+def _spoken(kind: str) -> str:
+    from .history_qa import spoken
+    return spoken(kind)
+
+
+def _daily(rs: List[Dict[str, Any]], end: date) -> List[Dict[str, Any]]:
+    out = []
+    for i in range(6, -1, -1):
+        d = (end - timedelta(days=i)).isoformat()
+        scores = [s for s in (day_score(r) for r in rs if r["day"] == d) if s is not None]
+        out.append({"day": d, "score": round(sum(scores) / len(scores)) if scores else None, "projects": len(scores)})
+    return out
+
+
+def _projects(rs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    by: Dict[str, List[int]] = {}
+    for r in rs:
+        s = day_score(r)
+        if s is not None:
+            by.setdefault(r["project"], []).append(s)
+    return sorted(({"project": p, "score": round(sum(v) / len(v)), "days": len(v)} for p, v in by.items()),
+                  key=lambda x: -x["score"])
+
+
+def _moments(rs: List[Dict[str, Any]]) -> Dict[str, Any]:
+    best = {"strength": None, "risk": None}
+    for r in sorted(rs, key=lambda r: r["day"], reverse=True):
+        for m in (r["judgment"].get("moments") or []):
+            k = m.get("kind")
+            if k in best and best[k] is None:
+                best[k] = {"note": m.get("note", ""), "quote": m.get("quote", ""), "project": r["project"], "day": r["day"]}
+    return best
 
 
 def markdown(d: Dict[str, Any]) -> str:

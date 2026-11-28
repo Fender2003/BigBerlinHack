@@ -15,6 +15,7 @@ import statistics
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List
 
+from . import safe_io
 from .llm import ChatClient
 from .schema import DIMENSIONS, extract_json, schema_errors, scores, verify
 
@@ -125,7 +126,7 @@ def distil_outputs(path: str, rows: List[Dict[str, Any]]) -> Dict[str, str]:
     """Read a distil predictions JSONL and map each prediction to the held-out row whose packet it was given."""
     by_packet = {row["packet"].strip(): row["key"] for row in rows}
     out: Dict[str, str] = {}
-    for line in open(path, encoding="utf-8"):
+    for line in safe_io.iter_lines(path, suffixes={".out", ".jsonl", ".json"}):
         if not line.strip():
             continue
         rec = json.loads(line)

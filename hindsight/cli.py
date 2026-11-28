@@ -12,7 +12,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from . import dataset, evaluate, llm, store
+from . import dataset, evaluate, llm, safe_io, store
 from .ingest import find_day, group_days, load_chats
 from .packet import build
 from .schema import DIMENSIONS, extract_json, schema_errors, verify
@@ -59,7 +59,7 @@ def cmd_export(a):
 
 
 def cmd_job(a):
-    Path(a.out).write_text(json.dumps(dataset.job_description(), indent=2) + "\n")
+    safe_io.write_text(a.out, json.dumps(dataset.job_description(), indent=2) + "\n")
     print(f"wrote {a.out}")
 
 
@@ -72,7 +72,7 @@ def cmd_eval(a):
     result = evaluate.metrics(rows, preds)
     out = Path(a.out or f"runs/{a.name}.json")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"name": a.name, "model": client.model, "metrics": result, "predictions": preds}, indent=1))
+    safe_io.write_text(out, json.dumps({"name": a.name, "model": client.model, "metrics": result, "predictions": preds}, indent=1))
     print(json.dumps(result, indent=2))
     print(f"saved -> {out}")
 
@@ -85,7 +85,7 @@ def cmd_score_file(a):
     result = evaluate.metrics(rows, preds)
     out = Path(a.out or f"runs/{a.name}.json")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"name": a.name, "model": a.model or "distil predictions", "metrics": result,
+    safe_io.write_text(out, json.dumps({"name": a.name, "model": a.model or "distil predictions", "metrics": result,
                                "predictions": preds}, indent=1))
     print(json.dumps({k: result[k] for k in ("n", "json_ok", "schema_ok", "quote_ok", "coverage", "within1", "mae",
                                              "false_scores", "useful_score_rate")}, indent=2))
@@ -95,7 +95,7 @@ def cmd_score_file(a):
 def cmd_compare(a):
     results = {}
     for path in a.runs:
-        data = json.loads(Path(path).read_text())
+        data = json.loads(safe_io.read_text(path))
         results[data["name"]] = data["metrics"]
     print(evaluate.table(results))
 

@@ -88,9 +88,12 @@ def local(model: Optional[str] = None, base_url: Optional[str] = None) -> ChatCl
 
 
 def load_env(path: str = ".env") -> None:
-    if not os.path.exists(path):
+    from . import safe_io
+    try:
+        lines = list(safe_io.iter_lines(path, suffixes=()))  # only the repo's own .env is allowed
+    except (safe_io.UnsafePath, OSError):
         return
-    for line in open(path, encoding="utf-8"):
+    for line in lines:
         line = line.strip()
         if line and not line.startswith("#") and "=" in line:
             k, v = line.split("=", 1)

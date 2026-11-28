@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from . import safe_io
 from .schema import DIMENSIONS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,9 +22,9 @@ SETTINGS = ROOT / "data" / "settings.json"
 
 def load_settings(path: Path = SETTINGS) -> Dict[str, Any]:
     try:
-        data = json.loads(path.read_text())
+        data = json.loads(safe_io.read_text(path))
         return data if isinstance(data, dict) else {}
-    except (OSError, json.JSONDecodeError):
+    except (OSError, ValueError):
         return {}
 
 
@@ -34,8 +35,7 @@ def save_settings(update: Dict[str, Any], path: Path = SETTINGS) -> Dict[str, An
         if not isinstance(names, list) or not all(isinstance(n, str) and 0 < len(n) <= 200 for n in names) or len(names) > 500:
             raise ValueError("projects must be a list of names")
         data["projects"] = names
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=1))
+    safe_io.write_text(path, json.dumps(data, indent=1))
     return data
 
 
@@ -55,9 +55,7 @@ def save_review(key: str, judgment: Dict[str, Any], stats: Dict[str, Any], model
            "judgment": judgment, "stats": stats, "findings": findings, "allowed": allowed,
            "day_stats": day_stats(packet),
            "created": datetime.now(timezone.utc).isoformat(timespec="seconds"), "origin": "local-model"}
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "a", encoding="utf-8") as fh:
-        fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    safe_io.append_line(path, json.dumps(rec, ensure_ascii=False))
     return rec
 
 
@@ -65,7 +63,7 @@ def _read(path: Path) -> List[Dict[str, Any]]:
     if not path.exists():
         return []
     out = []
-    for line in open(path, encoding="utf-8"):
+    for line in safe_io.iter_lines(path):
         line = line.strip()
         if line:
             try:
@@ -116,8 +114,8 @@ def load_runs(runs: Path = RUNS) -> List[Dict[str, Any]]:
     out = []
     for p in sorted(runs.glob("*.json")) if runs.exists() else []:
         try:
-            data = json.loads(p.read_text())
-        except (OSError, json.JSONDecodeError):
+            data = json.loads(safe_io.read_text(p))
+        except (OSError, ValueError):
             continue
         if "metrics" in data:
             out.append({"file": p.name, "name": data.get("name", p.stem), "model": data.get("model"),

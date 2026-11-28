@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
+from . import safe_io
 from .llm import ChatClient
 from .schema import DIMENSIONS, SYSTEM_PROMPT, extract_json, schema_errors, verify
 
@@ -22,17 +23,11 @@ def allowed_from_text(packet_text: str) -> List[str]:
 
 
 def write_jsonl(path: Path, rows: Iterable[Dict[str, Any]]) -> int:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    n = 0
-    with open(path, "w", encoding="utf-8") as fh:
-        for row in rows:
-            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
-            n += 1
-    return n
+    return safe_io.write_jsonl(path, rows)
 
 
 def read_jsonl(path: Path) -> List[Dict[str, Any]]:
-    return [json.loads(line) for line in open(path, encoding="utf-8") if line.strip()]
+    return safe_io.read_jsonl(path)
 
 
 # ---------------------------------------------------------------- synthetic packets (no private data involved)
@@ -199,7 +194,7 @@ def export_distil(rows: List[Dict[str, Any]], out_dir: Path, test_frac: float = 
         for name in ("config.yaml", "job_description.json"):
             src = config_dir / name
             if src.exists():
-                (out_dir / name).write_text(src.read_text())
+                safe_io.write_text(out_dir / name, safe_io.read_text(src))
     return {"train": n_train, "test": n_test}
 
 

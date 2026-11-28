@@ -12,6 +12,7 @@ from datetime import date
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from . import safe_io
 from .models import Chat
 
 EDITOR_DIR = Path(os.environ.get("HINDSIGHT_EDITOR_DIR", Path.home() / ".hindsight" / "editor"))
@@ -26,7 +27,7 @@ def load_events(day: date, workspaces: List[str], directory: Path = EDITOR_DIR) 
         return None
     roots = {os.path.realpath(w) for w in workspaces if w}
     out = []
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+    for line in safe_io.read_text(path).splitlines():
         try:
             rec = json.loads(line)
         except json.JSONDecodeError:

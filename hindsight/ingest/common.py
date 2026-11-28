@@ -6,20 +6,22 @@ from datetime import datetime
 from pathlib import Path
 from typing import Iterator, Optional
 
+from .. import safe_io
+
 REMINDER_RE = re.compile(r"<(system-reminder|local-command-stdout|command-name|command-message|command-args)>.*?</\1>", re.S)
 EXIT_RE = re.compile(r"(?:exit(?:ed with)? code|Exit code)[:\s]+(-?\d+)", re.I)
 
 
 def read_jsonl(path: Path) -> Iterator[dict]:
-    with open(path, encoding="utf-8", errors="replace") as fh:
-        for line in fh:
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                yield json.loads(line)
-            except json.JSONDecodeError:
-                continue
+    """Agent session logs, read through safe_io (only ~/.claude/projects, ~/.codex/sessions or allowed dirs)."""
+    for line in safe_io.iter_lines(path, suffixes={".jsonl"}):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            yield json.loads(line)
+        except json.JSONDecodeError:
+            continue
 
 
 def parse_ts(value: object) -> Optional[datetime]:

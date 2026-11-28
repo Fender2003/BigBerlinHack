@@ -187,3 +187,16 @@ def test_weekly_digest():
     assert d["testing"] == {"tested": 1, "coding": 2, "tested_last": 0, "coding_last": 1}
     assert "Zero destructive commands" in d["goal"]["text"]
     assert "Where you are lacking" in digest.markdown(d) and "goal for next week" in digest.script(d)
+
+
+def test_safe_io_refuses_paths_outside_hindsight(tmp_path):
+    import pytest
+    from hindsight import safe_io
+    ok = safe_io.write_text(tmp_path / "x.jsonl", "{}\n")
+    assert safe_io.read_jsonl(ok) == [{}]
+    for bad in ["/etc/passwd", "/etc/hosts.json", str(tmp_path / "x.sh"), "~/.ssh/id_rsa", "data/../../../etc/x.json"]:
+        with pytest.raises(safe_io.UnsafePath):
+            safe_io.check(bad)
+    (tmp_path / "link.json").symlink_to("/etc/hosts")
+    with pytest.raises(safe_io.UnsafePath):
+        safe_io.read_text(tmp_path / "link.json")  # symlink escaping the allowed folder

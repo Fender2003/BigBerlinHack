@@ -98,3 +98,39 @@ def table(results: Dict[str, Dict[str, Any]]) -> str:
     for c in cols:
         lines.append(c.ljust(width) + "".join(str(results[n].get(c)).rjust(18) for n in names))
     return "\n".join(lines)
+
+
+def score_outputs(rows: List[Dict[str, Any]], outputs: Dict[str, str]) -> List[Dict[str, Any]]:
+    """Score raw model outputs (key -> text) that were produced elsewhere, e.g. distil's prediction files."""
+    preds = []
+    for row in rows:
+        rec: Dict[str, Any] = {"key": row["key"], "source": row.get("source", "local")}
+        if row["key"] not in outputs:
+            continue
+        content = outputs[row["key"]]
+        rec["raw"] = content
+        try:
+            data = extract_json(content)
+        except (ValueError, json.JSONDecodeError) as exc:
+            preds.append({**rec, "error": f"bad json: {exc}", "json_ok": False, "schema_ok": False})
+            continue
+        errors = schema_errors(data)
+        checked = verify(data, row["packet"], row["allowed"])
+        preds.append({**rec, "json_ok": True, "schema_ok": not errors, "schema_errors": errors,
+                      "judgment": checked["judgment"], "stats": checked["stats"]})
+    return preds
+
+
+def distil_outputs(path: str, rows: List[Dict[str, Any]]) -> Dict[str, str]:
+    """Read a distil predictions JSONL and map each prediction to the held-out row whose packet it was given."""
+    by_packet = {row["packet"].strip(): row["key"] for row in rows}
+    out: Dict[str, str] = {}
+    for line in open(path, encoding="utf-8"):
+        if not line.strip():
+            continue
+        rec = json.loads(line)
+        user = next((m.get("content", "") for m in rec.get("prompt", []) if m.get("role") == "user"), "")
+        key = by_packet.get(str(user).strip())
+        if key:
+            out[key] = (rec.get("prediction") or {}).get("content") or ""
+    return out

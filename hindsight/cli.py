@@ -77,6 +77,21 @@ def cmd_eval(a):
     print(f"saved -> {out}")
 
 
+def cmd_score_file(a):
+    rows = dataset.read_jsonl(Path(a.heldout))
+    outputs = evaluate.distil_outputs(a.predictions, rows)
+    rows = [r for r in rows if r["key"] in outputs]
+    preds = evaluate.score_outputs(rows, outputs)
+    result = evaluate.metrics(rows, preds)
+    out = Path(a.out or f"runs/{a.name}.json")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"name": a.name, "model": a.model or "distil predictions", "metrics": result,
+                               "predictions": preds}, indent=1))
+    print(json.dumps({k: result[k] for k in ("n", "json_ok", "schema_ok", "quote_ok", "coverage", "within1", "mae",
+                                             "false_scores", "useful_score_rate")}, indent=2))
+    print(f"saved -> {out}")
+
+
 def cmd_compare(a):
     results = {}
     for path in a.runs:
@@ -201,6 +216,14 @@ def main(argv=None):
     s.add_argument("--workers", type=int, default=1)
     s.add_argument("--out")
     s.set_defaults(fn=cmd_eval)
+
+    s = sub.add_parser("score-file", help="score a distil predictions file (teacher or SLM) with our offline metrics")
+    s.add_argument("predictions")
+    s.add_argument("--name", required=True)
+    s.add_argument("--model")
+    s.add_argument("--heldout", default="data/distil-upload/heldout.jsonl")
+    s.add_argument("--out")
+    s.set_defaults(fn=cmd_score_file)
 
     s = sub.add_parser("compare", help="side-by-side metrics table for eval runs")
     s.add_argument("runs", nargs="+")

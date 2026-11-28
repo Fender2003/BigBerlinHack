@@ -1,0 +1,92 @@
+import json
+from datetime import date, datetime, timezone
+
+from hindsight.dataset import allowed_from_text, split, to_example
+from hindsight.evaluate import metrics
+from hindsight.ingest import Day
+from hindsight.ingest.codex import parse_patch
+from hindsight.ingest.common import clean_prompt
+from hindsight.models import Chat, Command, Edit, Turn
+from hindsight.packet import build
+from hindsight.redact import redact
+from hindsight.schema import extract_json, schema_errors, verify
+
+
+def make_day():
+    ts = datetime(2026, 11, 28, 10, tzinfo=timezone.utc)
+    t0 = Turn(0, "Add a login endpoint that must validate the password and return 401 on bad credentials; "
+                 "it should rate limit and we need tests for the edge case of empty passwords too please", ts)
+    t0.edits.append(Edit("app/auth.py", 60, 2, "def login(user, password):\n    if not password:\n        raise Unauthorized()"))
+    t0.commands.append(Command("pytest -q tests/test_auth.py", 1, True, "1 failed"))
+    t1 = Turn(1, "fix it", ts)
+    t1.commands.append(Command("pytest -q", 0, False, "5 passed"))
+    t1.agent_text = "Fixed the empty-password branch; all 5 tests pass now."
+    return Day("shop", date(2026, 11, 28), [Chat("s1", "claude", "/x/shop", [t0, t1])])
+
+
+def test_packet_and_contract_roundtrip():
+    p = build(make_day())
+    assert p.text.startswith("SCORE ONLY:")
+    assert allowed_from_text(p.text) == p.allowed
+    assert "verification" in p.allowed and "security" in p.allowed
+    good = {"summary": "Login endpoint added.", "moments": [],
+            "dimensions": {d: {"score": None, "reason": "", "quote": ""} for d in
+                           ["prompt_craft", "design", "debugging", "verification", "security"]}}
+    good["dimensions"]["verification"] = {"score": 4, "reason": "tests rerun", "quote": "pytest -q -> ok"}
+    good["dimensions"]["prompt_craft"] = {"score": 5, "reason": "x", "quote": "not in the packet at all here"}
+    assert schema_errors(good) == []
+    checked = verify(good, p.text, p.allowed)
+    assert checked["judgment"]["dimensions"]["verification"]["score"] == 4
+    assert checked["judgment"]["dimensions"]["prompt_craft"]["score"] is None
+    assert checked["stats"]["dropped_bad_quote"] == 1
+
+
+def test_not_allowed_dimension_dropped():
+    text = "SCORE ONLY: prompt_craft\n\nDEV: \"please add retries to the client\""
+    data = {"summary": "", "moments": [], "dimensions": {
+        "prompt_craft": {"score": 3, "reason": "", "quote": "please add retries to the client"},
+        "design": {"score": 2, "reason": "", "quote": "please add retries to the client"},
+        "debugging": {"score": None, "reason": "", "quote": ""},
+        "verification": {"score": None, "reason": "", "quote": ""},
+        "security": {"score": None, "reason": "", "quote": ""}}}
+    out = verify(data, text, allowed_from_text(text))
+    assert out["judgment"]["dimensions"]["design"]["score"] is None
+    assert out["stats"]["dropped_not_allowed"] == 1
+
+
+def test_extract_json_handles_fences_and_think():
+    assert extract_json("<think>hmm</think>```json\n{\"a\": 1}\n```") == {"a": 1}
+
+
+def test_redact():
+    s = redact("export OPENAI_API_KEY=sk-abcdefghijklmnopqrstuv and mail me at a.b@c.de")
+    assert "sk-abc" not in s and "[EMAIL]" in s
+
+
+def test_clean_prompt_drops_harness_messages():
+    assert clean_prompt("<task-notification>x</task-notification>") == ""
+    assert clean_prompt("<system-reminder>r</system-reminder>hello") == "hello"
+
+
+def test_parse_patch():
+    edits = parse_patch("*** Begin Patch\n*** Add File: a.py\n+x = 1\n+y = 2\n*** Update File: b.py\n-old\n+new\n*** End Patch")
+    assert [(e.path, e.added, e.removed, e.created) for e in edits] == [("a.py", 2, 0, True), ("b.py", 1, 1, False)]
+
+
+def test_export_and_metrics():
+    p = build(make_day())
+    label = {"summary": "s", "moments": [], "dimensions": {
+        "prompt_craft": {"score": 4, "reason": "", "quote": ""}, "design": {"score": None, "reason": "", "quote": ""},
+        "debugging": {"score": 2, "reason": "", "quote": ""}, "verification": {"score": 4, "reason": "", "quote": ""},
+        "security": {"score": None, "reason": "", "quote": ""}}}
+    row = {"key": "k", "packet": p.text, "allowed": p.allowed, "label": label}
+    ex = to_example(row)
+    assert ex["messages"][0]["role"] == "user" and json.loads(ex["messages"][1]["content"]) == label
+    pred = {"key": "k", "json_ok": True, "schema_ok": True, "seconds": 1.0,
+            "stats": {"scored": 2, "kept": 2}, "judgment": {**label, "dimensions": {
+                **label["dimensions"], "debugging": {"score": 4, "reason": "", "quote": ""},
+                "verification": {"score": None, "reason": "", "quote": ""}}}}
+    m = metrics([row], [pred])
+    assert m["coverage"] == round(2 / 3, 3) and m["within1"] == 0.5
+    train, test = split([{"key": str(i), "source": "local"} for i in range(10)], 0.3)
+    assert len(test) == 3 and len(train) == 7

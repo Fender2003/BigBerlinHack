@@ -13,7 +13,7 @@ distil slm download --destination "$dl" "$id"
 (cd "$dl" && tar -xf model.tar)
 if [ "$size" = 4b ]; then
   base=models/base-mlx-4b
-  [ -d "$base" ] || .venv/bin/python -c "from huggingface_hub import snapshot_download as s; s('mlx-community/Qwen3.5-4B-4bit', local_dir='$base', revision='${HF_REV_4B:-main}')"
+  [ -d "$base" ] || .venv/bin/python -c "from huggingface_hub import snapshot_download as s; s('mlx-community/Qwen3.5-4B-4bit', local_dir='$base', revision='0e7ffd5c629ef7719d4cbc04069232580bfa9d9c')"
 else
   base=models/base-mlx
   [ -d "$base" ] || .venv/bin/python -c "from huggingface_hub import snapshot_download as s; s('mlx-community/Qwen3.5-2B-4bit', local_dir='$base', revision='674aaa7240b91e8012fcad5d791b7dfe5ba90207')"

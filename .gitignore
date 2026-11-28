@@ -11,3 +11,5 @@ data/*.jsonl
 models/
 runs/
 .DS_Store
+data/distil-upload/
+logs/

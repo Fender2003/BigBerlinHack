@@ -19,5 +19,8 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 include = ["hindsight*"]
 
+[tool.setuptools.package-data]
+hindsight = ["web/*.html"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

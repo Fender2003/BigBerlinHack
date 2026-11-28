@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hindsight</title>
+<style>
+:root {
+  --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e3e3e0;
+  --accent: #3b5bdb; --good: #2b8a3e; --bad: #c92a2a; --warn: #e67700; --chip: #eef1fb;
+  --d0: #3b5bdb; --d1: #0c8599; --d2: #e67700; --d3: #2b8a3e; --d4: #c2255c;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #151517; --panel: #1e1e21; --ink: #ececee; --muted: #9a9aa2; --line: #303035;
+          --accent: #748ffc; --good: #69db7c; --bad: #ff8787; --warn: #ffa94d; --chip: #262a3a;
+          --d0: #748ffc; --d1: #3bc9db; --d2: #ffa94d; --d3: #69db7c; --d4: #f783ac; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+header { display: flex; align-items: center; gap: 24px; padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 2; flex-wrap: wrap; }
+header h1 { font-size: 17px; margin: 0; letter-spacing: -.01em; }
+header h1 span { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 6px; }
+nav a { color: var(--muted); text-decoration: none; margin-right: 16px; font-weight: 500; }
+nav a.on { color: var(--ink); border-bottom: 2px solid var(--accent); padding-bottom: 3px; }
+.offline { margin-left: auto; font-size: 12px; color: var(--good); }
+main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 60px; }
+.grid { display: grid; gap: 16px; grid-template-columns: 300px 1fr; }
+@media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+.plist { list-style: none; margin: 0; padding: 0; }
+.plist li { padding: 8px 10px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+.plist li:hover { background: var(--chip); }
+.plist li.on { background: var(--chip); font-weight: 600; }
+.plist small { color: var(--muted); white-space: nowrap; }
+.days { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.day { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 6px; padding: 4px 9px; cursor: pointer; font: inherit; font-size: 12px; }
+.day.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.summary { font-size: 15px; margin: 4px 0 14px; }
+.meta { color: var(--muted); font-size: 12px; }
+.badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--chip); color: var(--accent); margin-left: 6px; }
+.dim { display: grid; grid-template-columns: 110px 130px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); align-items: start; }
+.dim:first-child { border-top: 0; }
+.dname { font-weight: 600; }
+.pips { display: flex; gap: 3px; margin-top: 4px; }
+.pip { width: 18px; height: 8px; border-radius: 2px; background: var(--line); }
+.quote { color: var(--muted); font-style: italic; margin-top: 2px; font-size: 13px; }
+.na { color: var(--muted); }
+.moment { padding: 8px 10px; border-radius: 8px; margin-top: 8px; border-left: 3px solid var(--good); background: var(--chip); }
+.moment.risk { border-left-color: var(--bad); }
+.finding { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 2px 0; }
+.finding.neg { color: var(--bad); } .finding.pos { color: var(--good); }
+svg text { fill: var(--muted); font-size: 11px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--muted); font-weight: 600; font-size: 12px; }
+td.best { color: var(--good); font-weight: 700; }
+.empty { color: var(--muted); padding: 30px; text-align: center; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.kpi .v { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+.kpi .l { color: var(--muted); font-size: 12px; }
+.up { color: var(--good); } .down { color: var(--bad); }
+details { margin-top: 8px; } summary { cursor: pointer; color: var(--muted); }
+.ex { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+@media (max-width: 700px) { .ex { grid-template-columns: 1fr; } .dim { grid-template-columns: 1fr; } }
+.col { background: var(--bg); border-radius: 8px; padding: 10px; font-size: 13px; }
+.stack > * + * { margin-top: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Hindsight <span>offline reviews of your AI coding days</span></h1>
+  <nav><a href="#/" id="nav-days">Days</a><a href="#/trends" id="nav-trends">Trends</a><a href="#/eval" id="nav-eval">Base vs fine-tuned</a></nav>
+  <div class="offline">● served from 127.0.0.1, no network calls</div>
+</header>
+<main id="app"><div class="empty">Loading…</div></main>
+<script>
+const DIMS = ["prompt_craft", "design", "debugging", "verification", "security"];
+const COLORS = DIMS.map((_, i) => `var(--d${i})`);
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const state = { reviews: [], runs: [], project: null, key: null };
+
+async function load() {
+  const [reviews, runs] = await Promise.all([fetch("/api/reviews").then(r => r.json()), fetch("/api/runs").then(r => r.json())]);
+  state.reviews = reviews; state.runs = runs;
+  route();
+}
+window.addEventListener("hashchange", route);
+
+function route() {
+  const h = location.hash || "#/";
+  for (const id of ["days", "trends", "eval"]) $("#nav-" + id).classList.remove("on");
+  if (h.startsWith("#/eval")) { $("#nav-eval").classList.add("on"); return renderEval(); }
+  if (h.startsWith("#/trends")) { $("#nav-trends").classList.add("on"); return renderTrends(); }
+  $("#nav-days").classList.add("on"); renderDays();
+}
+
+function projects() {
+  const m = new Map();
+  for (const r of state.reviews) {
+    const p = m.get(r.project) || { name: r.project, days: [], last: "" };
+    p.days.push(r); p.last = r.day > p.last ? r.day : p.last; m.set(r.project, p);
+  }
+  return [...m.values()].sort((a, b) => b.last.localeCompare(a.last));
+}
+const score = (r, d) => r.judgment.dimensions[d]?.score ?? null;
+function overall(r) { const v = DIMS.map(d => score(r, d)).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
+
+function renderDays() {
+  const ps = projects();
+  if (!ps.length) { $("#app").innerHTML = `<div class="card empty">No reviews yet. Run <code>hindsight review --all</code> (local model) or <code>hindsight label</code> (teacher) first.</div>`; return; }
+  if (!state.project || !ps.find(p => p.name === state.project)) state.project = ps[0].name;
+  const proj = ps.find(p => p.name === state.project);
+  const days = proj.days.slice().sort((a, b) => b.day.localeCompare(a.day));
+  if (!state.key || !days.find(d => d.key === state.key)) state.key = days[0].key;
+  const r = days.find(d => d.key === state.key);
+  $("#app").innerHTML = `<div class="grid">
+    <div class="card"><h2>Projects</h2><ul class="plist">${ps.map(p => {
+      const avg = p.days.map(overall).filter(x => x != null);
+      const a = avg.length ? (avg.reduce((x, y) => x + y, 0) / avg.length).toFixed(1) : "–";
+      return `<li data-p="${esc(p.name)}" class="${p.name === state.project ? "on" : ""}"><span>${esc(p.name)}</span><small>${p.days.length}d · ${a}</small></li>`;
+    }).join("")}</ul></div>
+    <div class="stack">
+      <div class="card"><h2>${esc(proj.name)}: overall score per day</h2>${trendChart(proj.days.slice().sort((a, b) => a.day.localeCompare(b.day)), true)}</div>
+      <div class="card">
+        <div class="days">${days.map(d => `<button class="day ${d.key === state.key ? "on" : ""}" data-k="${esc(d.key)}">${d.day}</button>`).join("")}</div>
+        ${reviewHtml(r)}
+      </div>
+    </div></div>`;
+  document.querySelectorAll(".plist li").forEach(li => li.onclick = () => { state.project = li.dataset.p; state.key = null; renderDays(); });
+  document.querySelectorAll(".day").forEach(b => b.onclick = () => { state.key = b.dataset.k; renderDays(); });
+}
+
+function pips(s, color) { return `<div class="pips">${[1, 2, 3, 4, 5].map(i => `<div class="pip" style="${i <= s ? `background:${color}` : ""}"></div>`).join("")}</div>`; }
+
+function reviewHtml(r) {
+  const j = r.judgment;
+  const who = r.origin === "teacher" ? `<span class="badge">teacher label</span>` : `<span class="badge">local model</span>`;
+  const dims = DIMS.map((d, i) => {
+    const v = j.dimensions[d] || {};
+    if (v.score == null) return `<div class="dim"><div class="dname">${d}</div><div class="na">not scored</div><div class="na">${r.allowed?.includes(d) ? "no grounded evidence" : "not exercised today"}</div></div>`;
+    return `<div class="dim"><div class="dname">${d}</div><div><b>${v.score}/5</b>${pips(v.score, COLORS[i])}</div><div>${esc(v.reason)}<div class="quote">“${esc(v.quote)}”</div></div></div>`;
+  }).join("");
+  const moments = (j.moments || []).map(m => `<div class="moment ${m.kind}"><b>${m.kind === "risk" ? "Risk" : "Strength"}:</b> ${esc(m.note)}<div class="quote">“${esc(m.quote)}”</div></div>`).join("");
+  const findings = (r.findings || []).map(f => `<div class="finding ${f.startsWith("[-]") ? "neg" : "pos"}">${esc(f)}</div>`).join("") || `<div class="na">none</div>`;
+  const st = r.stats || {};
+  return `<div class="meta">${esc(r.day)} · ${esc(r.model || "")}${who}${r.seconds ? ` · ${r.seconds}s` : ""}${st.scored != null ? ` · contract kept ${st.kept}/${st.scored} scores` : ""}</div>
+    <p class="summary">${esc(j.summary)}</p>${dims}
+    ${moments ? `<h2 style="margin-top:16px">Moments</h2>${moments}` : ""}
+    <details><summary>Measured findings (rule-based, ${(r.findings || []).length})</summary>${findings}</details>`;
+}
+
+function trendChart(rows, single) {
+  if (!rows.length) return `<div class="empty">no data</div>`;
+  const W = 820, H = 200, L = 30, R = 10, T = 10, B = 24;
+  const xs = (i) => L + (rows.length === 1 ? (W - L - R) / 2 : i * (W - L - R) / (rows.length - 1));
+  const ys = (v) => T + (5 - v) * (H - T - B) / 4;
+  let g = "";
+  for (let v = 1; v <= 5; v++) g += `<line x1="${L}" x2="${W - R}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${ys(v) + 4}" text-anchor="end">${v}</text>`;
+  const series = single ? [{ name: "overall", color: "var(--accent)", f: overall }] : DIMS.map((d, i) => ({ name: d, color: COLORS[i], f: (r) => score(r, d) }));
+  for (const s of series) {
+    const pts = rows.map((r, i) => [xs(i), s.f(r)]).filter(p => p[1] != null);
+    if (pts.length > 1) g += `<polyline fill="none" stroke="${s.color}" stroke-width="2" points="${pts.map(p => `${p[0]},${ys(p[1])}`).join(" ")}"/>`;
+    for (const p of pts) g += `<circle cx="${p[0]}" cy="${ys(p[1])}" r="3" fill="${s.color}"><title>${s.name}: ${p[1].toFixed ? p[1].toFixed(1) : p[1]}</title></circle>`;
+  }
+  const step = Math.max(1, Math.ceil(rows.length / 10));
+  rows.forEach((r, i) => { if (i % step === 0) g += `<text x="${xs(i)}" y="${H - 6}" text-anchor="middle">${r.day.slice(5)}</text>`; });
+  const legend = single ? "" : `<div class="legend">${DIMS.map((d, i) => `<span><i style="background:${COLORS[i]}"></i>${d}</span>`).join("")}</div>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>${legend}`;
+}
+
+function renderTrends() {
+  // Aggregate across projects per day: mean of each dimension.
+  const byDay = new Map();
+  for (const r of state.reviews) { const a = byDay.get(r.day) || []; a.push(r); byDay.set(r.day, a); }
+  const rows = [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([day, rs]) => {
+    const dims = {};
+    for (const d of DIMS) { const v = rs.map(r => score(r, d)).filter(x => x != null); dims[d] = { score: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null }; }
+    return { day, judgment: { dimensions: dims } };
+  });
+  const avg = (d) => { const v = state.reviews.map(r => score(r, d)).filter(x => x != null); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length) : null; };
+  const half = Math.floor(rows.length / 2);
+  const delta = (d) => {
+    const m = (rs) => { const v = rs.map(r => r.judgment.dimensions[d].score).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+    const a = m(rows.slice(0, half)), b = m(rows.slice(half));
+    return a != null && b != null ? b - a : null;
+  };
+  const risks = state.reviews.flatMap(r => (r.judgment.moments || []).filter(m => m.kind === "risk").map(m => ({ ...m, key: r.key }))).slice(-8).reverse();
+  $("#app").innerHTML = `<div class="stack">
+    <div class="kpis">${DIMS.map((d, i) => { const a = avg(d), dl = delta(d);
+      return `<div class="card kpi"><div class="l"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${COLORS[i]}"></i> ${d}</div><div class="v">${a == null ? "–" : a.toFixed(2)}</div><div class="l">${dl == null ? "&nbsp;" : `<span class="${dl >= 0 ? "up" : "down"}">${dl >= 0 ? "▲" : "▼"} ${Math.abs(dl).toFixed(2)}</span> recent half vs earlier`}</div></div>`; }).join("")}</div>
+    <div class="card"><h2>All projects: mean score per dimension per day</h2>${trendChart(rows, false)}</div>
+    <div class="card"><h2>Recent risks</h2>${risks.map(m => `<div class="moment risk"><b>${esc(m.key)}</b>: ${esc(m.note)}<div class="quote">“${esc(m.quote)}”</div></div>`).join("") || `<div class="na">none flagged</div>`}</div>
+  </div>`;
+}
+
+const METRICS = [
+  ["json_ok", "valid JSON", 1], ["schema_ok", "matches schema", 1], ["quote_ok", "quotes verbatim", 1],
+  ["kept_rate", "scores kept by contract", 1], ["coverage", "coverage of teacher's scores", 1],
+  ["within1", "within 1 point of teacher", 1], ["exact", "exact match", 1], ["mae", "mean abs error", -1],
+  ["false_scores", "scores on dims teacher left null", -1], ["useful_score_rate", "useful score rate (headline)", 1],
+  ["median_seconds", "median latency (s)", -1],
+];
+
+function renderEval() {
+  const runs = state.runs;
+  if (!runs.length) { $("#app").innerHTML = `<div class="card empty">No eval runs yet. Run <code>hindsight eval --name base-2b …</code> and <code>hindsight eval --name hindsight-2b …</code>; results land in <code>runs/</code>.</div>`; return; }
+  const fmt = (v) => v == null ? "–" : typeof v === "number" ? (Number.isInteger(v) ? v : v.toFixed(3)) : v;
+  const rows = METRICS.map(([k, label, dir]) => {
+    const vals = runs.map(r => r.metrics[k]);
+    const nums = vals.filter(v => typeof v === "number");
+    const best = nums.length > 1 ? (dir > 0 ? Math.max(...nums) : Math.min(...nums)) : null;
+    return `<tr><td>${label}</td>${vals.map(v => `<td class="${v === best ? "best" : ""}">${fmt(v)}</td>`).join("")}</tr>`;
+  }).join("");
+  const W = 820, bh = 16, gap = 6, keys = ["json_ok", "quote_ok", "coverage", "within1", "useful_score_rate"];
+  const H = keys.length * (runs.length * (bh + 2) + gap * 2) + 10;
+  let svg = "", y = 6;
+  const palette = ["var(--muted)", "var(--accent)", "var(--d3)", "var(--d2)"];
+  for (const k of keys) {
+    svg += `<text x="0" y="${y + 12}">${k}</text>`;
+    runs.forEach((r, i) => {
+      const v = r.metrics[k] ?? 0;
+      svg += `<rect x="150" y="${y}" width="${Math.max(1, v * (W - 220))}" height="${bh}" rx="3" fill="${palette[i % palette.length]}"><title>${esc(r.name)}: ${v}</title></rect><text x="${156 + v * (W - 220)}" y="${y + 12}">${(v * 100).toFixed(0)}%</text>`;
+      y += bh + 2;
+    });
+    y += gap * 2;
+  }
+  const legend = runs.map((r, i) => `<span><i style="background:${palette[i % palette.length]}"></i>${esc(r.name)} (${esc(r.model || "")})</span>`).join("");
+  // Per-example side by side for the first two runs.
+  let examples = "";
+  if (runs.length >= 2) {
+    const [a, b] = [runs[0], runs[runs.length - 1]];
+    const bm = new Map(b.predictions.map(p => [p.key, p]));
+    examples = a.predictions.slice(0, 40).map(pa => {
+      const pb = bm.get(pa.key); if (!pb) return "";
+      const col = (p) => p.judgment ? DIMS.map(d => { const v = p.judgment.dimensions[d]; return v?.score != null ? `<div><b>${d}</b> ${v.score}/5 <span class="quote">“${esc(v.quote)}”</span></div>` : ""; }).join("") || `<span class="na">no grounded scores</span>` : `<span class="down">${esc(p.error || "invalid output")}</span>`;
+      return `<details><summary>${esc(pa.key)} <span class="meta">(${esc(pa.source)})</span></summary><div class="ex"><div class="col"><b>${esc(a.name)}</b>${col(pa)}</div><div class="col"><b>${esc(b.name)}</b>${col(pb)}</div></div></details>`;
+    }).join("");
+  }
+  $("#app").innerHTML = `<div class="stack">
+    <div class="card"><h2>Held-out metrics (deterministic, against teacher labels)</h2>
+      <table><thead><tr><th>metric</th>${runs.map(r => `<th>${esc(r.name)}<br><span class="meta">${esc(r.model || "")}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="card"><h2>At a glance</h2><svg viewBox="0 0 ${W} ${H}" width="100%">${svg}</svg><div class="legend">${legend}</div></div>
+    ${examples ? `<div class="card"><h2>Per example: ${esc(runs[0].name)} vs ${esc(runs[runs.length - 1].name)}</h2>${examples}</div>` : ""}
+  </div>`;
+}
+load();
+</script>
+</body>
+</html>

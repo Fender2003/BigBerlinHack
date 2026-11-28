@@ -22,10 +22,11 @@ class Reply:
 
 class ChatClient:
     def __init__(self, base_url: str, model: str, api_key: str = "EMPTY", timeout: float = 180.0,
-                 max_tokens: int = 1500, json_schema: bool = True, temperature: float = 0.0):
+                 max_tokens: int = 1500, json_schema: bool = True, temperature: float = 0.0, retries: int = 0):
         self.base_url = base_url.rstrip("/")
         self.model, self.api_key, self.timeout = model, api_key, timeout
         self.max_tokens, self.json_schema, self.temperature = max_tokens, json_schema, temperature
+        self.retries = retries
 
     def complete(self, messages: List[Dict[str, str]], response_format: Optional[Dict[str, Any]] = None) -> Reply:
         body: Dict[str, Any] = {"model": self.model, "messages": messages, "temperature": self.temperature,
@@ -33,13 +34,24 @@ class ChatClient:
         if response_format:
             body["response_format"] = response_format
         start = time.time()
+        headers = {"Authorization": f"Bearer {self.api_key}"}
         with httpx.Client(timeout=self.timeout) as client:
-            resp = client.post(f"{self.base_url}/chat/completions", json=body,
-                               headers={"Authorization": f"Bearer {self.api_key}"})
-            if resp.status_code == 400 and response_format and response_format.get("type") == "json_schema":
-                body["response_format"] = {"type": "json_object"}
-                resp = client.post(f"{self.base_url}/chat/completions", json=body,
-                                   headers={"Authorization": f"Bearer {self.api_key}"})
+            for attempt in range(self.retries + 1):
+                try:
+                    resp = client.post(f"{self.base_url}/chat/completions", json=body, headers=headers)
+                except httpx.TransportError:
+                    if attempt == self.retries:
+                        raise
+                    time.sleep(2 * 2 ** attempt)
+                    continue
+                if resp.status_code == 400 and response_format and response_format.get("type") == "json_schema" \
+                        and body.get("response_format", {}).get("type") == "json_schema":
+                    body["response_format"] = {"type": "json_object"}
+                    continue
+                if resp.status_code in (429, 500, 502, 503, 504, 529) and attempt < self.retries:
+                    time.sleep(2 * 2 ** attempt)
+                    continue
+                break
             resp.raise_for_status()
             data = resp.json()
         usage = data.get("usage") or {}
@@ -53,12 +65,18 @@ class ChatClient:
         return self.complete([{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": packet_text}], fmt)
 
 
-def teacher() -> ChatClient:
+def teacher(model: Optional[str] = None) -> ChatClient:
     key = os.environ.get("NEBIUS_API_KEY") or os.environ.get("HINDSIGHT_TEACHER_API_KEY")
     if not key:
         raise SystemExit("Set NEBIUS_API_KEY (or HINDSIGHT_TEACHER_API_KEY) in .env to label with the teacher model.")
     return ChatClient(os.environ.get("HINDSIGHT_TEACHER_BASE_URL", "https://api.tokenfactory.nebius.com/v1"),
-                      os.environ.get("HINDSIGHT_TEACHER_MODEL", "Qwen/Qwen3-235B-A22B-Instruct-2507"), key)
+                      model or os.environ.get("HINDSIGHT_TEACHER_MODEL", "deepseek-ai/DeepSeek-V4-Pro-0813"), key,
+                      max_tokens=8000, retries=4, timeout=300.0)  # reasoning teachers spend ~1-3k tokens thinking before the JSON
+
+
+def synth_teacher() -> ChatClient:
+    """Cheaper/faster model for writing fictional packets (quality matters less than for labels)."""
+    return teacher(os.environ.get("HINDSIGHT_SYNTH_MODEL", "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast"))
 
 
 def local(model: Optional[str] = None, base_url: Optional[str] = None) -> ChatClient:

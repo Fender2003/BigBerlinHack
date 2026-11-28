@@ -2,7 +2,7 @@
 
 Data + training:   packets, synth, label, export, job-description
 Evaluation:        eval, compare
-Offline use:       days, review
+Offline use:       days, review, today, serve
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from . import dataset, evaluate, llm
+from . import dataset, evaluate, llm, store
 from .ingest import find_day, group_days, load_chats
 from .packet import build
 from .schema import DIMENSIONS, extract_json, schema_errors, verify
@@ -34,7 +34,7 @@ def cmd_packets(a):
 
 
 def cmd_synth(a):
-    rows = dataset.synthesize(llm.teacher(), a.n, seed=a.seed, workers=a.workers)
+    rows = dataset.synthesize(llm.synth_teacher(), a.n, seed=a.seed, workers=a.workers)
     print(f"wrote {dataset.write_jsonl(Path(a.out), rows)} synthetic packets -> {a.out}")
 
 
@@ -105,21 +105,55 @@ def render(judgment, packet_key: str) -> str:
     return "\n".join(out)
 
 
-def cmd_review(a):
-    days = group_days(load_chats())
-    day = find_day(days, a.project, date.fromisoformat(a.day) if a.day else None)
-    if day is None:
-        sys.exit("no matching project-day; see `hindsight days`")
+def review_day(day, client, show_packet=False, save=True):
     packet = build(day)
-    if a.show_packet:
+    if show_packet:
         print(packet.text)
-    reply = llm.local(a.model, a.base_url).judge(packet.text)
+    reply = client.judge(packet.text)
     data = extract_json(reply.content)
     errors = schema_errors(data)
     checked = verify(data, packet.text, packet.allowed)
-    print(render(checked["judgment"], packet.key))
-    print(f"\n({reply.seconds:.1f}s on {reply.model}; contract: {checked['stats']}"
-          + (f"; schema issues: {errors}" if errors else "") + ")")
+    rec = None
+    if save:
+        rec = store.save_review(packet.key, checked["judgment"], checked["stats"], reply.model, reply.seconds,
+                                [f.line()[2:] for f in packet.findings], packet.allowed)
+    return packet, reply, checked, errors, rec
+
+
+def cmd_review(a):
+    days = group_days(load_chats())
+    if a.all or a.last:
+        todo = days[-a.last:] if a.last else days
+        todo = [d for d in todo if sum(len(c.turns) for c in d.chats) >= 2]
+    else:
+        day = find_day(days, a.project, date.fromisoformat(a.day) if a.day else None)
+        if day is None:
+            sys.exit("no matching project-day; see `hindsight days`")
+        todo = [day]
+    client = llm.local(a.model, a.base_url)
+    for day in todo:
+        try:
+            packet, reply, checked, errors, _ = review_day(day, client, a.show_packet, save=not a.no_save)
+        except Exception as exc:  # noqa: BLE001 - one bad day should not stop a batch
+            print(f"{day.key}: failed ({exc})")
+            continue
+        if a.json:
+            print(json.dumps({"key": packet.key, **checked}, ensure_ascii=False))
+            continue
+        print(render(checked["judgment"], packet.key))
+        print(f"\n({reply.seconds:.1f}s on {reply.model}; contract: {checked['stats']}"
+              + (f"; schema issues: {errors}" if errors else "") + ")")
+
+
+def cmd_today(a):
+    """Today's stored reviews (no model call); the VS Code extension uses this when the server is not running."""
+    from .server import today
+    print(json.dumps(today(store.load_reviews()), ensure_ascii=False))
+
+
+def cmd_serve(a):
+    from .server import serve
+    serve(a.host, a.port)
 
 
 def main(argv=None):
@@ -182,7 +216,19 @@ def main(argv=None):
     s.add_argument("--model")
     s.add_argument("--base-url")
     s.add_argument("--show-packet", action="store_true")
+    s.add_argument("--all", action="store_true", help="review every project-day found")
+    s.add_argument("--last", type=int, default=0, help="review the N most recent project-days")
+    s.add_argument("--json", action="store_true")
+    s.add_argument("--no-save", action="store_true", help="do not append to data/reviews.jsonl")
     s.set_defaults(fn=cmd_review)
+
+    s = sub.add_parser("today", help="print today's stored review(s) as JSON (no model call)")
+    s.set_defaults(fn=cmd_today)
+
+    s = sub.add_parser("serve", help="local dashboard: scores, trends, quotes, base-vs-tuned eval (offline)")
+    s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--port", type=int, default=8765)
+    s.set_defaults(fn=cmd_serve)
 
     args = p.parse_args(argv)
     args.fn(args)

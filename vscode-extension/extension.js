@@ -46,8 +46,9 @@ function runCli(args, timeout = 600000) {
   });
 }
 
+let pickedProject; // set from the panel's dropdown; remembered per workspace
 async function loadToday() {
-  const project = workspaceProject();
+  const project = pickedProject || workspaceProject();
   const q = project ? `?project=${encodeURIComponent(project)}` : "";
   try { return { ...(await fetchLocal(cfg("serverUrl") + "/api/today" + q)), via: "server" }; }
   catch { return { ...JSON.parse(await runCli(["today"].concat(project ? ["--project", project] : []), 60000)), via: "cli" }; }
@@ -110,6 +111,9 @@ function page(webview, data, error) {
   const note = error ? `<div class="note err">${esc(error)}</div>`
     : !reviews.length ? `<div class="note">No review stored yet. Click <b>Review today</b> (needs the local model on 127.0.0.1:8080).</div>`
     : data.is_today ? "" : `<div class="note">Nothing reviewed for today yet; showing the latest day${data.project ? ` of <b>${esc(data.project)}</b>` : ""}.</div>`;
+  const choices = data?.projects || [];
+  const picker = choices.length > 1 ? `<select id="proj" title="Your chosen projects (pick them in the dashboard)">${choices.map((p) =>
+    `<option value="${esc(p.project)}" ${p.project === data.project ? "selected" : ""}>${esc(p.project)} · ${esc(p.last)}</option>`).join("")}</select>` : "";
   return `<!doctype html><html><head><meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">
   <style>
@@ -135,6 +139,8 @@ function page(webview, data, error) {
   .dt { display: inline-block; margin-top: 3px; font-size: 11px; opacity: .7; border: 1px solid var(--track); border-radius: 5px; padding: 0 5px; }
   .note { background: var(--soft); border-radius: 10px; padding: 10px; margin-bottom: 10px; } .note.err { background: rgba(224,90,90,.15); }
   .btns { display: flex; gap: 8px; margin: 6px 0 16px; }
+  select { width: 100%; margin: 0 0 12px; padding: 6px 8px; border-radius: 8px; font: inherit; color: var(--vscode-dropdown-foreground);
+           background: var(--vscode-dropdown-background); border: 1px solid var(--vscode-dropdown-border, var(--track)); }
   button { flex: 1; border: 0; border-radius: 8px; padding: 7px 10px; font: inherit; font-weight: 600; cursor: pointer;
            background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
   button.primary { background: var(--accent); color: #fff; }
@@ -142,11 +148,13 @@ function page(webview, data, error) {
   .foot { opacity: .55; font-size: 11px; margin-top: 8px; }
   </style></head><body>
   <div class="btns"><button class="primary" data-cmd="hindsight.reviewNow">Review today</button><button data-cmd="hindsight.listen" title="Read today's review aloud">🔊 Listen</button><button data-cmd="hindsight.openDashboard">Dashboard</button></div>
+  ${picker}
   ${note}
   ${data?.history?.length > 1 ? `<div class="hist"><small>${esc(data.project)}: last ${data.history.length} days</small>${spark(data.history)}</div>` : ""}
   ${reviews.map(reviewHtml).join("")}
   <div class="foot">● offline · ${data?.via === "server" ? "from hindsight serve" : "from the hindsight CLI"}</div>
-  <script nonce="${nonce}">const vs = acquireVsCodeApi(); document.querySelectorAll("button[data-cmd]").forEach(b => b.onclick = () => vs.postMessage({ cmd: b.dataset.cmd }));</script>
+  <script nonce="${nonce}">const vs = acquireVsCodeApi(); document.querySelectorAll("button[data-cmd]").forEach(b => b.onclick = () => vs.postMessage({ cmd: b.dataset.cmd }));
+  const sel = document.getElementById("proj"); if (sel) sel.onchange = () => vs.postMessage({ pick: sel.value });</script>
   </body></html>`;
 }
 
@@ -177,11 +185,14 @@ async function listen(view) {
 }
 
 class TodayView {
-  constructor(status) { this.status = status; this.view = undefined; }
+  constructor(status, state) { this.status = status; this.view = undefined; this.state = state; pickedProject = state?.get("hindsight.project"); }
   resolveWebviewView(view) {
     this.view = view;
     view.webview.options = { enableScripts: true };
-    view.webview.onDidReceiveMessage((m) => { if (m?.cmd) vscode.commands.executeCommand(m.cmd); });
+    view.webview.onDidReceiveMessage((m) => {
+      if (typeof m?.pick === "string" && m.pick.length < 200) { pickedProject = m.pick; this.state?.update("hindsight.project", m.pick); this.refresh(); }
+      else if (typeof m?.cmd === "string" && m.cmd.startsWith("hindsight.")) vscode.commands.executeCommand(m.cmd);
+    });
     view.onDidChangeVisibility(() => view.visible && this.refresh());
     this.refresh();
   }
@@ -206,9 +217,9 @@ function activate(context) {
   status.command = "hindsight.showToday";
   status.text = "$(eye) Hindsight";
   status.show();
-  const view = new TodayView(status);
+  const view = new TodayView(status, context.workspaceState);
   const reviewNow = async () => {
-    const project = workspaceProject();
+    const project = pickedProject || workspaceProject();
     await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Hindsight: reviewing today with the local model…" }, async () => {
       try { await runCli(["review", "--json"].concat(project ? ["--project", project] : [])); }
       catch (e) { vscode.window.showErrorMessage(`Hindsight review failed: ${e.message.slice(0, 300)}`); }

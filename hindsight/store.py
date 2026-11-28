@@ -16,6 +16,27 @@ ROOT = Path(__file__).resolve().parent.parent
 REVIEWS = ROOT / "data" / "reviews.jsonl"
 LABELED = ROOT / "data" / "labeled.jsonl"
 RUNS = ROOT / "runs"
+SETTINGS = ROOT / "data" / "settings.json"
+
+
+def load_settings(path: Path = SETTINGS) -> Dict[str, Any]:
+    try:
+        data = json.loads(path.read_text())
+        return data if isinstance(data, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def save_settings(update: Dict[str, Any], path: Path = SETTINGS) -> Dict[str, Any]:
+    data = load_settings(path)
+    if "projects" in update:
+        names = update["projects"]
+        if not isinstance(names, list) or not all(isinstance(n, str) and 0 < len(n) <= 200 for n in names) or len(names) > 500:
+            raise ValueError("projects must be a list of names")
+        data["projects"] = names
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=1))
+    return data
 
 
 STAT_RE = re.compile(r"(chats|turns|lines changed|test runs|failed commands): (\d+)")

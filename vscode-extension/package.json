@@ -2,7 +2,7 @@
   "name": "hindsight-review",
   "displayName": "Hindsight",
   "description": "Offline daily review of how you work with AI coding agents: prompt craft, design, debugging, verification and security, judged against engineering and Claude Code principles by a small local model.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "publisher": "hindsight",
   "license": "MIT",
   "engines": {

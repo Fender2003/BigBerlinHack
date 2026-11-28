@@ -163,7 +163,7 @@ def cmd_review(a):
 def cmd_today(a):
     """Today's stored reviews (no model call); the VS Code extension uses this when the server is not running."""
     from .server import today
-    print(json.dumps(today(store.load_reviews(), a.project), ensure_ascii=False))
+    print(json.dumps(today(store.load_reviews(), a.project, store.load_settings()), ensure_ascii=False))
 
 
 def cmd_serve(a):

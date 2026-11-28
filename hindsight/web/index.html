@@ -194,7 +194,11 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<
 const state = { reviews: [], runs: [], project: null, filter: "all", selected: null };
 const STORE_KEY = "hindsight.projects.v1";
 function loadSelection() { try { const v = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); return Array.isArray(v) ? v : null; } catch { return null; } }
-function saveSelection() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state.selected)); } catch {} }
+function saveSelection() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state.selected)); } catch {}
+  // Shared with the VS Code extension through the local server.
+  fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projects: state.selected || [] }) }).catch(() => {});
+}
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1800); }
 const fmtDay = (d) => new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 const score = (r, d) => r.judgment.dimensions[d]?.score ?? null;
@@ -205,6 +209,11 @@ const band = (s) => s == null ? "" : s >= 75 ? "hi" : s >= 55 ? "mid" : "lo";
 async function load() {
   const [reviews, runs] = await Promise.all([fetch("/api/reviews").then(r => r.json()), fetch("/api/runs").then(r => r.json())]);
   state.reviews = reviews; state.runs = runs; state.selected = loadSelection();
+  try {
+    const st = await (await fetch("/api/settings")).json();
+    if (st.explicit) state.selected = st.projects;
+    else if (state.selected && state.selected.length) saveSelection();  // move an older browser-only choice to the server
+  } catch {}
   const local = reviews.filter(r => r.origin !== "teacher").length;
   $("#status").textContent = local ? `Offline · ${local} day(s) reviewed on this Mac` : "Offline · showing teacher labels until the local model runs";
   route();
@@ -422,7 +431,7 @@ function openPicker() {
       <span class="pn">${esc(p.name)}</span><small>${p.days.length} day(s) · last ${fmtDay(p.last)}</small><span class="num">${p.score}</span></label>`).join("") || `<div class="empty">no match</div>`;
     document.querySelectorAll("#plist input").forEach(i => i.onchange = () => { i.checked ? sel.add(i.dataset.n) : sel.delete(i.dataset.n); $("#pcount").textContent = `${sel.size} selected`; });
   };
-  $("#picker").innerHTML = `<div class="pbox"><div class="phead"><h3>Choose projects</h3><p>Only these appear on the dashboard and in trends. Saved in this browser.</p>
+  $("#picker").innerHTML = `<div class="pbox"><div class="phead"><h3>Choose projects</h3><p>Only these appear on the dashboard, in trends and in the VS Code panel.</p>
       <input class="search" id="psearch" placeholder="Search ${all.length} projects…" autocomplete="off"></div>
     <div class="plist" id="plist"></div>
     <div class="pfoot"><button class="btn" id="precent">5 most recent</button><button class="btn" id="pall">All</button><button class="btn" id="pnone">None</button>

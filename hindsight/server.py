@@ -33,17 +33,33 @@ def summary(reviews: List[Dict[str, Any]]) -> Dict[str, Any]:
     return {"projects": sorted(out, key=lambda x: x["last"], reverse=True), "dimensions": DIMENSIONS}
 
 
-def today(reviews: List[Dict[str, Any]], project: str | None = None) -> Dict[str, Any]:
-    """Today's reviews (optionally one project's); if none, the latest review (of that project if it has any)."""
+def selected_projects(reviews: List[Dict[str, Any]], settings: Dict[str, Any]) -> List[str]:
+    """The user's chosen projects (shared by dashboard and VS Code); default: the 5 most recently active."""
+    last: Dict[str, str] = {}
+    for r in reviews:
+        last[r["project"]] = max(last.get(r["project"], ""), r["day"])
+    recent = sorted(last, key=lambda p: last[p], reverse=True)
+    chosen = [p for p in settings.get("projects") or [] if p in last]
+    return chosen or recent[:5]
+
+
+def today(reviews: List[Dict[str, Any]], project: str | None = None, settings: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    """ONE project's latest review: the requested project if it has reviews, else the most recent chosen project.
+    Also returns the chosen projects (for the VS Code dropdown) and that project's 14-day score history."""
     t = date.today().isoformat()
-    pool = [r for r in reviews if r["project"] == project] if project else reviews
-    if project and not pool:
-        pool = reviews
-        project = None
-    todays = [r for r in pool if r["day"] == t]
-    latest = todays or (pool[-1:] if pool else [])
-    history = [{"day": r["day"], "score": _day_score(r)} for r in pool][-14:] if project else []
-    return {"today": t, "is_today": bool(todays), "project": project, "reviews": latest, "history": history}
+    chosen = selected_projects(reviews, settings or {})
+    have = {r["project"] for r in reviews}
+    if project not in have:
+        latest = max((r for r in reviews if r["project"] in chosen), key=lambda r: r["day"], default=None)
+        project = latest["project"] if latest else None
+    pool = [r for r in reviews if r["project"] == project]
+    latest = pool[-1:] if pool else []
+    history = [{"day": r["day"], "score": _day_score(r)} for r in pool][-14:]
+    choices = [{"project": p, "last": max(r["day"] for r in reviews if r["project"] == p)} for p in chosen]
+    if project and project not in chosen:
+        choices.insert(0, {"project": project, "last": pool[-1]["day"]})
+    return {"today": t, "is_today": bool(latest and latest[0]["day"] == t), "project": project,
+            "reviews": latest, "history": history, "projects": choices}
 
 
 def _day_score(r: Dict[str, Any]) -> int | None:
@@ -66,6 +82,7 @@ class Handler(BaseHTTPRequestHandler):
     reviews_path = store.REVIEWS
     labeled_path = store.LABELED
     runs_path = store.RUNS
+    settings_path = store.SETTINGS
     server_version = "hindsight"
     sys_version = ""
 
@@ -120,6 +137,9 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(length) if length else b""
         path = urlparse(self.path).path
         try:
+            if path == "/api/settings":
+                data = json.loads(body or b"{}")
+                return self._json(store.save_settings({"projects": data.get("projects", [])}, self.settings_path))
             if path == "/api/ask":
                 data = json.loads(body or b"{}")
                 names = set(data.get("projects") or [])
@@ -176,7 +196,10 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/summary":
             return self._json(summary(reviews))
         if url.path == "/api/today":
-            return self._json(today(reviews, q.get("project", [None])[0]))
+            return self._json(today(reviews, q.get("project", [None])[0], store.load_settings(self.settings_path)))
+        if url.path == "/api/settings":
+            st = store.load_settings(self.settings_path)
+            return self._json({**st, "projects": selected_projects(reviews, st), "explicit": bool(st.get("projects"))})
         if url.path == "/api/voice":
             return self._json({"gradium": voice.enabled()})
         if url.path == "/api/script":

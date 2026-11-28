@@ -10,7 +10,7 @@ Everything stays on your machine: the view reads from `hindsight serve` on 127.0
 Install:
 
 ```bash
-npx @vscode/vsce package --allow-missing-repository --skip-license && code --install-extension hindsight-review-0.3.0.vsix
+npx @vscode/vsce package --allow-missing-repository --skip-license && code --install-extension hindsight-review-0.3.1.vsix
 ```
 
 Commands: **Hindsight: Show today's review**, **Review today now (local model)**, **Refresh**, **Open dashboard**.

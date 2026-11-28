@@ -103,6 +103,20 @@ from `data/labeled.jsonl` are shown and marked "teacher label".
 [`vscode-extension/`](vscode-extension/) puts today's average in the status bar and opens today's review in a side panel.
 It reads from `hindsight serve` or falls back to `hindsight today`.
 
+## Voice (Gradium)
+
+Click **🔊 Listen** on any day report (dashboard or VS Code) to hear it, or open **🎙 Ask Hindsight** and ask
+"how did I do today?", "what should I focus on?", "how is my security?". Answers come straight from your stored
+reviews (`hindsight/coach.py`, no model call). Speech runs through [Gradium](https://gradium.ai) (TTS + STT via the
+local server, so the key never reaches the browser) when `GRADIUM_API_KEY` is set in `.env`; without it, Listen uses the
+Mac's built-in offline voice and you can type questions.
+
+## Security
+
+See [SECURITY.md](SECURITY.md): local-only server with a DNS-rebinding guard and strict CSP, redaction before any model
+sees text, pinned dependencies and model revisions. `semgrep` (python, javascript, secrets, security-audit), `bandit` and
+`pip-audit` report 0 issues.
+
 ## Layout
 
 | path | what |
@@ -115,6 +129,7 @@ It reads from `hindsight serve` or falls back to `hindsight today`.
 | `hindsight/evaluate.py` | held-out metrics |
 | `hindsight/store.py`, `server.py`, `web/` | review store and the offline dashboard |
 | `vscode-extension/` | status bar + side panel with today's review |
+| `hindsight/voice.py`, `coach.py` | Gradium voice and the spoken Q&A |
 | `distil/` | `config.yaml` and `job_description.json` for distil labs |
 
 ## Status and things only you can do

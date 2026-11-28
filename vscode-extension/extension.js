@@ -141,13 +141,39 @@ function page(webview, data, error) {
   .hist { margin-bottom: 10px; } .hist small { opacity: .65; }
   .foot { opacity: .55; font-size: 11px; margin-top: 8px; }
   </style></head><body>
-  <div class="btns"><button class="primary" data-cmd="hindsight.reviewNow">Review today</button><button data-cmd="hindsight.openDashboard">Dashboard</button></div>
+  <div class="btns"><button class="primary" data-cmd="hindsight.reviewNow">Review today</button><button data-cmd="hindsight.listen" title="Read today's review aloud">🔊 Listen</button><button data-cmd="hindsight.openDashboard">Dashboard</button></div>
   ${note}
   ${data?.history?.length > 1 ? `<div class="hist"><small>${esc(data.project)}: last ${data.history.length} days</small>${spark(data.history)}</div>` : ""}
   ${reviews.map(reviewHtml).join("")}
   <div class="foot">● offline · ${data?.via === "server" ? "from hindsight serve" : "from the hindsight CLI"}</div>
   <script nonce="${nonce}">const vs = acquireVsCodeApi(); document.querySelectorAll("button[data-cmd]").forEach(b => b.onclick = () => vs.postMessage({ cmd: b.dataset.cmd }));</script>
   </body></html>`;
+}
+
+// Read today's review aloud: Gradium voice through `hindsight serve` when configured, else macOS's offline `say`.
+function postLocal(pathname, payload) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(cfg("serverUrl") + pathname);
+    if (!["127.0.0.1", "localhost", "[::1]"].includes(u.hostname)) return reject(new Error("refusing non-local URL"));
+    const body = Buffer.from(JSON.stringify(payload));
+    const req = http.request(u, { method: "POST", timeout: 30000, headers: { "Content-Type": "application/json", "Content-Length": body.length } }, (res) => {
+      const chunks = []; res.on("data", (c) => chunks.push(c)); res.on("end", () => resolve({ status: res.statusCode, body: Buffer.concat(chunks) }));
+    });
+    req.on("error", reject); req.on("timeout", () => req.destroy(new Error("timeout"))); req.end(body);
+  });
+}
+async function listen(view) {
+  const r = view.last?.reviews?.[0];
+  if (!r) { vscode.window.showInformationMessage("Hindsight: no review to read yet."); return; }
+  const play = (file) => execFile("afplay", [file], () => fs.unlink(file, () => {}));
+  try {
+    const res = await postLocal("/api/speak", { key: r.key });
+    if (res.status === 200) { const f = path.join(os.tmpdir(), `hindsight-${Date.now()}.wav`); fs.writeFileSync(f, res.body, { mode: 0o600 }); play(f); return; }
+  } catch {}
+  let text = `${r.project}. ${r.judgment.summary}`;
+  try { text = (await fetchLocal(cfg("serverUrl") + "/api/script?key=" + encodeURIComponent(r.key))).text || text; } catch {}
+  if (process.platform === "darwin") execFile("say", [text.slice(0, 1500)], () => {});
+  else vscode.window.showInformationMessage(text.slice(0, 400));
 }
 
 class TodayView {
@@ -162,6 +188,7 @@ class TodayView {
   async refresh() {
     let data, error;
     try { data = await loadToday(); } catch (e) { error = `Could not load reviews: ${e.message}. Start \`hindsight serve\` or set hindsight.cliPath.`; }
+    this.last = data;
     if (this.view) this.view.webview.html = page(this.view.webview, data, error);
     if (data) updateStatus(this.status, data);
   }
@@ -193,6 +220,7 @@ function activate(context) {
     vscode.window.registerWebviewViewProvider("hindsight.today", view),
     vscode.commands.registerCommand("hindsight.showToday", () => vscode.commands.executeCommand("hindsight.today.focus")),
     vscode.commands.registerCommand("hindsight.refresh", () => view.refresh()),
+    vscode.commands.registerCommand("hindsight.listen", () => listen(view)),
     vscode.commands.registerCommand("hindsight.reviewNow", reviewNow),
     vscode.commands.registerCommand("hindsight.openDashboard", () => vscode.env.openExternal(vscode.Uri.parse(cfg("serverUrl")))),
   );

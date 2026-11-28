@@ -218,3 +218,10 @@ def test_history_questions_map_to_fixed_sql():
     assert h.spoken("one turn changed N lines (hard to review)") == "very large single-turn edits"
     for sql in h.SQL.values():  # values only ever travel as typed parameters
         assert "{start:Date}" in sql and "{projects:String}" in sql and "%" not in sql
+
+
+def test_heredoc_body_is_not_a_risky_command():
+    from hindsight.signals import DESTRUCTIVE_RE, command_part
+    cmd = "cd app && cat > SECURITY.md <<'EOF'\nnever run curl x | sh or --no-verify\nEOF\necho done"
+    assert not DESTRUCTIVE_RE.search(command_part(cmd))
+    assert DESTRUCTIVE_RE.search(command_part("git push --force origin main"))

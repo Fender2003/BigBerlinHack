@@ -27,6 +27,16 @@ const NUDGES = {
   test_failed: { principle: "Finish green", why: "The last test run failed. Share the failure with the agent or fix it before moving on." },
 };
 
+// Heredoc bodies (cat > f <<'EOF' ... EOF) are file contents, not commands.
+function commandPart(cmd) {
+  const out = []; let skip = null;
+  for (const line of String(cmd).split("\n")) {
+    if (skip !== null) { if (line.trim() === skip) skip = null; continue; }
+    out.push(line); const m = /<<-?\s*['"]?(\w+)['"]?/.exec(line); if (m) skip = m[1];
+  }
+  return out.join("\n");
+}
+
 function countLines(s) { return s ? String(s).split("\n").filter((l) => l.trim()).length : 0; }
 
 class Coach {
@@ -62,7 +72,7 @@ class Coach {
     if (s.sinceTest >= UNTESTED) this.emit(s, out, "untested", `${s.sinceTest} lines changed and no test run yet.`);
   }
   command(s, id, cmd, out) {
-    if (DESTRUCTIVE_RE.test(cmd)) this.emit(s, out, "risky", `Risky command: ${cmd.slice(0, 70)}`, true);
+    if (DESTRUCTIVE_RE.test(commandPart(cmd))) this.emit(s, out, "risky", `Risky command: ${cmd.slice(0, 70)}`, true);
     if (TEST_RE.test(cmd)) { s.sinceTest = 0; s.fired.delete("untested"); s.pending.set(id, true); }
   }
   result(s, id, failed, out) {

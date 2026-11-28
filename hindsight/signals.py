@@ -52,6 +52,21 @@ class Finding:
         return f"- [{'+' if self.polarity > 0 else '-'}] {self.dimension}: {self.message}{where}"
 
 
+def command_part(cmd: str) -> str:
+    """The shell command without heredoc bodies (`cat > f <<'EOF' ... EOF` writes text; its content is not executed)."""
+    out, skip = [], None
+    for line in cmd.splitlines():
+        if skip is not None:
+            if line.strip() == skip:
+                skip = None
+            continue
+        out.append(line)
+        m = re.search(r"<<-?\s*['\"]?(\w+)['\"]?", line)
+        if m:
+            skip = m.group(1)
+    return "\n".join(out)
+
+
 def letter(i: int) -> str:
     return chr(ord("A") + i) if i < 26 else f"Z{i}"
 
@@ -83,7 +98,7 @@ def find(chats: List[Chat]) -> List[Finding]:
             if has_secret(t.prompt):
                 out.append(Finding("security", -1, "pasted a secret/credential into the prompt", L, t.index))
             for cmd in t.commands:
-                if DESTRUCTIVE_RE.search(cmd.cmd):
+                if DESTRUCTIVE_RE.search(command_part(cmd.cmd)):
                     out.append(Finding("security", -1, f"risky command run: {cmd.cmd[:60]}", L, t.index))
             for cmd in t.tests:
                 status = "failed" if cmd.failed else "passed"

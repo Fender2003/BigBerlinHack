@@ -87,33 +87,52 @@ function spark(history) {
   ${pts.map((p, i) => `<circle cx="${xs(i)}" cy="${ys(p.score)}" r="2.5" fill="var(--accent)"><title>${p.day}: ${p.score}</title></circle>`).join("")}</svg>`;
 }
 
+// Short labels for rule findings (grouped and counted instead of listing raw command lines).
+const SHORT = [
+  [/one turn changed/, "Very large single-turn edits"], [/no test run recorded/, "Changes without tests"],
+  [/last test run of the day failed/, "Ended the day with failing tests"], [/test run failed/, "Failing test runs"],
+  [/test run passed/, "Tests run and passing"], [/risky command/, "Risky commands"], [/pasted a secret/, "Secret pasted into a prompt"],
+  [/repeated the same prompt/, "Same prompt repeated"], [/vague follow-up|fix it' prompts/, "Vague “fix it” prompts"],
+  [/accepted a .*bare/, "Big change accepted with a bare “ok”"], [/never opened/, "Agent's files not opened"],
+  [/detailed prompt/, "Prompts with acceptance criteria"], [/error output/, "Shared exact error output"],
+  [/asked for a plan|plan mode/, "Planned before editing"], [/check to run/, "Gave the agent a check to run"],
+  [/screenshot/, "Attached screenshots"], [/explained why/, "Corrected the agent with a reason"],
+  [/test-first/, "Wrote the test first"], [/independent review/, "Asked for an independent review"],
+  [/CLAUDE\.md|AGENTS\.md|project memory/, "Updated the agent's instructions"], [/clarifying questions/, "Agent asked questions first"],
+];
+const shortLabel = (t) => (SHORT.find(([re]) => re.test(t)) || [null, t.replace(/\s*\(.*?\)/g, "").replace(/:.*$/, "")])[1];
+
+function grouped(items) {
+  const m = new Map();
+  for (const i of items) { const k = shortLabel(i.text); m.set(k, (m.get(k) || 0) + 1); }
+  return [...m.entries()].sort((a, b) => b[1] - a[1]);
+}
+
 function reviewHtml(r) {
   const j = r.judgment, s = dayScore(r), st = r.day_stats || {};
-  const dims = DIMS.map((d) => {
-    const v = j.dimensions[d] || {};
-    if (v.score == null) return `<div class="dim na"><div class="dh"><span>${LABEL[d]}</span><span>–</span></div></div>`;
-    const m = /^([^:]{3,40}):\s*(.*)$/.exec(v.reason || "");
-    return `<div class="dim"><div class="dh"><span>${LABEL[d]}</span><b>${v.score}/5</b></div>
-      <div class="bar"><i style="width:${v.score * 20}%" class="${v.score >= 4 ? "g" : v.score <= 2 ? "r" : "o"}"></i></div>
-      <div class="why">${m ? `<span class="ptag">${esc(m[1])}</span>${esc(m[2])}` : esc(v.reason)}</div>
-      <div class="q">“${esc(v.quote)}”</div></div>`;
+  const scored = DIMS.filter((d) => j.dimensions[d]?.score != null), unscored = DIMS.filter((d) => j.dimensions[d]?.score == null);
+  const dims = scored.map((d) => {
+    const v = j.dimensions[d], m = /^([^:]{3,40}):\s*(.*)$/.exec(v.reason || "");
+    return `<details class="dim"><summary><span class="dn">${LABEL[d]}</span><span class="bar"><i style="width:${v.score * 20}%" class="${v.score >= 4 ? "g" : v.score <= 2 ? "r" : "o"}"></i></span><b>${v.score}</b></summary>
+      <div class="why">${m ? `<span class="ptag">${esc(m[1])}</span>${esc(m[2])}` : esc(v.reason)}</div><div class="q">“${esc(v.quote)}”</div></details>`;
   }).join("");
   const items = [];
-  for (const m of j.moments || []) items.push({ good: m.kind !== "risk", text: m.note, quote: m.quote });
   for (const f of r.findings || []) {
     const mm = /^\[([+-])\]\s*(\w+):\s*(.*?)(?:\s*\(chat \w+ T\d+\))?$/.exec(f);
-    if (mm) items.push({ good: mm[1] === "+", text: mm[3], dim: mm[2] });
+    if (mm) items.push({ good: mm[1] === "+", text: mm[3] });
   }
-  const good = items.filter((i) => i.good), bad = items.filter((i) => !i.good);
-  const list = (arr, sign) => arr.slice(0, 8).map((i) => `<div class="it"><span class="sg ${sign === "+" ? "p" : "m"}">${sign === "+" ? "+" : "−"}</span><div>${esc(i.text)}${i.quote ? `<div class="q">“${esc(i.quote)}”</div>` : ""}${i.dim ? `<span class="dt">${esc(i.dim)}</span>` : ""}</div></div>`).join("");
+  const bad = grouped(items.filter((i) => !i.good)), good = grouped(items.filter((i) => i.good));
+  const chips = (arr, cls) => arr.slice(0, 3).map(([t, n]) => `<div class="fi ${cls}"><span class="dot"></span><span>${esc(t)}</span>${n > 1 ? `<em>×${n}</em>` : ""}</div>`).join("")
+    + (arr.length > 3 ? `<div class="more">+${arr.length - 3} more</div>` : "");
+  const risk = (j.moments || []).find((m) => m.kind === "risk");
   return `<section class="card">
-    <div class="top">${ring(s)}<div><div class="proj">${esc(r.project)}</div><div class="day">${fmtDay(r.day)}</div>
-      <span class="chip">${r.origin === "teacher" ? "teacher label" : "local model"}</span></div></div>
-    <div class="stats">${st.turns ?? "?"} prompts · ${st.lines_changed ?? "?"} lines · ${st.test_runs ?? 0} test runs · ${st.failed_commands ?? 0} failed</div>
-    <p class="sum">${esc(j.summary)}</p>
-    ${dims}
-    ${bad.length ? `<h3>To improve <span class="n">${bad.length}</span></h3>${list(bad, "-")}` : ""}
-    ${good.length ? `<h3>Good <span class="n">${good.length}</span></h3>${list(good, "+")}` : ""}
+    <div class="top">${ring(s)}<div><div class="proj">${esc(r.project)}</div><div class="day">${fmtDay(r.day)} · ${st.turns ?? "?"} prompts · ${st.test_runs ?? 0} tests</div></div></div>
+    <details class="sumd"><summary>${esc(j.summary)}</summary></details>
+    <div class="sec">Areas</div>${dims}
+    ${unscored.length ? `<div class="na">Not scored today: ${unscored.map((d) => LABEL[d]).join(", ")}</div>` : ""}
+    ${bad.length ? `<div class="sec">To improve</div>${chips(bad, "bad")}` : ""}
+    ${risk ? `<div class="riskq">“${esc(risk.quote)}”<span>${esc(risk.note)}</span></div>` : ""}
+    ${good.length ? `<div class="sec">Going well</div>${chips(good, "good")}` : ""}
   </section>`;
 }
 
@@ -161,7 +180,23 @@ function page(webview, data, error) {
   details.settings summary .chev { margin-left: auto; transition: transform .15s; } details.settings[open] summary .chev { transform: rotate(90deg); }
   .top { display: flex; gap: 12px; align-items: center; }
   .rn { font-size: 22px; font-weight: 600; fill: var(--vscode-foreground); }
-  .proj { font-weight: 700; font-size: 15px; } .day { opacity: .7; }
+  .proj { font-weight: 700; font-size: 15px; }
+  .sec { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; opacity: .55; margin: 16px 0 6px; font-weight: 600; }
+  details.dim { border-top: 1px solid var(--track); } details.dim:first-of-type { border-top: 0; }
+  details.dim summary { list-style: none; display: grid; grid-template-columns: 88px 1fr 16px; gap: 10px; align-items: center; padding: 8px 0; cursor: pointer; }
+  details.dim summary::-webkit-details-marker, details.sumd summary::-webkit-details-marker { display: none; }
+  details.dim summary b { text-align: right; } details.dim .why { margin: 0 0 4px; line-height: 1.45; } details.dim .q { margin-bottom: 10px; }
+  details.dim .bar { margin: 0; height: 6px; }
+  details.sumd summary { list-style: none; cursor: pointer; line-height: 1.5; opacity: .85; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 10px 0 2px; }
+  details.sumd[open] summary { display: block; }
+  .na { font-size: 11.5px; opacity: .5; margin-top: 6px; }
+  .fi { display: flex; align-items: center; gap: 8px; padding: 6px 0; } .fi em { margin-left: auto; font-style: normal; opacity: .55; font-size: 12px; }
+  .fi .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; } .fi.bad .dot { background: var(--bad); } .fi.good .dot { background: var(--good); }
+  .more { font-size: 11.5px; opacity: .5; padding: 2px 0 0 15px; }
+  .riskq { margin: 8px 0 2px; padding: 8px 10px; border-left: 2px solid var(--bad); background: rgba(194,126,120,.08); border-radius: 0 8px 8px 0; font-size: 12px; font-style: italic; opacity: .9; }
+  .riskq span { display: block; font-style: normal; opacity: .65; margin-top: 3px; }
+  .day { opacity: .65; font-size: 12px; margin-top: 2px; }
+
   .chip { display: inline-block; margin-top: 6px; background: var(--soft); color: var(--accent); border-radius: 99px; padding: 2px 9px; font-weight: 600; font-size: 11px; }
   .stats { opacity: .75; margin: 10px 0 4px; font-size: 12px; }
   .sum { margin: 8px 0 14px; line-height: 1.55; }

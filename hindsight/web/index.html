@@ -6,258 +6,367 @@
 <title>Hindsight</title>
 <style>
 :root {
-  --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e3e3e0;
-  --accent: #3b5bdb; --good: #2b8a3e; --bad: #c92a2a; --warn: #e67700; --chip: #eef1fb;
-  --d0: #3b5bdb; --d1: #0c8599; --d2: #e67700; --d3: #2b8a3e; --d4: #c2255c;
+  --bg: #f5f5f7; --panel: #ffffff; --tile: #f4f4f6; --ink: #1d1d1f; --muted: #6e6e73; --faint: #a1a1a6; --line: #e8e8ec;
+  --accent: #5b5bd6; --accent-soft: #ececfb; --orange: #e8853d; --good: #2f9e5b; --bad: #d94a4a; --chip: #efeff2;
+  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.04);
+  --d0: #5b5bd6; --d1: #1c9ab0; --d2: #e8853d; --d3: #2f9e5b; --d4: #c2417a;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #151517; --panel: #1e1e21; --ink: #ececee; --muted: #9a9aa2; --line: #303035;
-          --accent: #748ffc; --good: #69db7c; --bad: #ff8787; --warn: #ffa94d; --chip: #262a3a;
-          --d0: #748ffc; --d1: #3bc9db; --d2: #ffa94d; --d3: #69db7c; --d4: #f783ac; }
+  :root { --bg: #111113; --panel: #1b1b1e; --tile: #232327; --ink: #f2f2f4; --muted: #a0a0a8; --faint: #6c6c74; --line: #2c2c31;
+          --accent: #8b8bf0; --accent-soft: #2a2a48; --orange: #f0a060; --good: #5cc98a; --bad: #f07a7a; --chip: #2a2a2f;
+          --shadow: none; --d0: #8b8bf0; --d1: #46c3d8; --d2: #f0a060; --d3: #5cc98a; --d4: #ec7aa8; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-header { display: flex; align-items: center; gap: 24px; padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 2; flex-wrap: wrap; }
-header h1 { font-size: 17px; margin: 0; letter-spacing: -.01em; }
-header h1 span { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 6px; }
-nav a { color: var(--muted); text-decoration: none; margin-right: 16px; font-weight: 500; }
-nav a.on { color: var(--ink); border-bottom: 2px solid var(--accent); padding-bottom: 3px; }
-.offline { margin-left: auto; font-size: 12px; color: var(--good); }
-main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 60px; }
-.grid { display: grid; gap: 16px; grid-template-columns: 300px 1fr; }
-@media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
-.card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
-.plist { list-style: none; margin: 0; padding: 0; }
-.plist li { padding: 8px 10px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
-.plist li:hover { background: var(--chip); }
-.plist li.on { background: var(--chip); font-weight: 600; }
-.plist small { color: var(--muted); white-space: nowrap; }
-.days { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
-.day { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 6px; padding: 4px 9px; cursor: pointer; font: inherit; font-size: 12px; }
-.day.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
-.summary { font-size: 15px; margin: 4px 0 14px; }
-.meta { color: var(--muted); font-size: 12px; }
-.badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--chip); color: var(--accent); margin-left: 6px; }
-.dim { display: grid; grid-template-columns: 110px 130px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); align-items: start; }
-.dim:first-child { border-top: 0; }
-.dname { font-weight: 600; }
-.pips { display: flex; gap: 3px; margin-top: 4px; }
-.pip { width: 18px; height: 8px; border-radius: 2px; background: var(--line); }
-.quote { color: var(--muted); font-style: italic; margin-top: 2px; font-size: 13px; }
-.na { color: var(--muted); }
-.moment { padding: 8px 10px; border-radius: 8px; margin-top: 8px; border-left: 3px solid var(--good); background: var(--chip); }
-.moment.risk { border-left-color: var(--bad); }
-.finding { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 2px 0; }
-.finding.neg { color: var(--bad); } .finding.pos { color: var(--good); }
-svg text { fill: var(--muted); font-size: 11px; }
-.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 6px; }
-.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+header { display: flex; align-items: center; gap: 12px; padding: 14px 28px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+.logo { width: 34px; height: 34px; border-radius: 9px; background: var(--accent-soft); display: grid; place-items: center; }
+.brand { font-weight: 650; font-size: 17px; }
+.status { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); background: var(--tile); padding: 6px 12px; border-radius: 99px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+main { max-width: 1180px; margin: 0 auto; padding: 36px 24px 80px; }
+h1 { font-size: 44px; letter-spacing: -.03em; line-height: 1.05; margin: 0 0 8px; font-weight: 750; }
+.sub { color: var(--muted); font-size: 16px; margin-bottom: 22px; }
+.tabs { display: inline-flex; background: var(--chip); border-radius: 99px; padding: 4px; gap: 2px; margin-bottom: 26px; }
+.tabs a { padding: 7px 16px; border-radius: 99px; color: var(--muted); text-decoration: none; font-weight: 550; font-size: 14px; }
+.tabs a.on { background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+.pills { display: flex; gap: 6px; overflow-x: auto; padding: 4px; background: var(--chip); border-radius: 99px; margin-bottom: 24px; scrollbar-width: none; }
+.pill { white-space: nowrap; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 560; padding: 8px 14px; border-radius: 99px; cursor: pointer; display: flex; gap: 8px; align-items: center; }
+.pill.on { background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+.num { background: var(--accent-soft); color: var(--accent); border-radius: 99px; padding: 1px 8px; font-size: 13px; font-weight: 650; }
+.grid { display: grid; gap: 20px; margin-bottom: 20px; }
+.g-top { grid-template-columns: 1fr 1.9fr; }
+.g-mid { grid-template-columns: 1.9fr 1fr; }
+@media (max-width: 900px) { .g-top, .g-mid { grid-template-columns: 1fr; } h1 { font-size: 34px; } }
+.card { background: var(--panel); border-radius: 22px; padding: 24px; box-shadow: var(--shadow); border: 1px solid var(--line); min-width: 0; }
+.card h2 { font-size: 13px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 0 0 18px; font-weight: 650; display: flex; justify-content: space-between; align-items: center; }
+.tag { font-size: 11px; letter-spacing: .06em; background: var(--chip); color: var(--muted); padding: 3px 10px; border-radius: 99px; }
+.ringwrap { display: flex; gap: 26px; align-items: center; }
+.ring-n { font-size: 46px; font-weight: 750; letter-spacing: -.03em; fill: var(--ink); }
+.today { color: var(--muted); font-size: 14px; }
+.chip { display: inline-block; background: var(--accent-soft); color: var(--accent); font-weight: 620; border-radius: 99px; padding: 5px 13px; margin: 8px 0; font-size: 14px; }
+.chip.grey { background: var(--chip); color: var(--muted); }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+@media (max-width: 600px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+.tile { background: var(--tile); border-radius: 16px; padding: 14px 16px; }
+.tile b { display: block; font-size: 28px; letter-spacing: -.02em; font-weight: 720; }
+.tile span { color: var(--muted); font-size: 13px; }
+svg text { fill: var(--faint); font-size: 11px; font-family: inherit; }
+.days { list-style: none; margin: 0; padding: 0; }
+.days li { display: grid; grid-template-columns: 110px 64px 1fr 110px; gap: 14px; align-items: center; padding: 12px 8px; border-top: 1px solid var(--line); cursor: pointer; border-radius: 10px; }
+.days li:first-child { border-top: 0; }
+.days li:hover { background: var(--tile); }
+.days .d { font-weight: 600; }
+.days .s { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini { display: flex; gap: 4px; justify-content: flex-end; }
+.mini i { width: 14px; height: 14px; border-radius: 4px; background: var(--chip); }
+@media (max-width: 700px) { .days li { grid-template-columns: 90px 54px 1fr; } .mini { display: none; } }
+.score { font-weight: 700; text-align: center; border-radius: 99px; padding: 2px 0; font-size: 14px; }
+.hi { background: #e3f4ea; color: var(--good); } .mid { background: #fbeee2; color: var(--orange); } .lo { background: #fbe5e5; color: var(--bad); }
+@media (prefers-color-scheme: dark) { .hi { background: #1e3527; } .mid { background: #3a2b1d; } .lo { background: #3d2222; } }
+/* drawer */
+.scrim { position: fixed; inset: 0; background: rgba(20,20,24,.28); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 10; display: none; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(640px, 100%); background: var(--panel); z-index: 11; transform: translateX(100%); transition: transform .22s ease; display: flex; flex-direction: column; box-shadow: -10px 0 40px rgba(0,0,0,.12); }
+.open .scrim { display: block; } .open .drawer { transform: none; }
+.dhead { display: flex; justify-content: space-between; align-items: center; padding: 22px 28px; border-bottom: 1px solid var(--line); }
+.dhead h3 { margin: 0; font-size: 28px; letter-spacing: -.02em; }
+.dhead small { display: block; color: var(--muted); font-size: 13px; font-weight: 500; letter-spacing: 0; }
+.x { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--chip); font-size: 20px; cursor: pointer; color: var(--ink); }
+.dbody { padding: 20px 28px 40px; overflow-y: auto; }
+.lead { font-size: 19px; line-height: 1.45; margin: 12px 0; }
+.summary { color: var(--muted); margin: 0 0 18px; }
+.filters { display: flex; gap: 8px; margin: 18px 0 8px; }
+.filters button { border: 0; font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 99px; background: var(--chip); color: var(--muted); cursor: pointer; }
+.filters button.on { background: var(--ink); color: var(--panel); }
+.item { display: grid; grid-template-columns: 22px 1fr; gap: 8px; padding: 14px 0; border-top: 1px solid var(--line); }
+.sign { font-weight: 700; font-size: 18px; line-height: 1.3; }
+.sign.p { color: var(--good); } .sign.m { color: var(--bad); } .sign.n { color: var(--faint); }
+.it { font-size: 16px; }
+.meta { color: var(--faint); font-size: 13px; margin-top: 4px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.dimtag { background: var(--chip); color: var(--muted); border-radius: 7px; padding: 1px 8px; font-weight: 600; font-size: 12px; }
+.ptag { background: var(--accent-soft); color: var(--accent); border-radius: 7px; padding: 1px 8px; font-weight: 600; font-size: 12px; }
+.quote { color: var(--muted); font-style: italic; margin-top: 4px; font-size: 14px; }
+.empty { color: var(--muted); padding: 40px; text-align: center; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+th, td { text-align: right; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th:first-child, td:first-child { text-align: left; }
-th { color: var(--muted); font-weight: 600; font-size: 12px; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; }
 td.best { color: var(--good); font-weight: 700; }
-.empty { color: var(--muted); padding: 30px; text-align: center; }
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
-.kpi .v { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
-.kpi .l { color: var(--muted); font-size: 12px; }
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+@media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
 .up { color: var(--good); } .down { color: var(--bad); }
-details { margin-top: 8px; } summary { cursor: pointer; color: var(--muted); }
-.ex { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
-@media (max-width: 700px) { .ex { grid-template-columns: 1fr; } .dim { grid-template-columns: 1fr; } }
-.col { background: var(--bg); border-radius: 8px; padding: 10px; font-size: 13px; }
-.stack > * + * { margin-top: 16px; }
+details { border-top: 1px solid var(--line); padding: 10px 0; } summary { cursor: pointer; font-weight: 560; }
+.ex { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+@media (max-width: 700px) { .ex { grid-template-columns: 1fr; } }
+.col { background: var(--tile); border-radius: 12px; padding: 12px; font-size: 14px; }
+.col div { margin-top: 6px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Hindsight <span>offline reviews of your AI coding days</span></h1>
-  <nav><a href="#/" id="nav-days">Days</a><a href="#/trends" id="nav-trends">Trends</a><a href="#/eval" id="nav-eval">Base vs fine-tuned</a></nav>
-  <div class="offline">● served from 127.0.0.1, no network calls</div>
+  <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
+  <div class="brand">Hindsight</div>
+  <div class="status"><span class="dot"></span><span id="status">Offline · served from 127.0.0.1</span></div>
 </header>
-<main id="app"><div class="empty">Loading…</div></main>
+<main>
+  <div class="tabs"><a href="#/" id="nav-days">Projects</a><a href="#/trends" id="nav-trends">Trends</a><a href="#/eval" id="nav-eval">Base vs fine-tuned</a></div>
+  <div id="app"><div class="empty">Loading…</div></div>
+</main>
+<div id="layer"><div class="scrim" id="scrim"></div><aside class="drawer" id="drawer"></aside></div>
 <script>
 const DIMS = ["prompt_craft", "design", "debugging", "verification", "security"];
+const LABEL = { prompt_craft: "Prompt craft", design: "Design", debugging: "Debugging", verification: "Verification", security: "Security" };
 const COLORS = DIMS.map((_, i) => `var(--d${i})`);
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-const state = { reviews: [], runs: [], project: null, key: null };
+const state = { reviews: [], runs: [], project: null, filter: "all" };
+const fmtDay = (d) => new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+const score = (r, d) => r.judgment.dimensions[d]?.score ?? null;
+const mean = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+function dayScore(r) { const m = mean(DIMS.map(d => score(r, d)).filter(x => x != null)); return m == null ? null : Math.round(m * 20); }
+const band = (s) => s == null ? "" : s >= 75 ? "hi" : s >= 55 ? "mid" : "lo";
 
 async function load() {
   const [reviews, runs] = await Promise.all([fetch("/api/reviews").then(r => r.json()), fetch("/api/runs").then(r => r.json())]);
   state.reviews = reviews; state.runs = runs;
+  const local = reviews.filter(r => r.origin !== "teacher").length;
+  $("#status").textContent = local ? `Offline · ${local} day(s) reviewed on this Mac` : "Offline · showing teacher labels until the local model runs";
   route();
 }
 window.addEventListener("hashchange", route);
+$("#scrim").onclick = closeDrawer;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
 
 function route() {
   const h = location.hash || "#/";
   for (const id of ["days", "trends", "eval"]) $("#nav-" + id).classList.remove("on");
   if (h.startsWith("#/eval")) { $("#nav-eval").classList.add("on"); return renderEval(); }
   if (h.startsWith("#/trends")) { $("#nav-trends").classList.add("on"); return renderTrends(); }
-  $("#nav-days").classList.add("on"); renderDays();
+  $("#nav-days").classList.add("on"); renderProjects();
 }
 
 function projects() {
   const m = new Map();
   for (const r of state.reviews) {
     const p = m.get(r.project) || { name: r.project, days: [], last: "" };
-    p.days.push(r); p.last = r.day > p.last ? r.day : p.last; m.set(r.project, p);
+    p.days.push(r); if (r.day > p.last) p.last = r.day; m.set(r.project, p);
   }
+  for (const p of m.values()) { p.days.sort((a, b) => a.day.localeCompare(b.day)); p.score = Math.round(mean(p.days.map(dayScore).filter(x => x != null)) ?? 0); }
   return [...m.values()].sort((a, b) => b.last.localeCompare(a.last));
 }
-const score = (r, d) => r.judgment.dimensions[d]?.score ?? null;
-function overall(r) { const v = DIMS.map(d => score(r, d)).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
 
-function renderDays() {
+function ring(value, size = 170) {
+  const r = size / 2 - 12, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, value || 0));
+  const col = v >= 75 ? "var(--good)" : v >= 55 ? "var(--orange)" : "var(--bad)";
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--chip)" stroke-width="14"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${c * v / 100} ${c}" transform="rotate(-90 ${size/2} ${size/2})"/>
+    <text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" class="ring-n">${value ?? "–"}</text></svg>`;
+}
+
+function areaChart(points, H = 220) {
+  if (!points.length) return `<div class="empty">no data</div>`;
+  const W = 760, L = 34, R = 14, T = 12, B = 26;
+  const xs = (i) => L + (points.length === 1 ? (W - L - R) / 2 : i * (W - L - R) / (points.length - 1));
+  const ys = (v) => T + (100 - v) * (H - T - B) / 100;
+  let g = "";
+  for (const v of [25, 50, 75, 100]) g += `<line x1="${L}" x2="${W - R}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${L - 8}" y="${ys(v) + 4}" text-anchor="end">${v}</text>`;
+  const pts = points.map((p, i) => [xs(i), ys(p.v)]);
+  const path = pts.map((p, i) => {
+    if (!i) return `M${p[0]},${p[1]}`;
+    const q = pts[i - 1], mx = (q[0] + p[0]) / 2;
+    return `C${mx},${q[1]} ${mx},${p[1]} ${p[0]},${p[1]}`;
+  }).join(" ");
+  g += `<defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>`;
+  if (pts.length > 1) g += `<path d="${path} L${pts[pts.length - 1][0]},${ys(0)} L${pts[0][0]},${ys(0)} Z" fill="url(#fill)"/><path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>`;
+  points.forEach((p, i) => {
+    const col = p.v >= 75 ? "var(--good)" : p.v >= 55 ? "var(--orange)" : "var(--bad)";
+    g += `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="6" fill="var(--panel)" stroke="${col}" stroke-width="3" style="cursor:${p.key ? "pointer" : "default"}" ${p.key ? `data-key="${esc(p.key)}"` : ""}><title>${esc(p.label)}: ${p.v}</title></circle>`;
+  });
+  const step = Math.max(1, Math.ceil(points.length / 9));
+  points.forEach((p, i) => { if (i % step === 0 || i === points.length - 1) g += `<text x="${xs(i)}" y="${H - 6}" text-anchor="middle">${esc(p.short || p.label)}</text>`; });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>`;
+}
+
+function radar(avg) {
+  const S = 300, c = S / 2, R = 92, n = DIMS.length;
+  const pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [c + Math.cos(a) * R * v / 5, c + Math.sin(a) * R * v / 5]; };
+  let g = "";
+  for (const lv of [1, 2, 3, 4, 5]) g += `<polygon points="${DIMS.map((_, i) => pt(i, lv).join(",")).join(" ")}" fill="none" stroke="var(--line)"/>`;
+  DIMS.forEach((d, i) => { const [x, y] = pt(i, 5); g += `<line x1="${c}" y1="${c}" x2="${x}" y2="${y}" stroke="var(--line)"/>`;
+    const [lx, ly] = pt(i, 6.3); g += `<text x="${lx}" y="${ly + 4}" text-anchor="middle" style="fill:var(--muted);font-size:12px">${LABEL[d]}</text>`; });
+  const have = DIMS.map((d, i) => pt(i, avg[d] ?? 0));
+  g += `<polygon points="${have.map(p => p.join(",")).join(" ")}" fill="var(--accent)" fill-opacity=".18" stroke="var(--accent)" stroke-width="2"/>`;
+  DIMS.forEach((d, i) => { if (avg[d] != null) { const [x, y] = pt(i, avg[d]); g += `<circle cx="${x}" cy="${y}" r="4" fill="var(--accent)"><title>${LABEL[d]}: ${avg[d].toFixed(1)}/5</title></circle>`; } });
+  return `<svg viewBox="0 0 ${S} ${S}" width="100%" style="max-width:320px;display:block;margin:auto">${g}</svg>`;
+}
+
+function renderProjects() {
   const ps = projects();
-  if (!ps.length) { $("#app").innerHTML = `<div class="card empty">No reviews yet. Run <code>hindsight review --all</code> (local model) or <code>hindsight label</code> (teacher) first.</div>`; return; }
+  if (!ps.length) { $("#app").innerHTML = `<div class="card empty">No reviews yet. Run <code>hindsight review --last 10</code> with the local model, or <code>hindsight label</code>.</div>`; return; }
   if (!state.project || !ps.find(p => p.name === state.project)) state.project = ps[0].name;
-  const proj = ps.find(p => p.name === state.project);
-  const days = proj.days.slice().sort((a, b) => b.day.localeCompare(a.day));
-  if (!state.key || !days.find(d => d.key === state.key)) state.key = days[0].key;
-  const r = days.find(d => d.key === state.key);
-  $("#app").innerHTML = `<div class="grid">
-    <div class="card"><h2>Projects</h2><ul class="plist">${ps.map(p => {
-      const avg = p.days.map(overall).filter(x => x != null);
-      const a = avg.length ? (avg.reduce((x, y) => x + y, 0) / avg.length).toFixed(1) : "–";
-      return `<li data-p="${esc(p.name)}" class="${p.name === state.project ? "on" : ""}"><span>${esc(p.name)}</span><small>${p.days.length}d · ${a}</small></li>`;
-    }).join("")}</ul></div>
-    <div class="stack">
-      <div class="card"><h2>${esc(proj.name)}: overall score per day</h2>${trendChart(proj.days.slice().sort((a, b) => a.day.localeCompare(b.day)), true)}</div>
-      <div class="card">
-        <div class="days">${days.map(d => `<button class="day ${d.key === state.key ? "on" : ""}" data-k="${esc(d.key)}">${d.day}</button>`).join("")}</div>
-        ${reviewHtml(r)}
-      </div>
-    </div></div>`;
-  document.querySelectorAll(".plist li").forEach(li => li.onclick = () => { state.project = li.dataset.p; state.key = null; renderDays(); });
-  document.querySelectorAll(".day").forEach(b => b.onclick = () => { state.key = b.dataset.k; renderDays(); });
+  const p = ps.find(x => x.name === state.project);
+  const days = p.days, last = days[days.length - 1];
+  const tot = (k) => days.reduce((a, r) => a + (r.day_stats?.[k] || 0), 0);
+  const risks = days.reduce((a, r) => a + (r.judgment.moments || []).filter(m => m.kind === "risk").length + (r.findings || []).filter(f => f.startsWith("[-]")).length, 0);
+  const avg = {}; for (const d of DIMS) { const v = days.map(r => score(r, d)).filter(x => x != null); avg[d] = v.length ? mean(v) : null; }
+  const observed = DIMS.filter(d => avg[d] != null).length;
+  const today = new Date().toISOString().slice(0, 10);
+  $("#app").innerHTML = `
+    <h1>Your projects</h1>
+    <div class="sub">Each project-day is reviewed against engineering and Claude Code principles · nothing leaves this Mac</div>
+    <div class="pills">${ps.map(x => `<button class="pill ${x.name === p.name ? "on" : ""}" data-p="${esc(x.name)}">${esc(x.name)} <span class="num">${x.score}</span></button>`).join("")}</div>
+    <div class="grid g-top">
+      <div class="card"><h2>Project score</h2><div class="ringwrap">${ring(p.score)}
+        <div><div class="today">${last.day === today ? "Today so far" : "Last active day"}</div>
+        <span class="chip">Day score ${dayScore(last) ?? "–"}</span>
+        <div class="today">${days.length} active day(s)<br>since ${fmtDay(days[0].day)}</div></div></div></div>
+      <div class="card"><h2>At a glance</h2><div class="tiles">
+        <div class="tile"><b>${days.length}</b><span>Active days</span></div>
+        <div class="tile"><b>${tot("turns")}</b><span>Prompts</span></div>
+        <div class="tile"><b>${tot("test_runs")}</b><span>Test runs</span></div>
+        <div class="tile"><b>${tot("lines_changed")}</b><span>Lines changed</span></div>
+        <div class="tile"><b>${risks}</b><span>Risks flagged</span></div>
+        <div class="tile"><b>${tot("failed_commands")}</b><span>Failed commands</span></div>
+      </div></div>
+    </div>
+    <div class="grid g-mid">
+      <div class="card"><h2>Score over time <span class="tag">${days.length} DAY(S)</span></h2>
+        ${areaChart(days.map(r => ({ label: fmtDay(r.day), short: r.day.slice(5), v: dayScore(r) ?? 0, key: r.key })))}</div>
+      <div class="card"><h2>Skills radar <span class="tag">${observed}/5 OBSERVED</span></h2>${radar(avg)}</div>
+    </div>
+    <div class="card"><h2>Day reports <span class="tag">CLICK TO OPEN</span></h2><ul class="days">${days.slice().reverse().map(r => {
+      const s = dayScore(r);
+      return `<li data-k="${esc(r.key)}"><span class="d">${fmtDay(r.day)}</span><span class="score ${band(s)}">${s ?? "–"}</span>
+        <span class="s">${esc(r.judgment.summary)}</span>
+        <span class="mini">${DIMS.map((d, i) => { const v = score(r, d); return `<i title="${LABEL[d]}: ${v ?? "not scored"}" style="${v != null ? `background:${COLORS[i]};opacity:${0.25 + v * 0.15}` : ""}"></i>`; }).join("")}</span></li>`;
+    }).join("")}</ul></div>`;
+  document.querySelectorAll(".pill").forEach(b => b.onclick = () => { state.project = b.dataset.p; renderProjects(); });
+  document.querySelectorAll(".days li, circle[data-key]").forEach(el => el.onclick = () => openDrawer(el.dataset.k || el.dataset.key));
 }
 
-function pips(s, color) { return `<div class="pips">${[1, 2, 3, 4, 5].map(i => `<div class="pip" style="${i <= s ? `background:${color}` : ""}"></div>`).join("")}</div>`; }
-
-function reviewHtml(r) {
-  const j = r.judgment;
-  const who = r.origin === "teacher" ? `<span class="badge">teacher label</span>` : `<span class="badge">local model</span>`;
-  const dims = DIMS.map((d, i) => {
-    const v = j.dimensions[d] || {};
-    if (v.score == null) return `<div class="dim"><div class="dname">${d}</div><div class="na">not scored</div><div class="na">${r.allowed?.includes(d) ? "no grounded evidence" : "not exercised today"}</div></div>`;
+function items(r) {
+  const out = [];
+  DIMS.forEach((d) => {
+    const v = r.judgment.dimensions[d] || {};
+    if (v.score == null) return;
     const m = /^([^:]{3,40}):\s*(.*)$/.exec(v.reason || "");
-    const reason = m ? `<span class="badge" style="margin:0 6px 0 0">${esc(m[1])}</span>${esc(m[2])}` : esc(v.reason);
-    return `<div class="dim"><div class="dname">${d}</div><div><b>${v.score}/5</b>${pips(v.score, COLORS[i])}</div><div>${reason}<div class="quote">“${esc(v.quote)}”</div></div></div>`;
-  }).join("");
-  const moments = (j.moments || []).map(m => `<div class="moment ${m.kind}"><b>${m.kind === "risk" ? "Risk" : "Strength"}:</b> ${esc(m.note)}<div class="quote">“${esc(m.quote)}”</div></div>`).join("");
-  const findings = (r.findings || []).map(f => `<div class="finding ${f.startsWith("[-]") ? "neg" : "pos"}">${esc(f)}</div>`).join("") || `<div class="na">none</div>`;
-  const st = r.stats || {};
-  return `<div class="meta">${esc(r.day)} · ${esc(r.model || "")}${who}${r.seconds ? ` · ${r.seconds}s` : ""}${st.scored != null ? ` · contract kept ${st.kept}/${st.scored} scores` : ""}</div>
-    <p class="summary">${esc(j.summary)}</p>${dims}
-    ${moments ? `<h2 style="margin-top:16px">Moments</h2>${moments}` : ""}
-    <details><summary>Measured findings (rule-based, ${(r.findings || []).length})</summary>${findings}</details>`;
+    out.push({ kind: v.score >= 4 ? "good" : v.score <= 2 ? "bad" : "neutral", text: m ? m[2] : v.reason, principle: m ? m[1] : "", dim: d, quote: v.quote, src: `${v.score}/5` });
+  });
+  for (const m of r.judgment.moments || []) out.push({ kind: m.kind === "risk" ? "bad" : "good", text: m.note, dim: "", quote: m.quote, src: m.kind === "risk" ? "risk" : "strength" });
+  for (const f of r.findings || []) {
+    const mm = /^\[([+-])\]\s*(\w+):\s*(.*?)(?:\s*\(chat (\w+) T(\d+)\))?$/.exec(f);
+    if (!mm) continue;
+    out.push({ kind: mm[1] === "+" ? "good" : "bad", text: mm[3], dim: mm[2], src: (mm[4] ? `chat ${mm[4]} · turn ${mm[5]} · ` : "") + "rule" });
+  }
+  return out;
 }
 
-function trendChart(rows, single) {
-  if (!rows.length) return `<div class="empty">no data</div>`;
-  const W = 820, H = 200, L = 30, R = 10, T = 10, B = 24;
+function openDrawer(key) {
+  const r = state.reviews.find(x => x.key === key); if (!r) return;
+  const all = items(r), s = dayScore(r), st = r.day_stats || {};
+  const counts = { all: all.length, good: all.filter(i => i.kind === "good").length, bad: all.filter(i => i.kind === "bad").length };
+  const shown = all.filter(i => state.filter === "all" || i.kind === state.filter);
+  const who = r.origin === "teacher" ? "Teacher label" : "Local model";
+  $("#drawer").innerHTML = `<div class="dhead"><h3>${fmtDay(r.day)}<small>${esc(r.project)}</small></h3><button class="x" id="x">×</button></div>
+    <div class="dbody">
+      <span class="chip">Day score ${s ?? "–"}</span> <span class="chip grey">${who}</span> ${r.stats?.scored != null ? `<span class="chip grey">quotes checked ${r.stats.kept}/${r.stats.scored}</span>` : ""}
+      <div class="lead">${st.chats ?? "?"} chat(s), ${st.turns ?? "?"} prompt(s); ${st.lines_changed ?? "?"} lines changed; ${st.test_runs ?? 0} test run(s); ${st.failed_commands ?? 0} failed command(s).</div>
+      <p class="summary">${esc(r.judgment.summary)}</p>
+      <div class="filters">${[["all", "All"], ["good", "Good"], ["bad", "To improve"]].map(([k, l]) => `<button data-f="${k}" class="${state.filter === k ? "on" : ""}">${l} ${counts[k]}</button>`).join("")}</div>
+      ${shown.map(i => `<div class="item"><span class="sign ${i.kind === "good" ? "p" : i.kind === "bad" ? "m" : "n"}">${i.kind === "good" ? "+" : i.kind === "bad" ? "−" : "·"}</span>
+        <div><div class="it">${esc(i.text)}</div>${i.quote ? `<div class="quote">“${esc(i.quote)}”</div>` : ""}
+        <div class="meta">${i.dim ? `<span class="dimtag">${esc(i.dim)}</span>` : ""}${i.principle ? `<span class="ptag">${esc(i.principle)}</span>` : ""}<span>${esc(i.src)}</span></div></div></div>`).join("") || `<div class="empty">nothing here</div>`}
+    </div>`;
+  $("#x").onclick = closeDrawer;
+  document.querySelectorAll(".filters button").forEach(b => b.onclick = () => { state.filter = b.dataset.f; openDrawer(key); });
+  $("#layer").classList.add("open");
+}
+function closeDrawer() { $("#layer").classList.remove("open"); }
+
+function lineChart(rows) {
+  const W = 760, H = 220, L = 30, R = 10, T = 10, B = 24;
   const xs = (i) => L + (rows.length === 1 ? (W - L - R) / 2 : i * (W - L - R) / (rows.length - 1));
   const ys = (v) => T + (5 - v) * (H - T - B) / 4;
   let g = "";
-  for (let v = 1; v <= 5; v++) g += `<line x1="${L}" x2="${W - R}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${ys(v) + 4}" text-anchor="end">${v}</text>`;
-  const series = single ? [{ name: "overall", color: "var(--accent)", f: overall }] : DIMS.map((d, i) => ({ name: d, color: COLORS[i], f: (r) => score(r, d) }));
-  for (const s of series) {
-    const pts = rows.map((r, i) => [xs(i), s.f(r)]).filter(p => p[1] != null);
-    if (pts.length > 1) g += `<polyline fill="none" stroke="${s.color}" stroke-width="2" points="${pts.map(p => `${p[0]},${ys(p[1])}`).join(" ")}"/>`;
-    for (const p of pts) g += `<circle cx="${p[0]}" cy="${ys(p[1])}" r="3" fill="${s.color}"><title>${s.name}: ${p[1].toFixed ? p[1].toFixed(1) : p[1]}</title></circle>`;
-  }
-  const step = Math.max(1, Math.ceil(rows.length / 10));
+  for (let v = 1; v <= 5; v++) g += `<line x1="${L}" x2="${W - R}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${L - 8}" y="${ys(v) + 4}" text-anchor="end">${v}</text>`;
+  DIMS.forEach((d, i) => {
+    const pts = rows.map((r, j) => [xs(j), r[d]]).filter(p => p[1] != null);
+    if (pts.length > 1) g += `<polyline fill="none" stroke="${COLORS[i]}" stroke-width="2.2" points="${pts.map(p => `${p[0]},${ys(p[1])}`).join(" ")}"/>`;
+  });
+  const step = Math.max(1, Math.ceil(rows.length / 9));
   rows.forEach((r, i) => { if (i % step === 0) g += `<text x="${xs(i)}" y="${H - 6}" text-anchor="middle">${r.day.slice(5)}</text>`; });
-  const legend = single ? "" : `<div class="legend">${DIMS.map((d, i) => `<span><i style="background:${COLORS[i]}"></i>${d}</span>`).join("")}</div>`;
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>${legend}`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg><div class="legend">${DIMS.map((d, i) => `<span><i style="background:${COLORS[i]}"></i>${LABEL[d]}</span>`).join("")}</div>`;
 }
 
 function renderTrends() {
-  // Aggregate across projects per day: mean of each dimension.
   const byDay = new Map();
   for (const r of state.reviews) { const a = byDay.get(r.day) || []; a.push(r); byDay.set(r.day, a); }
-  const rows = [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([day, rs]) => {
-    const dims = {};
-    for (const d of DIMS) { const v = rs.map(r => score(r, d)).filter(x => x != null); dims[d] = { score: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null }; }
-    return { day, judgment: { dimensions: dims } };
-  });
-  // 7-day rolling mean so the lines show direction rather than day-to-day noise.
-  const smooth = rows.map((r, i) => {
-    const win = rows.slice(Math.max(0, i - 6), i + 1), dims = {};
-    for (const d of DIMS) { const v = win.map(w => w.judgment.dimensions[d].score).filter(x => x != null); dims[d] = { score: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null }; }
-    return { day: r.day, judgment: { dimensions: dims } };
-  });
-  const avg = (d) => { const v = state.reviews.map(r => score(r, d)).filter(x => x != null); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length) : null; };
-  const half = Math.floor(rows.length / 2);
-  const delta = (d) => {
-    const m = (rs) => { const v = rs.map(r => r.judgment.dimensions[d].score).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-    const a = m(rows.slice(0, half)), b = m(rows.slice(half));
-    return a != null && b != null ? b - a : null;
-  };
-  const risks = state.reviews.flatMap(r => (r.judgment.moments || []).filter(m => m.kind === "risk").map(m => ({ ...m, key: r.key }))).slice(-8).reverse();
-  $("#app").innerHTML = `<div class="stack">
-    <div class="kpis">${DIMS.map((d, i) => { const a = avg(d), dl = delta(d);
-      return `<div class="card kpi"><div class="l"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${COLORS[i]}"></i> ${d}</div><div class="v">${a == null ? "–" : a.toFixed(2)}</div><div class="l">${dl == null ? "&nbsp;" : `<span class="${dl >= 0 ? "up" : "down"}">${dl >= 0 ? "▲" : "▼"} ${Math.abs(dl).toFixed(2)}</span> recent half vs earlier`}</div></div>`; }).join("")}</div>
-    <div class="card"><h2>All projects: score per dimension (rolling mean over 7 active days)</h2>${trendChart(smooth, false)}</div>
-    <div class="card"><h2>Recent risks</h2>${risks.map(m => `<div class="moment risk"><b>${esc(m.key)}</b>: ${esc(m.note)}<div class="quote">“${esc(m.quote)}”</div></div>`).join("") || `<div class="na">none flagged</div>`}</div>
-  </div>`;
+  const daily = [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([day, rs]) => {
+    const o = { day }; for (const d of DIMS) o[d] = mean(rs.map(r => score(r, d)).filter(x => x != null)); return o; });
+  const smooth = daily.map((r, i) => { const w = daily.slice(Math.max(0, i - 6), i + 1), o = { day: r.day };
+    for (const d of DIMS) o[d] = mean(w.map(x => x[d]).filter(x => x != null)); return o; });
+  const half = Math.floor(daily.length / 2);
+  const kpi = DIMS.map((d, i) => {
+    const all = mean(state.reviews.map(r => score(r, d)).filter(x => x != null));
+    const a = mean(daily.slice(0, half).map(x => x[d]).filter(x => x != null)), b = mean(daily.slice(half).map(x => x[d]).filter(x => x != null));
+    const dl = a != null && b != null ? b - a : null;
+    return `<div class="tile"><span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${COLORS[i]}"></i> ${LABEL[d]}</span><b>${all == null ? "–" : all.toFixed(2)}</b>
+      <span>${dl == null ? "&nbsp;" : `<span class="${dl >= 0 ? "up" : "down"}">${dl >= 0 ? "▲" : "▼"} ${Math.abs(dl).toFixed(2)}</span> recent vs earlier`}</span></div>`; }).join("");
+  const risks = state.reviews.flatMap(r => (r.judgment.moments || []).filter(m => m.kind === "risk").map(m => ({ ...m, r }))).slice(-8).reverse();
+  $("#app").innerHTML = `<h1>Your habits</h1><div class="sub">All projects together, 1–5 per dimension</div>
+    <div class="kpis">${kpi}</div>
+    <div class="card" style="margin-bottom:20px"><h2>Score per dimension <span class="tag">ROLLING 7 ACTIVE DAYS</span></h2>${lineChart(smooth)}</div>
+    <div class="card"><h2>Recent risks</h2>${risks.map(m => `<div class="item" data-k="${esc(m.r.key)}" style="cursor:pointer"><span class="sign m">−</span><div><div class="it">${esc(m.note)}</div><div class="quote">“${esc(m.quote)}”</div><div class="meta"><span class="dimtag">${esc(m.r.project)}</span><span>${fmtDay(m.r.day)}</span></div></div></div>`).join("") || `<div class="empty">none flagged</div>`}</div>`;
+  document.querySelectorAll(".item[data-k]").forEach(el => el.onclick = () => openDrawer(el.dataset.k));
 }
 
 const METRICS = [
-  ["json_ok", "valid JSON", 1], ["schema_ok", "matches schema", 1], ["quote_ok", "quotes verbatim", 1],
-  ["kept_rate", "scores kept by contract", 1], ["coverage", "coverage of teacher's scores", 1],
+  ["json_ok", "valid JSON", 1], ["schema_ok", "matches schema", 1], ["quote_ok", "quotes copied word for word", 1],
+  ["kept_rate", "scores kept by the contract", 1], ["coverage", "teacher's scores covered", 1],
   ["within1", "within 1 point of teacher", 1], ["exact", "exact match", 1], ["mae", "mean abs error", -1],
-  ["false_scores", "scores on dims teacher left null", -1], ["useful_score_rate", "useful score rate (headline)", 1],
-  ["median_seconds", "median latency (s)", -1],
+  ["false_scores", "scores where teacher had none", -1], ["useful_score_rate", "useful score rate (headline)", 1],
+  ["median_seconds", "median seconds per day", -1],
 ];
-
-function rank(name) { return /^base/i.test(name) ? 0 : /^teacher/i.test(name) ? 2 : 1; }
+const rank = (n) => /^base/i.test(n) ? 0 : /^teacher/i.test(n) ? 2 : 1;
 
 function renderEval() {
   const runs = state.runs.slice().sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
-  if (!runs.length) { $("#app").innerHTML = `<div class="card empty">No eval runs yet. Run <code>hindsight eval --name base-2b …</code> and <code>hindsight eval --name hindsight-2b …</code>; results land in <code>runs/</code>.</div>`; return; }
+  if (!runs.length) { $("#app").innerHTML = `<div class="card empty">No eval runs yet: <code>hindsight eval --name base-2b …</code> writes to <code>runs/</code>.</div>`; return; }
   const fmt = (v) => v == null ? "–" : typeof v === "number" ? (Number.isInteger(v) ? v : v.toFixed(3)) : v;
   const rows = METRICS.map(([k, label, dir]) => {
-    const vals = runs.map(r => r.metrics[k]);
-    const nums = vals.filter(v => typeof v === "number");
+    const vals = runs.map(r => r.metrics[k]), nums = vals.filter(v => typeof v === "number");
     const best = nums.length > 1 ? (dir > 0 ? Math.max(...nums) : Math.min(...nums)) : null;
-    return `<tr><td>${label}</td>${vals.map(v => `<td class="${v === best ? "best" : ""}">${fmt(v)}</td>`).join("")}</tr>`;
-  }).join("");
-  const W = 820, bh = 16, gap = 6, keys = ["json_ok", "quote_ok", "coverage", "within1", "useful_score_rate"];
-  const H = keys.length * (runs.length * (bh + 2) + gap * 2) + 10;
-  let svg = "", y = 6;
-  const palette = ["var(--muted)", "var(--accent)", "var(--d3)", "var(--d2)"];
-  for (const k of keys) {
-    svg += `<text x="0" y="${y + 12}">${k}</text>`;
-    runs.forEach((r, i) => {
-      const v = r.metrics[k] ?? 0;
-      svg += `<rect x="150" y="${y}" width="${Math.max(1, v * (W - 220))}" height="${bh}" rx="3" fill="${palette[i % palette.length]}"><title>${esc(r.name)}: ${v}</title></rect><text x="${156 + v * (W - 220)}" y="${y + 12}">${(v * 100).toFixed(0)}%</text>`;
-      y += bh + 2;
-    });
-    y += gap * 2;
+    return `<tr><td>${label}</td>${vals.map(v => `<td class="${v === best ? "best" : ""}">${fmt(v)}</td>`).join("")}</tr>`; }).join("");
+  const base = runs.find(r => rank(r.name) === 0), tuned = runs.filter(r => rank(r.name) === 1).sort((a, b) => (b.metrics.useful_score_rate || 0) - (a.metrics.useful_score_rate || 0))[0];
+  const teacher = runs.find(r => rank(r.name) === 2);
+  const pct = (r) => r ? Math.round((r.metrics.useful_score_rate || 0) * 100) : null;
+  const W = 760, keys = [["json_ok", "valid JSON"], ["quote_ok", "verbatim quotes"], ["coverage", "coverage"], ["within1", "within 1 point"], ["useful_score_rate", "useful score rate"]];
+  const pal = { 0: "var(--faint)", 1: "var(--accent)", 2: "var(--good)" };
+  let y = 6, svg = "";
+  for (const [k, l] of keys) {
+    svg += `<text x="0" y="${y + 12}" style="fill:var(--muted);font-size:12px">${l}</text>`;
+    for (const r of runs) { const v = r.metrics[k] ?? 0; svg += `<rect x="150" y="${y}" width="${Math.max(2, v * (W - 220))}" height="14" rx="7" fill="${pal[rank(r.name)]}"><title>${esc(r.name)}: ${v}</title></rect><text x="${158 + v * (W - 220)}" y="${y + 11}">${Math.round(v * 100)}%</text>`; y += 18; }
+    y += 12;
   }
-  const legend = runs.map((r, i) => `<span><i style="background:${palette[i % palette.length]}"></i>${esc(r.name)} (${esc(r.model || "")})</span>`).join("");
-  // Per-example side by side for the first two runs.
   let examples = "";
-  if (runs.length >= 2) {
-    const a = runs.find(r => rank(r.name) === 0) || runs[0];
-    const b = runs.find(r => rank(r.name) === 1) || runs.find(r => r !== a);
-    const bm = new Map(b.predictions.map(p => [p.key, p]));
-    examples = a.predictions.slice(0, 40).map(pa => {
-      const pb = bm.get(pa.key); if (!pb) return "";
-      const col = (p) => p.judgment ? DIMS.map(d => { const v = p.judgment.dimensions[d]; return v?.score != null ? `<div><b>${d}</b> ${v.score}/5 <span class="quote">“${esc(v.quote)}”</span></div>` : ""; }).join("") || `<span class="na">no grounded scores</span>` : `<span class="down">${esc(p.error || "invalid output")}</span>`;
-      return `<details><summary>${esc(pa.key)} <span class="meta">(${esc(pa.source)})</span></summary><div class="ex"><div class="col"><b>${esc(a.name)}</b>${col(pa)}</div><div class="col"><b>${esc(b.name)}</b>${col(pb)}</div></div></details>`;
-    }).join("");
+  if (base && tuned) {
+    const bm = new Map(tuned.predictions.map(p => [p.key, p]));
+    const col = (p) => p.judgment ? DIMS.map(d => { const v = p.judgment.dimensions[d]; return v?.score != null ? `<div><b>${LABEL[d]}</b> ${v.score}/5 <span class="quote">“${esc(v.quote)}”</span></div>` : ""; }).join("") || `<span class="quote">no grounded scores</span>` : `<span class="down">${esc(p.error || "invalid output")}</span>`;
+    examples = base.predictions.slice(0, 40).map(pa => { const pb = bm.get(pa.key); if (!pb) return "";
+      return `<details><summary>${esc(pa.key)} <span class="quote">(${esc(pa.source)})</span></summary><div class="ex"><div class="col"><b>${esc(base.name)}</b>${col(pa)}</div><div class="col"><b>${esc(tuned.name)}</b>${col(pb)}</div></div></details>`; }).join("");
   }
-  $("#app").innerHTML = `<div class="stack">
-    <div class="card"><h2>Held-out metrics (deterministic, against teacher labels)</h2>
-      <table><thead><tr><th>metric</th>${runs.map(r => `<th>${esc(r.name)}<br><span class="meta">${esc(r.model || "")}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="card"><h2>At a glance</h2><svg viewBox="0 0 ${W} ${H}" width="100%">${svg}</svg><div class="legend">${legend}</div></div>
-    ${examples ? `<div class="card"><h2>Per example: base vs fine-tuned</h2>${examples}</div>` : ""}
-  </div>`;
+  $("#app").innerHTML = `<h1>Base vs fine-tuned</h1><div class="sub">Same held-out days, scored against the teacher without any LLM judge</div>
+    <div class="grid g-top">
+      <div class="card"><h2>Useful score rate</h2><div class="ringwrap">${ring(pct(tuned) ?? pct(base))}
+        <div><div class="today">${tuned ? esc(tuned.name) : "fine-tuned: not evaluated yet"}</div>
+        ${base ? `<span class="chip grey">base ${pct(base)}</span>` : ""} ${teacher ? `<span class="chip grey">teacher ${pct(teacher)}</span>` : ""}
+        <div class="today">share of the teacher's scores reproduced,<br>grounded in a verbatim quote, within 1 point</div></div></div></div>
+      <div class="card"><h2>At a glance</h2><svg viewBox="0 0 ${W} ${y}" width="100%">${svg}</svg>
+        <div class="legend">${runs.map(r => `<span><i style="background:${pal[rank(r.name)]}"></i>${esc(r.name)}</span>`).join("")}</div></div>
+    </div>
+    <div class="card" style="margin-bottom:20px"><h2>Held-out metrics</h2><table><thead><tr><th>metric</th>${runs.map(r => `<th>${esc(r.name)}<br><span class="quote" style="font-style:normal">${esc(r.model || "")}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+    ${examples ? `<div class="card"><h2>Per day: base vs fine-tuned</h2>${examples}</div>` : ""}`;
 }
 load();
 </script>

@@ -116,7 +116,7 @@ def review_day(day, client, show_packet=False, save=True):
     rec = None
     if save:
         rec = store.save_review(packet.key, checked["judgment"], checked["stats"], reply.model, reply.seconds,
-                                [f.line()[2:] for f in packet.findings], packet.allowed)
+                                [f.line()[2:] for f in packet.findings], packet.allowed, packet=packet.text)
     return packet, reply, checked, errors, rec
 
 

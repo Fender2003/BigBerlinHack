@@ -5,6 +5,7 @@ The dashboard and the VS Code extension read from here, so viewing past days nev
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -17,11 +18,21 @@ LABELED = ROOT / "data" / "labeled.jsonl"
 RUNS = ROOT / "runs"
 
 
+STAT_RE = re.compile(r"(chats|turns|lines changed|test runs|failed commands): (\d+)")
+
+
+def day_stats(packet: str) -> Dict[str, int]:
+    """Counts from the packet's PROJECT line: chats, turns, lines_changed, test_runs, failed_commands."""
+    line = next((ln for ln in packet.splitlines() if ln.startswith("PROJECT:")), "")
+    return {k.replace(" ", "_"): int(v) for k, v in STAT_RE.findall(line)}
+
+
 def save_review(key: str, judgment: Dict[str, Any], stats: Dict[str, Any], model: str, seconds: float,
-                findings: List[str], allowed: List[str], path: Path = REVIEWS) -> Dict[str, Any]:
+                findings: List[str], allowed: List[str], path: Path = REVIEWS, packet: str = "") -> Dict[str, Any]:
     project, _, day = key.rpartition("@")
     rec = {"key": key, "project": project, "day": day, "model": model, "seconds": round(seconds, 2),
            "judgment": judgment, "stats": stats, "findings": findings, "allowed": allowed,
+           "day_stats": day_stats(packet),
            "created": datetime.now(timezone.utc).isoformat(timespec="seconds"), "origin": "local-model"}
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a", encoding="utf-8") as fh:
@@ -67,7 +78,8 @@ def load_reviews(reviews: Path = REVIEWS, labeled: Path = LABELED, include_teach
             project, _, day = r["key"].rpartition("@")
             best[r["key"]] = {"key": r["key"], "project": project, "day": day, "model": r.get("teacher", "teacher"),
                               "judgment": r["label"], "stats": r.get("label_stats", {}), "allowed": r.get("allowed", []),
-                              "findings": _findings_from_packet(r.get("packet", "")), "origin": "teacher"}
+                              "findings": _findings_from_packet(r.get("packet", "")), "origin": "teacher",
+                              "day_stats": day_stats(r.get("packet", ""))}
     for r in _read(reviews):
         best[r["key"]] = r
     return sorted(best.values(), key=lambda r: (r["day"], r["project"]))

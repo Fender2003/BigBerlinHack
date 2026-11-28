@@ -3,13 +3,13 @@
 base:
   task: question-answering
   student_model_name: Qwen3.5-2B
-  # Full GLM-5.3 teacher: higher-quality synthetic rows (~$34 per 1k on our packets).
+  # Full GLM-5.3 teacher: higher-quality synthetic rows, but slow (~3 rows/min), so 1000 rows (~5 h).
   teacher_model_name: zai.glm-5.3-low-thinking
   random_seed: 123
 
 synthgen:
   output_is_json: true
-  train_generation_target: 2500
+  train_generation_target: 1000
   teacher_temperature: 0.6
   validation_max_total_length: 30000
 

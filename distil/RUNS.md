@@ -15,3 +15,6 @@
 | 2026-11-28 14:43 | cancelled both v2 batches (inside the 30-min refund window) | `d4aab3c9…`, `dce8ba50…` | switching to the distil-labs/hackathon playbook settings |
 | 2026-11-28 14:43 | **hackathon config** synthgen, 1500 rows, GLM-5.3, 32 parallel, validator + 3 mutators | `7becbb7e-d566-4ad3-bfb7-45d051200fac` | est. $50.89 → trains 2B and 4B at once (2 epochs, 4x4, lr 2e-4) |
 | 2026-11-28 14:43 | teacher evaluation x2 (noise check) on rubric-v2 seed | `60f88693-7993-4bd5-abd9-d715e4b7fd7d`, `cf2e8096-23e1-4736-babf-86b011556536` | est. $1.01 each |
+| 2026-11-28 18:31 | hackathon synthgen finished: 1509 rows | `7becbb7e-d566-4ad3-bfb7-45d051200fac` | |
+| 2026-11-28 18:31 | **training #2: Qwen3.5-2B** (2 epochs, 4x4, lr 2e-4) | `7f6476ba-5bd9-42e5-ae3b-3454c79903d2` | |
+| 2026-11-28 18:31 | **training #3: Qwen3.5-4B** (same data/settings) | `22b4a29a-9fb5-4c0c-af35-2523a1dee259` | |

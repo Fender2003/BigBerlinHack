@@ -44,8 +44,9 @@ synthgen:
 
 tuning:
   num_train_epochs: 2                # long JSON outputs
-  per_device_train_batch_size: 4
-  gradient_accumulation_steps: 4
+  per_device_train_batch_size: 2   # 4B + long rows ran out of memory at 4 (80 GB GPU)
+  gradient_accumulation_steps: 8
+  memory_optimized_training: 1
   learning_rate: 2e-4
   max_completion_length: 1536        # a full judgment is ~350-700 tokens
 

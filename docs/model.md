@@ -78,16 +78,15 @@ hindsight distil-metrics --slm <id> --teacher <id>                  # distil lab
 
 ## Results
 
-| | Base Qwen3.5-2B | **Fine-tuned 2B** | GLM-5.3 teacher |
-|---|---|---|---|
-| valid JSON | 95% | **95%** | 100% |
-| matches schema | 59% | **91%** | 52-55% |
-| quotes verbatim | 83% | **92%** | 91-93% |
-| coverage | 67% | **84%** | 92% |
-| within 1 point | 85% | **97%** | 97-99% |
-| useful score rate | 57% | **81%** | 89-91% |
-| seconds per day | 22 | **15** | cloud |
+| | Base Qwen3.5-2B | Fine-tuned #1 (first rubric) | **Fine-tuned #2** (principle rubric, shipped) | GLM-5.3 (cloud teacher) |
+|---|---|---|---|---|
+| matches schema | 59% | 91% | **95%** | 52-55% |
+| quotes copied verbatim | 83% | 92% | **92%** | 91-93% |
+| within 1 point of the answer key | 85% | 97% | **94%** | 97-99% |
+| **useful score rate** | **57%** | 81% | **77%** | 89-91% |
+| reasons name the principle | – | 1 / 56 days | **52 / 56 days** | – |
+| seconds per day, M1 8 GB, offline | 22 | 15 | **17** | cloud |
+| distil labs judge (principle rubric) | 0% | – | **30%** (ref-free 52%) | 50-54% |
 
-distil labs judge (GLM-5.3, all-or-nothing per day): base 1.9% → fine-tuned 64.2% on the first rubric's test set;
-GLM-5.3 teacher 50-54% on the current test set. The fine-tuned row is training #1 (first rubric); it is still evaluated
-against the current rubric's answer key, so the number is conservative.
+Training #2 (`d4d48700…`) is the shipped model: same grounding as #1, and it follows the principle rubric that the
+panel and dashboard display. distil labs' judge on the first rubric's test set for #1: base 1.9% -> 64.2%.

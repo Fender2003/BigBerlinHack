@@ -52,17 +52,19 @@ that the model only ever cites evidence that is really there.
 judge: a score is *useful* when the answer key scored that area, the quote is verbatim in the day, and the score is
 within 1 point. [Method](docs/model.md#evaluation)
 
-| | Base Qwen3.5-2B | **Fine-tuned Qwen3.5-2B** (distil labs) | GLM-5.3 (cloud teacher) |
-|---|---|---|---|
-| matches schema | 59% | **91%** | 52-55% |
-| quotes copied verbatim | 83% | **92%** | 91-93% |
-| within 1 point of the answer key | 85% | **97%** | 97-99% |
-| **useful score rate** | **57%** | **81%** | 89-91% |
-| seconds per day, M1 8 GB, offline | 22 | **15** | cloud |
+| | Base Qwen3.5-2B | Fine-tuned #1 (first rubric) | **Fine-tuned #2** (principle rubric, shipped) | GLM-5.3 (cloud teacher) |
+|---|---|---|---|---|
+| matches schema | 59% | 91% | **95%** | 52-55% |
+| quotes copied verbatim | 83% | 92% | **92%** | 91-93% |
+| within 1 point of the answer key | 85% | 97% | **94%** | 97-99% |
+| **useful score rate** | **57%** | 81% | **77%** | 89-91% |
+| reasons name the principle | – | 1 / 56 days | **52 / 56 days** | – |
+| seconds per day, M1 8 GB, offline | 22 | 15 | **17** | cloud |
+| distil labs judge (principle rubric) | 0% | – | **30%** (ref-free 52%) | 50-54% |
 
-distil labs' own LLM judge on the training run's test set: **1.9% → 64.2%** (base → fine-tuned). The fine-tuned model
-in the table is our first training run; the retrain on the principle-based rubric with the hackathon playbook settings
-is queued on distil ([runs](distil/RUNS.md)) and installs with one command.
+The shipped model is #2, trained on the principle-based rubric with the hackathon playbook settings (GLM-5.3
+validator + mutators): it keeps #1's grounding and follows the rubric (principle-named reasons on 52 of 56 days).
+Runs and IDs: [distil/RUNS.md](distil/RUNS.md).
 
 ## Quick start
 

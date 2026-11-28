@@ -512,9 +512,9 @@ function renderTrends() {
 
 const METRICS = [
   ["json_ok", "valid JSON", 1], ["schema_ok", "matches schema", 1], ["quote_ok", "quotes copied word for word", 1],
-  ["kept_rate", "scores kept by the contract", 1], ["coverage", "teacher's scores covered", 1],
-  ["within1", "within 1 point of teacher", 1], ["exact", "exact match", 1], ["mae", "mean abs error", -1],
-  ["false_scores", "scores where teacher had none", -1], ["useful_score_rate", "useful score rate (headline)", 1],
+  ["kept_rate", "scores kept by the contract", 1], ["coverage", "DeepSeek's scores covered", 1],
+  ["within1", "within 1 point of DeepSeek", 1], ["exact", "exact match", 1], ["mae", "mean abs error", -1],
+  ["false_scores", "scores where DeepSeek had none", -1], ["useful_score_rate", "useful score rate (headline)", 1],
   ["median_seconds", "median seconds per day", -1],
 ];
 const rank = (n) => /^base/i.test(n) ? 0 : /^teacher/i.test(n) ? 2 : 1;

@@ -23,6 +23,26 @@ Your code and prompts never leave the machine.
 * **Training**: a large teacher on Nebius labels real and synthetic packets. distil labs expands that set with
   synthetic data and fine-tunes the student.
 
+## What it judges
+
+Every score is tied to a named principle, from software engineering and from Anthropic's prompting and Claude Code
+guidance ([best practices](https://code.claude.com/docs/en/best-practices),
+[common workflows](https://code.claude.com/docs/en/common-workflows),
+[Claude Code in Action](https://academy.claude.com/courses/claude-code-in-action)). Each reason starts with the principle,
+e.g. *"Root cause: shared the traceback and a hypothesis, then fixed the import order."*
+
+| dimension | principles |
+|---|---|
+| prompt_craft | Clear and direct · Give context (files, exact errors, screenshots, CLAUDE.md) · Acceptance criteria · Examples · Steer with reasons |
+| design | Plan first (plan mode, trade-offs, let the agent ask questions) · Modular design · Small changes · Own the architecture |
+| debugging | Reproduce first · Evidence first · Hypothesis-driven · Root cause |
+| verification | Test-first · Give the agent a check to run · Own the output (no bare "ok" on big diffs) · Independent review · Finish green |
+| security | No secrets · Least privilege · Validate untrusted input · Safe commands |
+
+Rule-based findings feed the model measured facts for these: tests passed/failed, plan mode used, test written before
+the code, a check given to the agent, a subagent review, CLAUDE.md updated, screenshots attached, huge single-turn edits,
+big diffs accepted with a bare "ok", repeated prompts, pasted secrets, risky commands.
+
 ## Pipeline
 
 ```bash
@@ -99,7 +119,7 @@ It reads from `hindsight serve` or falls back to `hindsight today`.
 
 ## Status and things only you can do
 
-Done so far: 154 labeled packets (79 of your real days + 75 fictional), distil seed dataset uploaded, synthetic train
+Done so far (rubric v2): 160 labeled packets (80 of your real days + 80 fictional), distil seed dataset uploaded, synthetic train
 data generating (IDs in [distil/RUNS.md](distil/RUNS.md)), base Qwen3.5-2B (4-bit MLX) evaluated locally on the held-out set.
 
 Only you can:

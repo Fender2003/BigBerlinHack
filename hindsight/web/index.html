@@ -143,7 +143,9 @@ function reviewHtml(r) {
   const dims = DIMS.map((d, i) => {
     const v = j.dimensions[d] || {};
     if (v.score == null) return `<div class="dim"><div class="dname">${d}</div><div class="na">not scored</div><div class="na">${r.allowed?.includes(d) ? "no grounded evidence" : "not exercised today"}</div></div>`;
-    return `<div class="dim"><div class="dname">${d}</div><div><b>${v.score}/5</b>${pips(v.score, COLORS[i])}</div><div>${esc(v.reason)}<div class="quote">“${esc(v.quote)}”</div></div></div>`;
+    const m = /^([^:]{3,40}):\s*(.*)$/.exec(v.reason || "");
+    const reason = m ? `<span class="badge" style="margin:0 6px 0 0">${esc(m[1])}</span>${esc(m[2])}` : esc(v.reason);
+    return `<div class="dim"><div class="dname">${d}</div><div><b>${v.score}/5</b>${pips(v.score, COLORS[i])}</div><div>${reason}<div class="quote">“${esc(v.quote)}”</div></div></div>`;
   }).join("");
   const moments = (j.moments || []).map(m => `<div class="moment ${m.kind}"><b>${m.kind === "risk" ? "Risk" : "Strength"}:</b> ${esc(m.note)}<div class="quote">“${esc(m.quote)}”</div></div>`).join("");
   const findings = (r.findings || []).map(f => `<div class="finding ${f.startsWith("[-]") ? "neg" : "pos"}">${esc(f)}</div>`).join("") || `<div class="na">none</div>`;

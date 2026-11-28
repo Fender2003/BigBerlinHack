@@ -18,9 +18,12 @@ Hindsight reads private data (your AI coding sessions), so it is built to keep t
   are loaded at pinned commit SHAs (`scripts/merge_adapter.py`).
 - **Secrets stay out of git.** `.env` and all generated data (`data/**`, `runs/`, `models/`) are git-ignored.
 
+- **Optional 2-step login.** `hindsight lock setup` puts the dashboard behind a password (scrypt) plus an SMS code from
+  Vonage Verify; sessions are random 256-bit tokens (only their SHA-256 is kept), `HttpOnly; SameSite=Strict`, 12 h.
+
 ## Optional online features
 
-Teacher labelling (Nebius) and voice (Gradium) are opt-in, use keys from `.env`, and only ever receive redacted text.
+Teacher labelling (Nebius), voice (Gradium) and the 2-step lock (Vonage) are opt-in, use keys from `.env`, and only ever receive redacted text.
 
 ## Checks we run
 

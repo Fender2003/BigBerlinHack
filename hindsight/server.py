@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import secrets
+from http.cookies import SimpleCookie
 from collections import defaultdict
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -10,7 +11,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 from urllib.parse import parse_qs, urlparse
 
-from . import agent_rules, analytics, coach, digest, store, voice
+from . import agent_rules, analytics, auth, coach, digest, store, voice
 from .schema import DIMENSIONS
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -71,6 +72,14 @@ ALLOWED_HOSTS = {"127.0.0.1", "localhost", "[::1]"}
 MAX_BODY = 2_000_000  # bytes, for the voice endpoint
 
 
+def _obj(body: bytes) -> Dict[str, Any]:
+    try:
+        data = json.loads(body or b"{}")
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def _csp(nonce: str) -> str:
     return ("default-src 'none'; "
             f"script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self' data:; "
@@ -89,8 +98,11 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):  # keep the terminal quiet
         pass
 
-    def _send(self, body: bytes, ctype: str, status: int = 200, csp: str = "default-src 'none'; frame-ancestors 'none'"):
+    def _send(self, body: bytes, ctype: str, status: int = 200, csp: str = "default-src 'none'; frame-ancestors 'none'",
+              headers: Any = ()):
         self.send_response(status)
+        for k, v in headers:
+            self.send_header(k, v)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
@@ -136,6 +148,22 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"error": "body too large"}, 413)
         body = self.rfile.read(length) if length else b""
         path = urlparse(self.path).path
+        if path == "/api/login/password":
+            if not auth.enabled():
+                return self._json({"error": "lock is off"}, 400)
+            data = _obj(body)
+            status, out, pending = auth.GATE.password(str(data.get("password", ""))[:200])
+            return self._json(out, status, headers=[self._set_cookie("hs_pending", pending, auth.PENDING_TTL)] if pending else [])
+        if path == "/api/login/code":
+            data = _obj(body)
+            status, out, session = auth.GATE.code(self._cookie("hs_pending"), str(data.get("code", ""))[:12])
+            headers = [self._set_cookie("hs_session", session, auth.SESSION_TTL), self._set_cookie("hs_pending", "", 0)] if session else []
+            return self._json(out, status, headers=headers)
+        if path == "/api/logout":
+            auth.GATE.logout(self._cookie("hs_session"))
+            return self._json({"ok": True}, headers=[self._set_cookie("hs_session", "", 0)])
+        if self._locked(path):
+            return
         try:
             if path == "/api/settings":
                 data = json.loads(body or b"{}")
@@ -182,13 +210,49 @@ class Handler(BaseHTTPRequestHandler):
 
     do_DELETE = do_PATCH = do_PUT
 
-    def _json(self, data: Any, status: int = 200):
-        self._send(json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8", status)
+    def _json(self, data: Any, status: int = 200, headers: Any = ()):
+        self._send(json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8", status, headers=headers)
+
+    # ---------------- optional 2FA lock (Vonage Verify), see hindsight/auth.py
+    def _cookie(self, name: str):
+        c = SimpleCookie()
+        try:
+            c.load(self.headers.get("Cookie") or "")
+        except Exception:  # noqa: BLE001 - malformed cookie header = no cookie
+            return None
+        return c[name].value if name in c else None
+
+    @staticmethod
+    def _set_cookie(name: str, value: str, max_age: int) -> tuple:
+        return ("Set-Cookie", f"{name}={value}; Max-Age={max_age}; Path=/; HttpOnly; SameSite=Strict")
+
+    def _locked(self, path: str) -> bool:
+        """True when the request was answered because the dashboard is locked and there is no valid session."""
+        if path in ("/login", "/api/login/password", "/api/login/code", "/api/lock") or not auth.enabled():
+            return False
+        if auth.GATE.valid(self._cookie("hs_session")):
+            return False
+        if path.startswith("/api/"):
+            self._json({"error": "locked", "login": "/login"}, 401)
+        else:
+            self._send(b"", "text/plain", 302, headers=[("Location", "/login")])
+        return True
+
+    def _login_page(self):
+        nonce = secrets.token_urlsafe(16)
+        html = (WEB / "login.html").read_text(encoding="utf-8").replace("<script>", f'<script nonce="{nonce}">')
+        return self._send(html.encode(), "text/html; charset=utf-8", csp=_csp(nonce))
 
     def do_GET(self):  # noqa: N802
         if not self._host_ok():
             return
         url = urlparse(self.path)
+        if url.path == "/login":
+            return self._login_page()
+        if url.path == "/api/lock":
+            return self._json({"enabled": auth.enabled(), "unlocked": auth.GATE.valid(self._cookie("hs_session"))})
+        if self._locked(url.path):
+            return
         q = parse_qs(url.query)
         reviews = store.load_reviews(self.reviews_path, self.labeled_path,
                                      include_teacher=q.get("teacher", ["1"])[0] != "0")

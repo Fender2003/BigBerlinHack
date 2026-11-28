@@ -122,3 +122,73 @@ def test_coach_answers_and_voice_endpoints(tmp_path, monkeypatch):
         assert st == 503 and not voice.enabled()  # no key -> browser falls back to offline speech
     finally:
         httpd.shutdown()
+
+
+def test_two_factor_lock_flow(tmp_path, monkeypatch):
+    """Trigger (open dashboard) -> password -> Vonage SMS (mocked) -> code check (mocked) -> access granted / denied."""
+    import http.client
+    from hindsight import auth
+    monkeypatch.setattr(auth, "AUTH_FILE", tmp_path / "auth.json")
+    auth.save({"password": auth.hash_password("correct horse battery"), "phone": auth.normalize_phone("+49 151 2345678"),
+               "enabled": True})
+    sent = {}
+    monkeypatch.setattr(auth, "start_verification", lambda phone, **k: sent.setdefault("phone", phone) and "req-1")
+    monkeypatch.setattr(auth, "check_code", lambda rid, code, **k: "ok" if (rid, code) == ("req-1", "123456") else "wrong")
+    monkeypatch.setattr(auth, "GATE", auth.Gate())
+
+    class H(Handler):
+        reviews_path, labeled_path, runs_path = tmp_path / "r.jsonl", tmp_path / "l.jsonl", tmp_path / "runs"
+        settings_path = tmp_path / "settings.json"
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+
+    def req(method, path, body=None, cookie=None):
+        c = http.client.HTTPConnection("127.0.0.1", port)
+        h = {"Content-Type": "application/json"}
+        if cookie:
+            h["Cookie"] = cookie
+        c.request(method, path, body=json.dumps(body) if body is not None else None, headers=h)
+        r = c.getresponse()
+        cookies = {k.split("=")[0]: k.split("=", 1)[1].split(";")[0] for k in r.headers.get_all("Set-Cookie") or []}
+        return r.status, r.read(), cookies, r.getheader("Location")
+
+    try:
+        st, _, _, loc = req("GET", "/")
+        assert st == 302 and loc == "/login"                       # trigger: locked dashboard -> login
+        assert req("GET", "/api/reviews")[0] == 401                  # APIs locked too
+        assert b"Unlock Hindsight" in req("GET", "/login")[1]
+        assert req("POST", "/api/login/password", {"password": "nope"})[0] == 401
+        st, body, ck, _ = req("POST", "/api/login/password", {"password": "correct horse battery"})
+        assert st == 200 and sent["phone"] == "491512345678" and b"678" in body   # delivery via Vonage (mocked)
+        pending = f"hs_pending={ck['hs_pending']}"
+        st, body, _, _ = req("POST", "/api/login/code", {"code": "000000"}, pending)
+        assert st == 401 and b"attempt" in body                      # wrong code -> denied, retry allowed
+        st, _, ck, _ = req("POST", "/api/login/code", {"code": "123456"}, pending)
+        assert st == 200 and ck.get("hs_session")                    # verification ok -> access granted
+        session = f"hs_session={ck['hs_session']}"
+        assert req("GET", "/api/reviews", cookie=session)[0] == 200
+        assert req("GET", "/", cookie=session)[0] == 200
+        req("POST", "/api/logout", {}, session)
+        assert req("GET", "/api/reviews", cookie=session)[0] == 401  # logged out
+        # three wrong codes -> the login is dead
+        _, _, ck, _ = req("POST", "/api/login/password", {"password": "correct horse battery"})
+        pending = f"hs_pending={ck['hs_pending']}"
+        for _ in range(3):
+            st, body, _, _ = req("POST", "/api/login/code", {"code": "999999"}, pending)
+        assert st == 401 and b"denied" in body.lower()
+        assert req("POST", "/api/login/code", {"code": "123456"}, pending)[0] == 401
+    finally:
+        httpd.shutdown()
+
+
+def test_password_hash_and_phone():
+    from hindsight import auth
+    h = auth.hash_password("a very long password")
+    assert auth.check_password("a very long password", h) and not auth.check_password("wrong", h)
+    assert "a very long password" not in json.dumps(h)
+    assert auth.normalize_phone("+49 (151) 234-5678") == "491512345678"
+    import pytest
+    with pytest.raises(ValueError):
+        auth.normalize_phone("12")

@@ -166,6 +166,35 @@ def cmd_today(a):
     print(json.dumps(today(store.load_reviews(), a.project, store.load_settings()), ensure_ascii=False))
 
 
+def cmd_lock(a):
+    """Two-factor lock for the dashboard: password + SMS code via Vonage Verify."""
+    import getpass
+    import os
+    from . import auth
+    cfg = auth.load()
+    if a.action == "setup":
+        pw = getpass.getpass("New dashboard password (min 10 characters): ")
+        if len(pw) < 10 or pw != getpass.getpass("Repeat password: "):
+            sys.exit("passwords must match and be at least 10 characters")
+        phone = auth.normalize_phone(a.phone or input("Phone number for codes (international, e.g. +49 151 2345678): "))
+        cfg.update({"password": auth.hash_password(pw), "phone": phone, "enabled": True})
+        auth.save(cfg)
+        missing = [k for k in ("VONAGE_API_KEY", "VONAGE_API_SECRET") if not os.environ.get(k)]
+        print(f"2-step lock is ON for the dashboard (codes go to {auth.masked(phone)}).")
+        if missing:
+            print(f"Add {', '.join(missing)} to .env (from dashboard.nexmo.com), then restart `hindsight serve`.")
+    elif a.action in ("on", "off"):
+        if a.action == "on" and not (cfg.get("password") and cfg.get("phone")):
+            sys.exit("run `hindsight lock setup` first")
+        cfg["enabled"] = a.action == "on"
+        auth.save(cfg)
+        print(f"2-step lock is {a.action.upper()}.")
+    else:
+        print(f"2-step lock: {'ON' if auth.enabled() else 'off'}"
+              + (f", codes to {auth.masked(cfg['phone'])}" if cfg.get("phone") else "")
+              + ("" if os.environ.get("VONAGE_API_KEY") else "; VONAGE_API_KEY missing in .env"))
+
+
 def cmd_digest(a):
     from . import digest
     from .server import selected_projects
@@ -292,6 +321,11 @@ def main(argv=None):
     s = sub.add_parser("today", help="print today's stored review(s) as JSON (no model call)")
     s.add_argument("--project", help="one project (falls back to its latest day)")
     s.set_defaults(fn=cmd_today)
+
+    s = sub.add_parser("lock", help="2-step login for the dashboard (password + SMS code via Vonage Verify)")
+    s.add_argument("action", choices=["setup", "on", "off", "status"])
+    s.add_argument("--phone")
+    s.set_defaults(fn=cmd_lock)
 
     s = sub.add_parser("digest", help="weekly digest: where you are lacking, where you improved, one goal (offline)")
     s.add_argument("--projects", help="comma separated (default: your chosen projects)")

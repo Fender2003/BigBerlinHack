@@ -117,6 +117,24 @@ It reads from `hindsight serve` or falls back to `hindsight today`.
 - **Auto end-of-day review** (VS Code switch, `hindsight.autoReviewTime`, default 18:30): reviews today's agent work in
   the open project with the local model and shows your day score and what to focus on.
 
+## 2-step dashboard lock (Vonage Verify)
+
+The dashboard shows your prompts and habits, so it can be locked behind two factors:
+
+1. **Trigger:** opening the dashboard (or any `/api/*` call) without a valid session redirects to `/login`.
+2. **Password:** checked against a salted scrypt hash in `data/auth.json` (mode 600, git-ignored); 5 failures per 10 minutes max.
+3. **Delivery:** the server asks the [Vonage Verify API v2](https://developer.vonage.com/en/api/verify.v2) to send a 6-digit code by SMS.
+4. **Verification:** the code you type is checked with Vonage (3 tries, 5-minute window).
+5. **Result:** access granted (12-hour `HttpOnly; SameSite=Strict` session cookie) or denied. Fails closed if Vonage is unreachable.
+
+```bash
+# .env: VONAGE_API_KEY=... VONAGE_API_SECRET=...   (dashboard.nexmo.com)
+hindsight lock setup        # password + phone, turns the lock on
+hindsight lock off          # local recovery (you already have the files at your terminal)
+```
+
+The lock is opt-in: it needs internet for the SMS, while everything else in Hindsight works offline.
+
 ## Insights with ClickHouse (chDB)
 
 Every review, score and rule finding is mirrored into an embedded ClickHouse database (`data/hindsight.chdb`, via

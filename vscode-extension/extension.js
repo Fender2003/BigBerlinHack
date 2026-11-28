@@ -30,7 +30,9 @@ function fetchLocal(url) {
     const req = http.get(u, { timeout: 3000 }, (res) => {
       let body = "";
       res.on("data", (c) => (body += c));
-      res.on("end", () => { try { resolve(JSON.parse(body)); } catch (e) { reject(e); } });
+      // Non-200 (e.g. 401 when the dashboard is behind the 2-step lock) -> reject, so callers fall back to the CLI.
+      res.on("end", () => { if (res.statusCode !== 200) return reject(new Error(`server answered ${res.statusCode}`));
+        try { resolve(JSON.parse(body)); } catch (e) { reject(e); } });
     });
     req.on("error", reject);
     req.on("timeout", () => req.destroy(new Error("timeout")));

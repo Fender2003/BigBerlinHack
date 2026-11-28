@@ -68,9 +68,10 @@ distil slm download --destination models/hindsight <slm-id>
 uv pip install --python .venv/bin/python mlx-lm
 # base model for the "before" numbers (4-bit, ~1.3 GB)
 .venv/bin/python -c "from huggingface_hub import snapshot_download as s; s('mlx-community/Qwen3.5-2B-4bit', local_dir='models/base-mlx')"
-# fine-tuned model: merge the distil LoRA adapter, then quantize to MLX 4-bit (see scripts/merge_adapter.py)
-scripts/serve_local.sh base     # 127.0.0.1:8081
-scripts/serve_local.sh tuned    # 127.0.0.1:8080
+# fine-tuned model: download the distil LoRA adapter and convert it to MLX (no merge: fits an 8 GB Mac)
+scripts/install_tuned.sh <slm-id> hindsight 2b
+scripts/serve_local.sh base                                              # 127.0.0.1:8081
+ADAPTER=models/hindsight-adapter scripts/serve_local.sh tuned           # 127.0.0.1:8080, ~1-2 GB RAM
 ```
 
 Turn the Wi-Fi off, then:

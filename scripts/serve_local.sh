@@ -6,6 +6,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 which=${1:-tuned}
+# Fine-tuned without merging (8 GB Macs): ADAPTER=models/hindsight-adapter applies the converted LoRA (scripts/peft_to_mlx.py)
+# on top of the 4-bit base at load time.
 if [ "$which" = base ]; then path=models/base-mlx; port=8081; else path=${MODEL:-models/hindsight-mlx}; port=${PORT:-8080}; fi
-exec .venv/bin/mlx_lm.server --model "$path" --host 127.0.0.1 --port "$port" --max-tokens 1500 --temp 0 \
+extra=()
+if [ "$which" != base ] && [ -n "${ADAPTER:-}" ]; then path=${MODEL:-models/base-mlx}; extra=(--adapter-path "$ADAPTER"); fi
+exec .venv/bin/mlx_lm.server --model "$path" ${extra[@]+"${extra[@]}"} --host 127.0.0.1 --port "$port" --max-tokens 1500 --temp 0 \
   --chat-template-args '{"enable_thinking":false}'

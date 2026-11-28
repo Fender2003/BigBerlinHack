@@ -536,7 +536,8 @@ function renderEval() {
     const best = nums.length > 1 ? (dir > 0 ? Math.max(...nums) : Math.min(...nums)) : null;
     return `<tr><td>${label}</td>${vals.map(v => `<td class="${v === best ? "best" : ""}">${fmt(v)}</td>`).join("")}</tr>`; }).join("");
   const base = runs.find(r => rank(r.name) === 0), tuned = runs.filter(r => rank(r.name) === 1).sort((a, b) => (b.metrics.useful_score_rate || 0) - (a.metrics.useful_score_rate || 0))[0];
-  const teacher = runs.find(r => rank(r.name) === 2);
+  const glm = runs.filter(r => /^teacher-glm/i.test(r.name));
+  const teacher = glm.length ? { metrics: { useful_score_rate: mean(glm.map(r => r.metrics.useful_score_rate || 0)) } } : runs.find(r => rank(r.name) === 2);
   const pct = (r) => r ? Math.round((r.metrics.useful_score_rate || 0) * 100) : null;
   const W = 760, keys = [["json_ok", "valid JSON"], ["quote_ok", "verbatim quotes"], ["coverage", "coverage"], ["within1", "within 1 point"], ["useful_score_rate", "useful score rate"]];
   const pal = { 0: "var(--faint)", 1: "var(--accent)", 2: "var(--d3)" };
@@ -557,8 +558,8 @@ function renderEval() {
     <div class="grid g-top">
       <div class="card"><h2>Useful score rate</h2><div class="ringwrap">${ring(pct(tuned) ?? pct(base), 136)}
         <div><div class="today">${tuned ? esc(runLabel(tuned.name)) : "Fine-tuned model: not evaluated yet"}</div>
-        ${base ? `<span class="chip grey">base ${pct(base)}</span>` : ""} ${teacher ? `<span class="chip grey">teacher ${pct(teacher)}</span>` : ""}
-        <div class="today">share of the teacher's scores reproduced,<br>grounded in a verbatim quote, within 1 point</div></div></div></div>
+        ${base ? `<span class="chip grey">base ${pct(base)}</span>` : ""} ${teacher ? `<span class="chip grey">GLM-5.3 ${pct(teacher)}</span>` : ""}
+        <div class="today">share of DeepSeek's scores reproduced,<br>backed by a real quote, within 1 point</div></div></div></div>
       <div class="card"><h2>At a glance</h2><svg viewBox="0 0 ${W} ${y}" width="100%">${svg}</svg>
         <div class="legend">${runs.map(r => `<span><i style="background:${pal[rank(r.name)]}"></i>${esc(runLabel(r.name))}</span>`).join("")}</div></div>
     </div>

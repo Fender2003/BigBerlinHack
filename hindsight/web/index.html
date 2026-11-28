@@ -418,6 +418,7 @@ function renderProjects() {
         <div class="tile"><b>${tot("failed_commands")}</b><span>Failed commands</span></div>
       </div></div>
     </div>
+    <div class="card" id="rulescard" style="margin-bottom:28px"><h2>Suggested agent rules <span class="tag">FROM YOUR RECURRING MISTAKES</span></h2><div class="empty" style="padding:12px">Looking at ${esc(p.name)}'s recent days…</div></div>
     <div class="grid g-mid">
       <div class="card"><h2>Score over time <span class="tag">${days.length} DAY(S)</span></h2>
         ${areaChart(days.map(r => ({ label: fmtDay(r.day), short: r.day.slice(5), v: dayScore(r) ?? 0, key: r.key })))}</div>
@@ -433,6 +434,29 @@ function renderProjects() {
   document.querySelectorAll(".days li, circle[data-key], [data-open]").forEach(el => el.onclick = () => openDrawer(el.dataset.k || el.dataset.key || el.dataset.open));
   $("#choose").onclick = openPicker;
   document.querySelectorAll("[data-listen]").forEach(b => b.onclick = () => say({ key: b.dataset.listen }));
+  loadRules(p.name);
+}
+
+// ---------------- suggested agent rules (CLAUDE.md / AGENTS.md), offline ----------------
+async function loadRules(project) {
+  let d; try { d = await (await fetch("/api/rules?project=" + encodeURIComponent(project))).json(); } catch { return; }
+  const card = $("#rulescard"); if (!card || state.project !== project) return;
+  if (!d.rules.length) { card.innerHTML = `<h2>Suggested agent rules</h2><div class="today">No recurring problems in ${esc(project)}'s recent days, nothing to add. 🎉</div>`; return; }
+  card.innerHTML = `<h2>Suggested agent rules <span class="tag">FROM YOUR RECURRING MISTAKES</span></h2>
+    <div class="today" style="margin-bottom:12px">Add these to the file your agent reads at the start of every session, so it helps you keep the habit.${d.test_command ? ` Your test command: <code>${esc(d.test_command)}</code>.` : ""}</div>
+    ${d.rules.map((r, i) => `<label class="item" style="cursor:pointer"><input type="checkbox" data-rule="${i}" checked style="margin-top:4px;accent-color:var(--accent)">
+      <div><div class="it">${esc(r.rule)}</div><div class="meta"><span class="ptag">${esc(r.principle)}</span><span>seen on ${r.days} day(s), last ${fmtDay(r.last_seen)}</span></div></div></label>`).join("")}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+      ${d.root ? d.files.map(f => `<button class="btn primary" data-apply="${esc(f)}">Add to ${esc(f)}${d.has_block?.[f] ? " (update)" : ""}</button>`).join("") : `<span class="today">Project folder not found on this Mac.</span>`}
+      <button class="btn" id="rulescopy">Copy</button></div>`;
+  const chosen = () => [...card.querySelectorAll("[data-rule]")].filter(c => c.checked).map(c => d.rules[+c.dataset.rule].rule);
+  $("#rulescopy").onclick = () => { const t = chosen().map(r => "- " + r).join("\n"); try { navigator.clipboard.writeText(t).then(() => toast("Rules copied")); } catch { fallbackCopy(t, () => toast("Rules copied")); } };
+  card.querySelectorAll("[data-apply]").forEach(b => b.onclick = async () => {
+    const rules = chosen(); if (!rules.length) return toast("Select at least one rule");
+    if (!confirm(`Add ${rules.length} rule(s) to ${b.dataset.apply} in\n${d.root}?\n\nYour own text in that file is kept; Hindsight only updates its marked section.`)) return;
+    const r = await fetch("/api/rules/apply", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ project, file: b.dataset.apply, rules }) });
+    const res = await r.json(); r.ok ? toast("Written to " + res.written) : toast(res.error || "Could not write the file");
+  });
 }
 
 function openPicker() {

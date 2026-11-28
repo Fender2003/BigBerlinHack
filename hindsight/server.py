@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 from urllib.parse import parse_qs, urlparse
 
-from . import analytics, coach, store, voice
+from . import agent_rules, analytics, coach, store, voice
 from .schema import DIMENSIONS
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -140,6 +140,12 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/settings":
                 data = json.loads(body or b"{}")
                 return self._json(store.save_settings({"projects": data.get("projects", [])}, self.settings_path))
+            if path == "/api/rules/apply":
+                data = json.loads(body or b"{}")
+                written = agent_rules.apply_for_project(str(data.get("project", "")), str(data.get("file", "")),
+                                                        [str(x) for x in data.get("rules", [])][:20],
+                                                        store.load_reviews(self.reviews_path, self.labeled_path))
+                return self._json({"written": str(written)})
             if path == "/api/ask":
                 data = json.loads(body or b"{}")
                 names = set(data.get("projects") or [])
@@ -205,6 +211,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"error": "chdb not installed (uv pip install chdb)"}, 503)
             names = [p for p in (q.get("projects", [""])[0] or "").split(",") if p][:200]
             return self._json(analytics.insights(reviews, names))
+        if url.path == "/api/rules":
+            return self._json(agent_rules.for_project(q.get("project", [""])[0], reviews))
         if url.path == "/api/voice":
             return self._json({"gradium": voice.enabled()})
         if url.path == "/api/script":

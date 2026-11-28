@@ -149,3 +149,24 @@ def test_editor_signals_become_findings(tmp_path):
     assert "edited the agent's code by hand in 1 file(s)" in msgs
     assert "editor showed 2 error(s) at the end of the day" in msgs
     assert editor.findings(d.chats, date(2020, 1, 1), tmp_path) == []  # no tracking that day -> nothing
+
+
+def test_agent_rules_suggest_and_apply(tmp_path):
+    import pytest
+    from hindsight import agent_rules
+    rev = lambda day, fs: {"key": f"p@{day}", "project": "p", "day": day, "judgment": {"dimensions": {}}, "findings": fs}  # noqa: E731
+    reviews = [rev("2026-11-26", ["[-] design: one turn changed 450 lines (hard to review) (chat A T1)",
+                                  "[+] verification: test run passed: cd app && .venv/bin/python -m pytest -q (chat A T2)"]),
+               rev("2026-11-27", ["[-] design: one turn changed 600 lines (hard to review) (chat A T0)",
+                                  "[-] security: risky command run: git push --force (chat A T3)"])]
+    assert agent_rules.test_command(reviews) == ".venv/bin/python -m pytest -q"
+    rules = agent_rules.suggest(reviews)
+    assert [r["principle"] for r in rules] == ["Small changes", "Safe commands"]
+    (tmp_path / "CLAUDE.md").write_text("# My project\nKeep this line.\n")
+    agent_rules.apply(str(tmp_path), "CLAUDE.md", rules)
+    agent_rules.apply(str(tmp_path), "CLAUDE.md", rules[:1])  # second run replaces the block
+    text = (tmp_path / "CLAUDE.md").read_text()
+    assert text.startswith("# My project\nKeep this line.\n") and text.count(agent_rules.START) == 1
+    assert "Keep changes small" in text and "destructive commands" not in text
+    with pytest.raises(ValueError):
+        agent_rules.apply(str(tmp_path), "../evil.md", rules)

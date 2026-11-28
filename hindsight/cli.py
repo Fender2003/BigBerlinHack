@@ -2,7 +2,7 @@
 
 Data + training:   packets, synth, label, export, job-description
 Evaluation:        eval, compare
-Offline use:       days, review, today, serve, sql
+Offline use:       days, review, today, serve, sql, rules
 """
 from __future__ import annotations
 
@@ -166,6 +166,31 @@ def cmd_today(a):
     print(json.dumps(today(store.load_reviews(), a.project, store.load_settings()), ensure_ascii=False))
 
 
+def cmd_rules(a):
+    from . import agent_rules
+    reviews = store.load_reviews()
+    project = a.project or (reviews[-1]["project"] if reviews else None)
+    if not project:
+        sys.exit("no reviews yet")
+    info = agent_rules.for_project(project, reviews)
+    if a.json:
+        print(json.dumps(info))
+        return
+    if not info["rules"]:
+        print(f"No recurring problems in {project}'s recent days: nothing to suggest.")
+        return
+    filename = a.file or info["files"][0]
+    print(f"Suggested working agreements for {project} ({filename} in {info['root'] or '?'}):\n")
+    for r in info["rules"]:
+        print(f"  - [{r['principle']}, seen on {r['days']} day(s)] {r['rule']}")
+    if a.apply:
+        chosen = [info["rules"][i]["rule"] for i in a.only if 0 <= i < len(info["rules"])] if a.only else [r["rule"] for r in info["rules"]]
+        path = agent_rules.apply_for_project(project, filename, chosen, reviews)
+        print(f"\nwritten -> {path}")
+    else:
+        print(f"\nAdd them with: hindsight rules --project {project} --file {filename} --apply")
+
+
 def cmd_sql(a):
     from . import analytics
     if not analytics.available():
@@ -258,6 +283,14 @@ def main(argv=None):
     s = sub.add_parser("today", help="print today's stored review(s) as JSON (no model call)")
     s.add_argument("--project", help="one project (falls back to its latest day)")
     s.set_defaults(fn=cmd_today)
+
+    s = sub.add_parser("rules", help="suggest CLAUDE.md / AGENTS.md working agreements from your recurring mistakes")
+    s.add_argument("--project")
+    s.add_argument("--file", choices=["CLAUDE.md", "AGENTS.md"])
+    s.add_argument("--apply", action="store_true", help="write them into a marked block in the project's file")
+    s.add_argument("--only", type=int, nargs="*", default=[], help="indexes of the suggestions to write (default: all)")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_rules)
 
     s = sub.add_parser("sql", help="read-only ClickHouse SQL (chDB) over your review history, e.g. "
                                    "\"SELECT project, avg(day_score) FROM reviews GROUP BY project\"")

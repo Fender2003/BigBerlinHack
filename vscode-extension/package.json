@@ -2,7 +2,7 @@
   "name": "hindsight-review",
   "displayName": "Hindsight",
   "description": "Offline daily review of how you work with AI coding agents: prompt craft, design, debugging, verification and security, judged against engineering and Claude Code principles by a small local model.",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "publisher": "hindsight",
   "license": "MIT",
   "engines": {
@@ -54,11 +54,6 @@
         "command": "hindsight.digest",
         "title": "Hindsight: Your week (weekly report)",
         "icon": "$(calendar)"
-      },
-      {
-        "command": "hindsight.ask",
-        "title": "Hindsight: Ask your history",
-        "icon": "$(comment-discussion)"
       }
     ],
     "configuration": {
@@ -126,11 +121,6 @@
           "command": "hindsight.reviewNow",
           "when": "view == hindsight.today",
           "group": "navigation@1"
-        },
-        {
-          "command": "hindsight.ask",
-          "when": "view == hindsight.today",
-          "group": "navigation@2"
         },
         {
           "command": "hindsight.digest",

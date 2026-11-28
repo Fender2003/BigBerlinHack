@@ -10,7 +10,7 @@ Everything stays on your machine: the view reads from `hindsight serve` on 127.0
 Install:
 
 ```bash
-npx @vscode/vsce package --allow-missing-repository --skip-license && code --install-extension hindsight-review-0.7.2.vsix
+npx @vscode/vsce package --allow-missing-repository --skip-license && code --install-extension hindsight-review-0.7.3.vsix
 ```
 
 **Live nudges (on by default).** While you work, the extension follows your Claude Code / Codex session logs for the

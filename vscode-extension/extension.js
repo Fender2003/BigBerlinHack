@@ -257,20 +257,27 @@ async function showDigest() {
   digestPanel.reveal();
 }
 
-// Ask your history (ClickHouse + coach, offline). The answer can be read aloud with Gradium when it is configured.
-async function askHistory() {
-  const question = await vscode.window.showInputBox({ title: "Ask Hindsight", prompt: "Ask about your history",
-    placeHolder: "e.g. my most common mistake this month? · is my security getting better? · which project am I best at?" });
-  if (!question) return;
-  let out;
-  try { out = JSON.parse(await runCli(["ask", question, "--json"], 120000)); }
-  catch (e) { vscode.window.showErrorMessage(`Hindsight: ${e.message.slice(0, 200)}`); return; }
-  const pick = await vscode.window.showInformationMessage(out.answer, "Read aloud", "Ask again");
-  if (pick === "Read aloud") {
-    const f = path.join(os.tmpdir(), `hindsight-answer-${Date.now()}.wav`);
-    try { await runCli(["speak", out.answer, "--out", f], 60000); execFile("afplay", [f], () => fs.unlink(f, () => {})); }
-    catch { if (process.platform === "darwin") execFile("say", [out.answer.slice(0, 600)], () => {}); }
-  } else if (pick === "Ask again") askHistory();
+// Suggested agent rules (CLAUDE.md / AGENTS.md) from your recurring mistakes; offline, via the hindsight CLI.
+async function agentRules(view) {
+  const project = view.last?.project || pickedProject || workspaceProject();
+  if (!project) return;
+  let info;
+  try { info = JSON.parse(await runCli(["rules", "--project", project, "--json"], 120000)); }
+  catch (e) { vscode.window.showErrorMessage(`Hindsight rules: ${e.message.slice(0, 200)}`); return; }
+  if (!info.rules.length) { vscode.window.showInformationMessage(`No recurring problems in ${project}'s recent days: nothing to add.`); return; }
+  if (!info.root) { vscode.window.showWarningMessage(`Could not find ${project}'s folder on this machine.`); return; }
+  const picks = await vscode.window.showQuickPick(info.rules.map((r, i) => ({ label: r.rule, description: `${r.principle} · ${r.days} day(s)`, picked: true, i })),
+    { canPickMany: true, title: `Working agreements for ${project}`, placeHolder: "Pick the rules your agent should follow" });
+  if (!picks?.length) return;
+  const file = info.files.length > 1 ? await vscode.window.showQuickPick(info.files, { title: "Which file does your agent read?" }) : info.files[0];
+  if (!file) return;
+  const ok = await vscode.window.showWarningMessage(`Add ${picks.length} rule(s) to ${file} in ${info.root}? Your own text is kept; Hindsight only updates its marked section.`, { modal: true }, "Add");
+  if (ok !== "Add") return;
+  try {
+    await runCli(["rules", "--project", project, "--file", file, "--apply", "--only", ...picks.map((p) => String(p.i))], 120000);
+    const doc = await vscode.workspace.openTextDocument(path.join(info.root, file));
+    vscode.window.showTextDocument(doc, { preview: true });
+  } catch (e) { vscode.window.showErrorMessage(`Hindsight rules: ${e.message.slice(0, 200)}`); }
 }
 
 function weekKey(d = new Date()) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7;
@@ -413,7 +420,6 @@ function activate(context) {
     vscode.window.registerWebviewViewProvider("hindsight.today", view),
     vscode.commands.registerCommand("hindsight.showToday", () => vscode.commands.executeCommand("hindsight.today.focus")),
     vscode.commands.registerCommand("hindsight.refresh", () => view.refresh()),
-    vscode.commands.registerCommand("hindsight.ask", askHistory),
     vscode.commands.registerCommand("hindsight.rules", () => agentRules(view)),
     vscode.commands.registerCommand("hindsight.digest", showDigest),
     vscode.commands.registerCommand("hindsight.reviewNow", reviewNow),

@@ -21,3 +21,4 @@
 | 2026-11-28 19:01 | cancelled #2/#3: stuck on distil's launcher ("Lost the SkyPilot API server") for 30 min; distil team said retry | `7f6476ba…`, `22b4a29a…` | |
 | 2026-11-28 19:02 | **training #2 retry: Qwen3.5-2B** | `8895678e-0cb9-41c6-85c9-88db45b66958` | |
 | 2026-11-28 19:02 | **training #3 retry: Qwen3.5-4B** | `5a743bf6-5b0d-44ba-996f-54d9dfc14ce9` | |
+| 2026-11-28 20:39 | retry #2 after distil fixed their launcher | 2B `bd604edb-48bf-4ae4-a641-e0774c8496a8`, 4B `525c0cb8-1369-4bbe-b100-9accb3e0d2df` | |

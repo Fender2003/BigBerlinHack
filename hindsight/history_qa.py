@@ -19,26 +19,21 @@ DIM_WORDS = [("prompt_craft", r"prompt"), ("design", r"design|architect"), ("deb
              ("verification", r"verif|testing quality"), ("security", r"secur|secret|safe")]
 
 # Fixed statements; every value is a query parameter. {projects:String} = chosen projects joined by ASCII 31 ('' = all).
-P = "(has(splitByChar(char(31), {projects:String}), project) OR {projects:String} = '')"
 SQL = {
     "mistakes": "SELECT kind, dimension, count() AS times, uniqExact(day) AS days FROM findings "
-                "WHERE positive = 0 AND day BETWEEN {start:Date} AND {end:Date} AND " + P +
-                " GROUP BY kind, dimension ORDER BY times DESC LIMIT 3",
+                "WHERE positive = 0 AND day BETWEEN {start:Date} AND {end:Date} AND (has(splitByChar(char(31), {projects:String}), project) OR {projects:String} = '') GROUP BY kind, dimension ORDER BY times DESC LIMIT 3",
     "strengths": "SELECT kind, dimension, count() AS times FROM findings "
-                 "WHERE positive = 1 AND day BETWEEN {start:Date} AND {end:Date} AND " + P +
-                 " GROUP BY kind, dimension ORDER BY times DESC LIMIT 3",
+                 "WHERE positive = 1 AND day BETWEEN {start:Date} AND {end:Date} AND (has(splitByChar(char(31), {projects:String}), project) OR {projects:String} = '') GROUP BY kind, dimension ORDER BY times DESC LIMIT 3",
     "projects": "SELECT project, round(avg(day_score)) AS score, count() AS days FROM reviews "
-                "WHERE day_score IS NOT NULL AND day BETWEEN {start:Date} AND {end:Date} AND " + P +
-                " GROUP BY project ORDER BY score DESC, days DESC LIMIT 3",
+                "WHERE day_score IS NOT NULL AND day BETWEEN {start:Date} AND {end:Date} AND (has(splitByChar(char(31), {projects:String}), project) OR {projects:String} = '') GROUP BY project ORDER BY score DESC, days DESC LIMIT 3",
     "testing": "SELECT countIf(test_runs > 0) AS tested, count() AS coding, sum(test_runs) AS runs FROM reviews "
-               "WHERE lines_changed > 0 AND day BETWEEN {start:Date} AND {end:Date} AND " + P,
+               "WHERE lines_changed > 0 AND day BETWEEN {start:Date} AND {end:Date} AND (has(splitByChar(char(31), {projects:String}), project) OR {projects:String} = '')",
     "areas": "SELECT round(avg(day_score)) AS day_score, round(avg(prompt_craft), 2) AS prompt_craft, "
              "round(avg(design), 2) AS design, round(avg(debugging), 2) AS debugging, "
              "round(avg(verification), 2) AS verification, round(avg(security), 2) AS security, count() AS days "
-             "FROM reviews WHERE day BETWEEN {start:Date} AND {end:Date} AND " + P,
+             "FROM reviews WHERE day BETWEEN {start:Date} AND {end:Date} AND (has(splitByChar(char(31), {projects:String}), project) OR {projects:String} = '')",
     "weekday": "SELECT dateName('weekday', any(day)) AS weekday, round(avg(day_score)) AS score, count() AS days FROM reviews "
-               "WHERE day_score IS NOT NULL AND day BETWEEN {start:Date} AND {end:Date} AND " + P +
-               " GROUP BY toDayOfWeek(day) HAVING days >= 2 ORDER BY score DESC LIMIT 1",
+               "WHERE day_score IS NOT NULL AND day BETWEEN {start:Date} AND {end:Date} AND (has(splitByChar(char(31), {projects:String}), project) OR {projects:String} = '') GROUP BY toDayOfWeek(day) HAVING days >= 2 ORDER BY score DESC LIMIT 1",
 }
 
 

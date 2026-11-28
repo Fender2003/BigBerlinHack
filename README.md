@@ -147,6 +147,14 @@ hindsight sql "SELECT kind, count() AS times FROM findings WHERE positive = 0 GR
 hindsight sql "SELECT toDayOfWeek(day) AS dow, round(avg(day_score)) FROM reviews GROUP BY dow ORDER BY dow"
 ```
 
+## Talk to your history (Gradium + ClickHouse)
+
+Open **🎙 Ask Hindsight** on the dashboard and ask out loud: *"What's my most common mistake this month?"*,
+*"Is my security getting better?"*, *"Which project am I best at?"*, *"How often did I run tests last week?"*.
+Gradium turns speech into text; Hindsight maps the question to one of a set of fixed, parameterised **ClickHouse (chDB)**
+queries over every stored review (time window, project, area); the answer is spoken back by Gradium and the SQL is shown
+under it. Questions about today's review or what to focus on are answered by the rule-based coach. No model involved.
+
 ## Voice (Gradium)
 
 Click **🔊 Listen** on any day report (dashboard or VS Code) to hear it, or open **🎙 Ask Hindsight** and ask

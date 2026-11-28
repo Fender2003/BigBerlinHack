@@ -381,7 +381,10 @@ function activate(context) {
     vscode.commands.registerCommand("hindsight.rules", () => agentRules(view)),
     vscode.commands.registerCommand("hindsight.digest", showDigest),
     vscode.commands.registerCommand("hindsight.reviewNow", reviewNow),
-    vscode.commands.registerCommand("hindsight.openDashboard", () => vscode.env.openExternal(vscode.Uri.parse(cfg("serverUrl")))),
+    vscode.commands.registerCommand("hindsight.openDashboard", () => {
+      try { vscode.env.openExternal(vscode.Uri.parse(localUrl(cfg("serverUrl")).toString())); }
+      catch (e) { vscode.window.showErrorMessage(`Hindsight: ${e.message}`); }
+    }),
   );
   loadToday().then((d) => updateStatus(status, d)).catch(() => {});
   startLiveCoach(context, status);

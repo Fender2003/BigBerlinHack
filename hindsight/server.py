@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import secrets
 from collections import defaultdict
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -50,32 +51,82 @@ def _day_score(r: Dict[str, Any]) -> int | None:
     return None if o is None else round(o * 20)
 
 
+ALLOWED_HOSTS = {"127.0.0.1", "localhost", "[::1]"}
+MAX_BODY = 2_000_000  # bytes, for the voice endpoint
+
+
+def _csp(nonce: str) -> str:
+    return ("default-src 'none'; "
+            f"script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self' data:; "
+            "connect-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+
+
 class Handler(BaseHTTPRequestHandler):
+    """Read-only JSON API + one HTML page. Local only: other Host headers are refused (DNS-rebinding guard)."""
     reviews_path = store.REVIEWS
     labeled_path = store.LABELED
     runs_path = store.RUNS
+    server_version = "hindsight"
+    sys_version = ""
 
     def log_message(self, fmt, *args):  # keep the terminal quiet
         pass
 
-    def _send(self, body: bytes, ctype: str, status: int = 200):
+    def _send(self, body: bytes, ctype: str, status: int = 200, csp: str = "default-src 'none'; frame-ancestors 'none'"):
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Security-Policy", csp)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
         self.end_headers()
         self.wfile.write(body)
+
+    def _host_ok(self) -> bool:
+        host = (self.headers.get("Host") or "").strip().lower()
+        name = host.rsplit(":", 1)[0] if not host.startswith("[") else host.split("]")[0] + "]"
+        if name not in ALLOWED_HOSTS:
+            self._json({"error": "forbidden host"}, 403)
+            return False
+        return True
+
+    def _same_origin(self) -> bool:
+        """State-changing requests must come from our own page (blocks cross-site POSTs)."""
+        origin = self.headers.get("Origin")
+        if origin is None:
+            return True  # same-origin fetches from older browsers / CLI tools
+        try:
+            o = urlparse(origin)
+        except ValueError:
+            return False
+        return o.scheme == "http" and (o.hostname or "") in {"127.0.0.1", "localhost", "::1"}
+
+    def do_HEAD(self):  # noqa: N802
+        self._json({"error": "method not allowed"}, 405)
+
+    def do_PUT(self):  # noqa: N802
+        self._json({"error": "method not allowed"}, 405)
+
+    do_DELETE = do_PATCH = do_PUT
 
     def _json(self, data: Any, status: int = 200):
         self._send(json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8", status)
 
     def do_GET(self):  # noqa: N802
+        if not self._host_ok():
+            return
         url = urlparse(self.path)
         q = parse_qs(url.query)
         reviews = store.load_reviews(self.reviews_path, self.labeled_path,
                                      include_teacher=q.get("teacher", ["1"])[0] != "0")
         if url.path in ("/", "/index.html"):
-            return self._send((WEB / "index.html").read_bytes(), "text/html; charset=utf-8")
+            nonce = secrets.token_urlsafe(16)
+            html = (WEB / "index.html").read_text(encoding="utf-8").replace("<script>", f'<script nonce="{nonce}">')
+            return self._send(html.encode(), "text/html; charset=utf-8", csp=_csp(nonce))
         if url.path == "/api/reviews":
             project = q.get("project", [None])[0]
             return self._json([r for r in reviews if project in (None, r["project"])])

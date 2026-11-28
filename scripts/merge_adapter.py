@@ -13,12 +13,19 @@ The base for the "before" numbers is mlx-community/Qwen3.5-2B-4bit (same 4-bit M
 """
 import argparse
 
+# Pinned Hugging Face revisions (supply-chain safety: a moved "main" branch cannot change what we merge into).
+PINNED = {
+    "Qwen/Qwen3.5-2B": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+    "Qwen/Qwen3.5-4B": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+}
+
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", required=True)
     ap.add_argument("--adapter", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--revision", help="Hugging Face commit to load (default: pinned for known bases; ignored for local folders)")
     a = ap.parse_args()
 
     import torch
@@ -27,19 +34,23 @@ def main():
 
     # Qwen3.5 small models are vision-language (Qwen3_5ForConditionalGeneration): load them with the
     # image-text class so the saved checkpoint keeps the layout mlx_lm.convert expects.
-    arch = (AutoConfig.from_pretrained(a.base).architectures or [""])[0]
+    import os
+    rev = None if os.path.isdir(a.base) else (a.revision or PINNED.get(a.base))
+    if rev is None and not os.path.isdir(a.base):
+        raise SystemExit(f"pass --revision <commit sha> for {a.base}: unpinned downloads are refused")
+    arch = (AutoConfig.from_pretrained(a.base, revision=rev).architectures or [""])[0]
     if "ConditionalGeneration" in arch:
         from transformers import AutoModelForImageTextToText as Auto
     else:
         Auto = AutoModelForCausalLM
-    model = Auto.from_pretrained(a.base, torch_dtype=torch.bfloat16)
+    model = Auto.from_pretrained(a.base, revision=rev, torch_dtype=torch.bfloat16)
     model = PeftModel.from_pretrained(model, a.adapter).merge_and_unload()
     model.save_pretrained(a.out)
-    AutoTokenizer.from_pretrained(a.base).save_pretrained(a.out)
+    AutoTokenizer.from_pretrained(a.base, revision=rev).save_pretrained(a.out)
     try:
-        AutoProcessor.from_pretrained(a.base).save_pretrained(a.out)
-    except Exception:  # noqa: BLE001 - text-only bases have no processor
-        pass
+        AutoProcessor.from_pretrained(a.base, revision=rev).save_pretrained(a.out)
+    except (OSError, ValueError) as exc:  # text-only bases have no processor
+        print(f"no processor saved ({exc.__class__.__name__}); text-only base")
     print(f"merged model -> {a.out}")
 
 

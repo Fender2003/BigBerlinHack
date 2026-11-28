@@ -1,0 +1,35 @@
+# Security
+
+Hindsight reads private data (your AI coding sessions), so it is built to keep that data on your machine.
+
+## Design
+
+- **Local only.** `hindsight serve` binds to `127.0.0.1`, refuses any other `Host` header (DNS-rebinding guard),
+  rejects non-GET methods except the same-origin voice endpoint, and sends a strict Content-Security-Policy
+  (per-request script nonce, `default-src 'none'`, `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`,
+  `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer`.
+- **Redaction before anything leaves the parser.** API keys, tokens, JWTs, private keys, `*_API_KEY=` style
+  assignments, emails and your home path are masked (`hindsight/redact.py`) before a packet is built.
+- **The model cannot invent evidence.** Every score must carry a quote found verbatim in the packet, otherwise the
+  score is dropped (`hindsight/schema.py`).
+- **No shell interpolation.** Subprocesses (VS Code extension) use `execFile` with argument lists; the extension only
+  talks to `127.0.0.1` and its webview has a CSP with a per-render nonce.
+- **Pinned supply chain.** `requirements.txt` / `requirements-local.txt` pin every dependency; Hugging Face base models
+  are loaded at pinned commit SHAs (`scripts/merge_adapter.py`).
+- **Secrets stay out of git.** `.env` and all generated data (`data/**`, `runs/`, `models/`) are git-ignored.
+
+## Optional online features
+
+Teacher labelling (Nebius) and voice (Gradium) are opt-in, use keys from `.env`, and only ever receive redacted text.
+
+## Checks we run
+
+```bash
+uvx semgrep scan --config p/python --config p/javascript --config p/secrets --config p/security-audit --metrics=off .
+uvx bandit -r hindsight scripts
+uvx pip-audit -r requirements.txt -r requirements-local.txt
+```
+
+## Reporting
+
+Open a private security advisory on the GitHub repository.

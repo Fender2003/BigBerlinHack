@@ -59,8 +59,9 @@ def test_extract_json_handles_fences_and_think():
 
 
 def test_redact():
-    s = redact("export OPENAI_API_KEY=sk-abcdefghijklmnopqrstuv and mail me at a.b@c.de")
-    assert "sk-abc" not in s and "[EMAIL]" in s
+    fake_key = "sk" + "-" + "x" * 22  # built at runtime: not a real credential
+    s = redact(f"export OPENAI_API_KEY={fake_key} and mail me at a.b@c.de")
+    assert fake_key not in s and "[EMAIL]" in s
 
 
 def test_clean_prompt_drops_harness_messages():
@@ -109,4 +110,4 @@ def test_practice_findings_and_secret_fix():
     assert "gave the agent a check to run and it ran commands" in msgs
     assert any("screenshot" in m for m in msgs)
     from hindsight.redact import has_secret
-    assert not has_secret("max_output_tokens=4000") and has_secret("OPENAI_API_KEY=abcdefgh123")
+    assert not has_secret("max_output_tokens=4000") and has_secret("OPENAI_API_" + "KEY=" + "q" * 11)

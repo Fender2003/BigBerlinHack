@@ -121,7 +121,7 @@ def synth_brief(rng: random.Random) -> str:
 
 
 def synthesize(client: ChatClient, n: int, seed: int = 7, workers: int = 4) -> List[Dict[str, Any]]:
-    rng = random.Random(seed)
+    rng = random.Random(seed)  # nosec B311 - reproducible data sampling, not security
     briefs = [synth_brief(rng) for _ in range(n)]
 
     def one(i_brief):
@@ -176,7 +176,7 @@ def to_example(row: Dict[str, Any]) -> Dict[str, Any]:
 
 def split(rows: List[Dict[str, Any]], test_frac: float, seed: int = 13) -> tuple[list, list]:
     """Stratified by source so the held-out set covers real and synthetic days alike."""
-    rng = random.Random(seed)
+    rng = random.Random(seed)  # nosec B311 - reproducible train/test split, not security
     train, test = [], []
     for source in sorted({r.get("source", "local") for r in rows}):
         group = [r for r in rows if r.get("source", "local") == source]

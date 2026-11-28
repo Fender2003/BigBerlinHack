@@ -54,3 +54,31 @@ def test_server_endpoints(tmp_path):
         assert json.loads(get("/api/today"))["reviews"]
     finally:
         httpd.shutdown()
+
+
+def test_server_rejects_foreign_host_and_sets_headers(tmp_path):
+    import http.client
+
+    class H(Handler):
+        reviews_path, labeled_path, runs_path = tmp_path / "r.jsonl", tmp_path / "l.jsonl", tmp_path / "runs"
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        c = http.client.HTTPConnection("127.0.0.1", port)
+        c.request("GET", "/api/reviews", headers={"Host": "evil.example:80"})
+        assert c.getresponse().status == 403  # DNS-rebinding guard
+        c = http.client.HTTPConnection("127.0.0.1", port)
+        c.request("GET", "/")
+        r = c.getresponse()
+        csp = r.getheader("Content-Security-Policy")
+        body = r.read().decode()
+        assert r.status == 200 and "script-src 'nonce-" in csp and r.getheader("X-Frame-Options") == "DENY"
+        nonce = csp.split("'nonce-")[1].split("'")[0]
+        assert f'<script nonce="{nonce}">' in body
+        c = http.client.HTTPConnection("127.0.0.1", port)
+        c.request("DELETE", "/api/reviews")
+        assert c.getresponse().status == 405
+    finally:
+        httpd.shutdown()

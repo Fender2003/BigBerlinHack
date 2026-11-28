@@ -169,9 +169,10 @@ class Tailer {
       const off = this.offsets.get(file);
       if (st.size < off) { this.offsets.set(file, 0); this.buf.delete(file); continue; }  // truncated / rotated
       if (st.size === off) continue;
-      const len = Math.min(st.size - off, 8 * 1024 * 1024), b = Buffer.alloc(len);
-      const fd = fs.openSync(file, "r"); fs.readSync(fd, b, 0, len, off); fs.closeSync(fd);
-      this.offsets.set(file, off + len);
+      const len = Math.min(st.size - off, 8 * 1024 * 1024);
+      const b = readLogChunk(file, this.home, off, len);
+      if (!b) continue;
+      this.offsets.set(file, off + b.length);
       const lines = ((this.buf.get(file) || "") + b.toString("utf8")).split("\n"); this.buf.set(file, lines.pop());
       const silent = first && st.mtimeMs < this.started;
       for (const line of lines) {
@@ -193,10 +194,25 @@ class Tailer {
 
 function inside(dir, ws) { if (!dir) return false; const d = path.resolve(dir); return d === ws || d.startsWith(ws + path.sep); }
 
+// The only place a file is opened. The path is re-validated here and only the validated real path is opened,
+// read-only and with O_NOFOLLOW (a symlink swapped in after the check is refused).
+function readLogChunk(file, home, offset, length) {
+  const safe = safeLogPath(file, home);
+  if (!safe || length <= 0) return null;
+  const flags = fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0);
+  let fd;
+  try {
+    fd = fs.openSync(safe, flags);
+    const b = Buffer.alloc(Math.min(length, 8 * 1024 * 1024));
+    const n = fs.readSync(fd, b, 0, b.length, offset);
+    return b.subarray(0, n);
+  } catch { return null; } finally { if (fd !== undefined) fs.closeSync(fd); }
+}
+
 function readCodexCwd(file, home) {
-  if (!safeLogPath(file, home)) return "";
-  try { const fd = fs.openSync(file, "r"); const b = Buffer.alloc(64 * 1024); const n = fs.readSync(fd, b, 0, b.length, 0); fs.closeSync(fd);
-    const first = b.slice(0, n).toString("utf8").split("\n")[0]; return JSON.parse(first)?.payload?.cwd || ""; } catch { return ""; }
+  const b = readLogChunk(file, home, 0, 64 * 1024);
+  if (!b) return "";
+  try { return JSON.parse(b.toString("utf8").split("\n")[0])?.payload?.cwd || ""; } catch { return ""; }
 }
 
 module.exports = { Coach, Tailer, NUDGES };

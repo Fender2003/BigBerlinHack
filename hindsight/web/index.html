@@ -518,6 +518,14 @@ const METRICS = [
   ["median_seconds", "median seconds per day", -1],
 ];
 const rank = (n) => /^base/i.test(n) ? 0 : /^teacher/i.test(n) ? 2 : 1;
+// Plain-language names for eval runs (file names stay as they are).
+function runLabel(n) {
+  if (/^base/i.test(n)) return "Base Qwen3.5 (untrained)";
+  let m = /^teacher-glm-run(\d+)/i.exec(n); if (m) return `GLM-5.3, data writer (run ${m[1]})`;
+  if (/^teacher$/i.test(n)) return "DeepSeek re-check (answer key)";
+  if (/^hindsight|tuned|^student/i.test(n)) return `Fine-tuned: ${n}`;
+  return n;
+}
 
 function renderEval() {
   const runs = state.runs.slice().sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
@@ -535,7 +543,7 @@ function renderEval() {
   let y = 6, svg = "";
   for (const [k, l] of keys) {
     svg += `<text x="0" y="${y + 12}" style="fill:var(--muted);font-size:12px">${l}</text>`;
-    for (const r of runs) { const v = r.metrics[k] ?? 0; svg += `<rect x="150" y="${y}" width="${Math.max(2, v * (W - 220))}" height="12" rx="6" fill="${pal[rank(r.name)]}"><title>${esc(r.name)}: ${v}</title></rect><text x="${158 + v * (W - 220)}" y="${y + 11}">${Math.round(v * 100)}%</text>`; y += 18; }
+    for (const r of runs) { const v = r.metrics[k] ?? 0; svg += `<rect x="150" y="${y}" width="${Math.max(2, v * (W - 220))}" height="12" rx="6" fill="${pal[rank(r.name)]}"><title>${esc(runLabel(r.name))}: ${v}</title></rect><text x="${158 + v * (W - 220)}" y="${y + 11}">${Math.round(v * 100)}%</text>`; y += 18; }
     y += 12;
   }
   let examples = "";
@@ -545,16 +553,16 @@ function renderEval() {
     examples = base.predictions.slice(0, 40).map(pa => { const pb = bm.get(pa.key); if (!pb) return "";
       return `<details><summary>${esc(pa.key)} <span class="quote">(${esc(pa.source)})</span></summary><div class="ex"><div class="col"><b>${esc(base.name)}</b>${col(pa)}</div><div class="col"><b>${esc(tuned.name)}</b>${col(pb)}</div></div></details>`; }).join("");
   }
-  $("#app").innerHTML = `<h1>Base vs fine-tuned</h1><div class="sub">Same held-out days, scored against the teacher without any LLM judge</div>
+  $("#app").innerHTML = `<h1>Base vs fine-tuned</h1><div class="sub">Every model reviews the same 56 held-out days; each review is checked against DeepSeek's answer key by code, no AI judge</div>
     <div class="grid g-top">
       <div class="card"><h2>Useful score rate</h2><div class="ringwrap">${ring(pct(tuned) ?? pct(base), 136)}
-        <div><div class="today">${tuned ? esc(tuned.name) : "fine-tuned: not evaluated yet"}</div>
+        <div><div class="today">${tuned ? esc(runLabel(tuned.name)) : "Fine-tuned model: not evaluated yet"}</div>
         ${base ? `<span class="chip grey">base ${pct(base)}</span>` : ""} ${teacher ? `<span class="chip grey">teacher ${pct(teacher)}</span>` : ""}
         <div class="today">share of the teacher's scores reproduced,<br>grounded in a verbatim quote, within 1 point</div></div></div></div>
       <div class="card"><h2>At a glance</h2><svg viewBox="0 0 ${W} ${y}" width="100%">${svg}</svg>
-        <div class="legend">${runs.map(r => `<span><i style="background:${pal[rank(r.name)]}"></i>${esc(r.name)}</span>`).join("")}</div></div>
+        <div class="legend">${runs.map(r => `<span><i style="background:${pal[rank(r.name)]}"></i>${esc(runLabel(r.name))}</span>`).join("")}</div></div>
     </div>
-    <div class="card" style="margin-bottom:28px"><h2>Held-out metrics</h2><table><thead><tr><th>metric</th>${runs.map(r => `<th>${esc(r.name)}<br><span class="quote" style="font-style:normal">${esc(r.model || "")}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="card" style="margin-bottom:28px"><h2>Held-out metrics</h2><table><thead><tr><th>metric</th>${runs.map(r => `<th>${esc(runLabel(r.name))}<br><span class="quote" style="font-style:normal">${esc(r.name)}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
     ${examples ? `<div class="card"><h2>Per day: base vs fine-tuned</h2>${examples}</div>` : ""}`;
 }
 load();

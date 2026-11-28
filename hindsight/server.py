@@ -32,11 +32,22 @@ def summary(reviews: List[Dict[str, Any]]) -> Dict[str, Any]:
     return {"projects": sorted(out, key=lambda x: x["last"], reverse=True), "dimensions": DIMENSIONS}
 
 
-def today(reviews: List[Dict[str, Any]]) -> Dict[str, Any]:
+def today(reviews: List[Dict[str, Any]], project: str | None = None) -> Dict[str, Any]:
+    """Today's reviews (optionally one project's); if none, the latest review (of that project if it has any)."""
     t = date.today().isoformat()
-    todays = [r for r in reviews if r["day"] == t]
-    latest = todays or (reviews[-1:] if reviews else [])
-    return {"today": t, "is_today": bool(todays), "reviews": latest}
+    pool = [r for r in reviews if r["project"] == project] if project else reviews
+    if project and not pool:
+        pool = reviews
+        project = None
+    todays = [r for r in pool if r["day"] == t]
+    latest = todays or (pool[-1:] if pool else [])
+    history = [{"day": r["day"], "score": _day_score(r)} for r in pool][-14:] if project else []
+    return {"today": t, "is_today": bool(todays), "project": project, "reviews": latest, "history": history}
+
+
+def _day_score(r: Dict[str, Any]) -> int | None:
+    o = store.overall(r["judgment"])
+    return None if o is None else round(o * 20)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -71,7 +82,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/summary":
             return self._json(summary(reviews))
         if url.path == "/api/today":
-            return self._json(today(reviews))
+            return self._json(today(reviews, q.get("project", [None])[0]))
         if url.path == "/api/runs":
             return self._json(store.load_runs(self.runs_path))
         return self._json({"error": "not found"}, 404)

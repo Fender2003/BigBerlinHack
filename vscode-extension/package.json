@@ -1,26 +1,94 @@
 {
   "name": "hindsight-review",
-  "displayName": "Hindsight: today's review",
-  "description": "Shows today's offline Hindsight review of your AI coding sessions (prompt craft, design, debugging, verification, security).",
-  "version": "0.1.0",
+  "displayName": "Hindsight",
+  "description": "Offline daily review of how you work with AI coding agents: prompt craft, design, debugging, verification and security, judged against engineering and Claude Code principles by a small local model.",
+  "version": "0.2.0",
   "publisher": "hindsight",
   "license": "MIT",
-  "engines": { "vscode": "^1.80.0" },
-  "categories": ["Other"],
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
   "main": "./extension.js",
-  "activationEvents": ["onStartupFinished"],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "commands": [
-      { "command": "hindsight.showToday", "title": "Hindsight: Show today's review" },
-      { "command": "hindsight.reviewNow", "title": "Hindsight: Review today now (local model)" },
-      { "command": "hindsight.openDashboard", "title": "Hindsight: Open dashboard" }
+      {
+        "command": "hindsight.showToday",
+        "title": "Hindsight: Show today's review",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "hindsight.refresh",
+        "title": "Hindsight: Refresh",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "hindsight.reviewNow",
+        "title": "Hindsight: Review today now (local model)",
+        "icon": "$(play)"
+      },
+      {
+        "command": "hindsight.openDashboard",
+        "title": "Hindsight: Open dashboard",
+        "icon": "$(graph)"
+      }
     ],
     "configuration": {
       "title": "Hindsight",
       "properties": {
-        "hindsight.serverUrl": { "type": "string", "default": "http://127.0.0.1:8765", "description": "URL of `hindsight serve` (local only)." },
-        "hindsight.cliPath": { "type": "string", "default": "hindsight", "description": "Path to the hindsight CLI, used when the server is not running." }
+        "hindsight.serverUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:8765",
+          "description": "URL of `hindsight serve` (local only)."
+        },
+        "hindsight.cliPath": {
+          "type": "string",
+          "default": "hindsight",
+          "description": "Path to the hindsight CLI, used when the server is not running."
+        }
       }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "hindsight",
+          "title": "Hindsight",
+          "icon": "media/hindsight.svg"
+        }
+      ]
+    },
+    "views": {
+      "hindsight": [
+        {
+          "type": "webview",
+          "id": "hindsight.today",
+          "name": "Today"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "hindsight.reviewNow",
+          "when": "view == hindsight.today",
+          "group": "navigation@1"
+        },
+        {
+          "command": "hindsight.refresh",
+          "when": "view == hindsight.today",
+          "group": "navigation@2"
+        },
+        {
+          "command": "hindsight.openDashboard",
+          "when": "view == hindsight.today",
+          "group": "navigation@3"
+        }
+      ]
     }
   }
 }

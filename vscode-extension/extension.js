@@ -1,113 +1,202 @@
-// Hindsight VS Code extension: shows today's offline review. No network calls beyond 127.0.0.1.
+// Hindsight VS Code extension: today's offline review in the sidebar (PromptyQ-style report card).
+// Talks only to 127.0.0.1 (`hindsight serve`) or runs the local `hindsight` CLI. No network beyond localhost.
 const vscode = require("vscode");
 const http = require("http");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const crypto = require("crypto");
 const { execFile } = require("child_process");
 
 const DIMS = ["prompt_craft", "design", "debugging", "verification", "security"];
+const LABEL = { prompt_craft: "Prompt craft", design: "Design", debugging: "Debugging", verification: "Verification", security: "Security" };
 
 function cfg(key) { return vscode.workspace.getConfiguration("hindsight").get(key); }
+function workspaceProject() { return vscode.workspace.workspaceFolders?.[0]?.name; }
 
 function fetchLocal(url) {
   return new Promise((resolve, reject) => {
     const u = new URL(url);
-    if (!["127.0.0.1", "localhost", "::1"].includes(u.hostname)) return reject(new Error("refusing non-local URL"));
-    http.get(u, { timeout: 3000 }, (res) => {
+    if (!["127.0.0.1", "localhost", "[::1]"].includes(u.hostname)) return reject(new Error("refusing non-local URL"));
+    const req = http.get(u, { timeout: 3000 }, (res) => {
       let body = "";
       res.on("data", (c) => (body += c));
       res.on("end", () => { try { resolve(JSON.parse(body)); } catch (e) { reject(e); } });
-    }).on("error", reject).on("timeout", function () { this.destroy(new Error("timeout")); });
+    });
+    req.on("error", reject);
+    req.on("timeout", () => req.destroy(new Error("timeout")));
   });
 }
 
-// Find the CLI: the setting if changed, else a .venv in the open workspace or the default repo checkout, else PATH.
+// Find the CLI: the setting if changed, else a .venv in the open workspace or the default checkout, else PATH.
 function resolveCli() {
-  const fs = require("fs"), path = require("path"), home = require("os").homedir();
-  const set = cfg("cliPath").replace(/^~(?=\/)/, home);
+  const home = os.homedir();
+  const set = (cfg("cliPath") || "hindsight").replace(/^~(?=\/)/, home);
   if (set !== "hindsight") return set;
   const roots = (vscode.workspace.workspaceFolders || []).map((f) => f.uri.fsPath).concat([path.join(home, "BigBerlinHack")]);
   for (const r of roots) { const c = path.join(r, ".venv", "bin", "hindsight"); if (fs.existsSync(c)) return c; }
   return set;
 }
 
-function runCli(args) {
+function runCli(args, timeout = 600000) {
   return new Promise((resolve, reject) => {
     const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-    const cli = resolveCli();
-    execFile(cli, args, { cwd, maxBuffer: 10 * 1024 * 1024, timeout: 600000 }, (err, stdout, stderr) =>
-      err ? reject(new Error(stderr || err.message)) : resolve(stdout));
+    execFile(resolveCli(), args, { cwd, maxBuffer: 20 * 1024 * 1024, timeout }, (err, stdout, stderr) =>
+      err ? reject(new Error((stderr || err.message).trim().split("\n").slice(-3).join(" "))) : resolve(stdout));
   });
 }
 
 async function loadToday() {
-  try { return await fetchLocal(cfg("serverUrl") + "/api/today"); }
-  catch { return JSON.parse(await runCli(["today"])); }
+  const project = workspaceProject();
+  const q = project ? `?project=${encodeURIComponent(project)}` : "";
+  try { return { ...(await fetchLocal(cfg("serverUrl") + "/api/today" + q)), via: "server" }; }
+  catch { return { ...JSON.parse(await runCli(["today"].concat(project ? ["--project", project] : []), 60000)), via: "cli" }; }
 }
 
-function esc(s) { return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+function dayScore(r) { const m = mean(DIMS.map((d) => r.judgment.dimensions[d]?.score).filter((x) => x != null)); return m == null ? null : Math.round(m * 20); }
+const fmtDay = (d) => new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 
-function html(data) {
-  const reviews = data.reviews || [];
-  const body = reviews.length ? reviews.map((r) => {
-    const j = r.judgment;
-    const dims = DIMS.map((d) => {
-      const v = j.dimensions[d] || {};
-      if (v.score == null) return `<tr><td>${d}</td><td class="na">–</td><td class="na">not scored</td></tr>`;
-      return `<tr><td>${d}</td><td><b>${v.score}/5</b> ${"●".repeat(v.score)}${"○".repeat(5 - v.score)}</td><td>${esc(v.reason)}<div class="q">“${esc(v.quote)}”</div></td></tr>`;
-    }).join("");
-    const moments = (j.moments || []).map((m) => `<div class="m ${m.kind}"><b>${m.kind}</b>: ${esc(m.note)}<div class="q">“${esc(m.quote)}”</div></div>`).join("");
-    return `<h2>${esc(r.project)} <small>${esc(r.day)} · ${esc(r.model || "")}</small></h2><p>${esc(j.summary)}</p><table>${dims}</table>${moments}`;
-  }).join("<hr>") : `<p>No review stored yet. Run “Hindsight: Review today now”.</p>`;
-  const note = data.is_today ? "" : `<p class="na">Nothing reviewed for ${esc(data.today)} yet; showing the latest review.</p>`;
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';">
-  <style>body{font-family:var(--vscode-font-family);color:var(--vscode-foreground);padding:8px 16px}
-  table{border-collapse:collapse;width:100%}td{padding:6px 8px;border-top:1px solid var(--vscode-panel-border);vertical-align:top}
-  td:first-child{font-weight:600;white-space:nowrap}.q{opacity:.7;font-style:italic;font-size:.92em}.na{opacity:.6}
-  small{opacity:.6;font-weight:400}.m{margin-top:8px;padding:6px 10px;border-left:3px solid #2b8a3e}.m.risk{border-left-color:#c92a2a}</style>
-  </head><body><h1>Hindsight: today's review</h1>${note}${body}</body></html>`;
+function ring(v) {
+  const size = 92, r = 38, c = 2 * Math.PI * r, val = Math.max(0, Math.min(100, v || 0));
+  const col = val >= 75 ? "var(--good)" : val >= 55 ? "var(--orange)" : "var(--bad)";
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="46" cy="46" r="${r}" fill="none" stroke="var(--track)" stroke-width="9"/>
+  <circle cx="46" cy="46" r="${r}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * val) / 100} ${c}" transform="rotate(-90 46 46)"/>
+  <text x="46" y="47" text-anchor="middle" dominant-baseline="central" class="rn">${v ?? "–"}</text></svg>`;
 }
 
-let panel, status;
+function spark(history) {
+  const pts = history.filter((h) => h.score != null);
+  if (pts.length < 2) return "";
+  const W = 220, H = 40, xs = (i) => 4 + (i * (W - 8)) / (pts.length - 1), ys = (v) => H - 4 - ((v - 20) * (H - 8)) / 80;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="40"><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${pts.map((p, i) => `${xs(i)},${ys(p.score)}`).join(" ")}"/>
+  ${pts.map((p, i) => `<circle cx="${xs(i)}" cy="${ys(p.score)}" r="2.5" fill="var(--accent)"><title>${p.day}: ${p.score}</title></circle>`).join("")}</svg>`;
+}
 
-async function showToday() {
-  let data;
-  try { data = await loadToday(); }
-  catch (e) { vscode.window.showErrorMessage(`Hindsight: ${e.message}. Start \`hindsight serve\` or set hindsight.cliPath.`); return; }
-  if (!panel) {
-    panel = vscode.window.createWebviewPanel("hindsight", "Hindsight", vscode.ViewColumn.Beside, { enableScripts: false });
-    panel.onDidDispose(() => (panel = undefined));
+function reviewHtml(r) {
+  const j = r.judgment, s = dayScore(r), st = r.day_stats || {};
+  const dims = DIMS.map((d) => {
+    const v = j.dimensions[d] || {};
+    if (v.score == null) return `<div class="dim na"><div class="dh"><span>${LABEL[d]}</span><span>–</span></div></div>`;
+    const m = /^([^:]{3,40}):\s*(.*)$/.exec(v.reason || "");
+    return `<div class="dim"><div class="dh"><span>${LABEL[d]}</span><b>${v.score}/5</b></div>
+      <div class="bar"><i style="width:${v.score * 20}%" class="${v.score >= 4 ? "g" : v.score <= 2 ? "r" : "o"}"></i></div>
+      <div class="why">${m ? `<span class="ptag">${esc(m[1])}</span>${esc(m[2])}` : esc(v.reason)}</div>
+      <div class="q">“${esc(v.quote)}”</div></div>`;
+  }).join("");
+  const items = [];
+  for (const m of j.moments || []) items.push({ good: m.kind !== "risk", text: m.note, quote: m.quote });
+  for (const f of r.findings || []) {
+    const mm = /^\[([+-])\]\s*(\w+):\s*(.*?)(?:\s*\(chat \w+ T\d+\))?$/.exec(f);
+    if (mm) items.push({ good: mm[1] === "+", text: mm[3], dim: mm[2] });
   }
-  panel.webview.html = html(data);
-  updateStatus(data);
+  const good = items.filter((i) => i.good), bad = items.filter((i) => !i.good);
+  const list = (arr, sign) => arr.slice(0, 8).map((i) => `<div class="it"><span class="sg ${sign === "+" ? "p" : "m"}">${sign === "+" ? "+" : "−"}</span><div>${esc(i.text)}${i.quote ? `<div class="q">“${esc(i.quote)}”</div>` : ""}${i.dim ? `<span class="dt">${esc(i.dim)}</span>` : ""}</div></div>`).join("");
+  return `<section class="card">
+    <div class="top">${ring(s)}<div><div class="proj">${esc(r.project)}</div><div class="day">${fmtDay(r.day)}</div>
+      <span class="chip">${r.origin === "teacher" ? "teacher label" : "local model"}</span></div></div>
+    <div class="stats">${st.turns ?? "?"} prompts · ${st.lines_changed ?? "?"} lines · ${st.test_runs ?? 0} test runs · ${st.failed_commands ?? 0} failed</div>
+    <p class="sum">${esc(j.summary)}</p>
+    ${dims}
+    ${bad.length ? `<h3>To improve <span class="n">${bad.length}</span></h3>${list(bad, "-")}` : ""}
+    ${good.length ? `<h3>Good <span class="n">${good.length}</span></h3>${list(good, "+")}` : ""}
+  </section>`;
 }
 
-function updateStatus(data) {
-  const scores = (data.reviews || []).flatMap((r) => DIMS.map((d) => r.judgment.dimensions[d]?.score).filter((s) => s != null));
-  const avg = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : "–";
-  status.text = `$(eye) Hindsight ${avg}`;
-  status.tooltip = data.is_today ? "Today's average score (click for details)" : "No review for today yet (click for latest)";
+function page(webview, data, error) {
+  const nonce = crypto.randomBytes(16).toString("hex");
+  const reviews = data?.reviews || [];
+  const note = error ? `<div class="note err">${esc(error)}</div>`
+    : !reviews.length ? `<div class="note">No review stored yet. Click <b>Review today</b> (needs the local model on 127.0.0.1:8080).</div>`
+    : data.is_today ? "" : `<div class="note">Nothing reviewed for today yet; showing the latest day${data.project ? ` of <b>${esc(data.project)}</b>` : ""}.</div>`;
+  return `<!doctype html><html><head><meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">
+  <style>
+  :root { --accent: #6b6bea; --good: #3fae6c; --orange: #e8853d; --bad: #e05a5a; --track: var(--vscode-editorWidget-border, rgba(128,128,128,.25));
+          --soft: rgba(107,107,234,.16); --tile: var(--vscode-sideBar-background); }
+  body { font-family: var(--vscode-font-family); font-size: 13px; color: var(--vscode-foreground); padding: 8px 12px 24px; }
+  .card { background: var(--vscode-editor-background); border: 1px solid var(--track); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .top { display: flex; gap: 12px; align-items: center; }
+  .rn { font-size: 24px; font-weight: 700; fill: var(--vscode-foreground); }
+  .proj { font-weight: 700; font-size: 15px; } .day { opacity: .7; }
+  .chip { display: inline-block; margin-top: 6px; background: var(--soft); color: var(--accent); border-radius: 99px; padding: 2px 9px; font-weight: 600; font-size: 11px; }
+  .stats { opacity: .75; margin: 10px 0 4px; font-size: 12px; }
+  .sum { margin: 6px 0 10px; line-height: 1.45; }
+  .dim { padding: 8px 0; border-top: 1px solid var(--track); } .dim.na { opacity: .5; }
+  .dh { display: flex; justify-content: space-between; font-weight: 600; }
+  .bar { height: 6px; background: var(--track); border-radius: 99px; margin: 5px 0; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 99px; } .bar .g { background: var(--good); } .bar .o { background: var(--orange); } .bar .r { background: var(--bad); }
+  .why { line-height: 1.4; } .q { opacity: .65; font-style: italic; margin-top: 3px; font-size: 12px; }
+  .ptag { background: var(--soft); color: var(--accent); border-radius: 6px; padding: 0 6px; margin-right: 5px; font-weight: 600; font-size: 11px; }
+  h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; opacity: .7; margin: 14px 0 4px; } .n { opacity: .7; }
+  .it { display: grid; grid-template-columns: 14px 1fr; gap: 6px; padding: 6px 0; border-top: 1px solid var(--track); }
+  .sg { font-weight: 700; } .sg.p { color: var(--good); } .sg.m { color: var(--bad); }
+  .dt { display: inline-block; margin-top: 3px; font-size: 11px; opacity: .7; border: 1px solid var(--track); border-radius: 5px; padding: 0 5px; }
+  .note { background: var(--soft); border-radius: 10px; padding: 10px; margin-bottom: 10px; } .note.err { background: rgba(224,90,90,.15); }
+  .btns { display: flex; gap: 8px; margin: 4px 0 12px; }
+  button { flex: 1; border: 0; border-radius: 8px; padding: 7px 10px; font: inherit; font-weight: 600; cursor: pointer;
+           background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
+  button.primary { background: var(--accent); color: #fff; }
+  .hist { margin-bottom: 10px; } .hist small { opacity: .65; }
+  .foot { opacity: .55; font-size: 11px; margin-top: 8px; }
+  </style></head><body>
+  <div class="btns"><button class="primary" data-cmd="hindsight.reviewNow">Review today</button><button data-cmd="hindsight.openDashboard">Dashboard</button></div>
+  ${note}
+  ${data?.history?.length > 1 ? `<div class="hist"><small>${esc(data.project)}: last ${data.history.length} days</small>${spark(data.history)}</div>` : ""}
+  ${reviews.map(reviewHtml).join("")}
+  <div class="foot">● offline · ${data?.via === "server" ? "from hindsight serve" : "from the hindsight CLI"}</div>
+  <script nonce="${nonce}">const vs = acquireVsCodeApi(); document.querySelectorAll("button[data-cmd]").forEach(b => b.onclick = () => vs.postMessage({ cmd: b.dataset.cmd }));</script>
+  </body></html>`;
 }
 
-async function reviewNow() {
-  const project = vscode.workspace.workspaceFolders?.[0]?.name;
-  const args = ["review", "--json"].concat(project ? ["--project", project] : []);
-  await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Hindsight: reviewing with the local model…" }, async () => {
-    try { await runCli(args); } catch (e) { vscode.window.showErrorMessage(`Hindsight review failed: ${e.message.slice(0, 300)}`); return; }
-  });
-  await showToday();
+class TodayView {
+  constructor(status) { this.status = status; this.view = undefined; }
+  resolveWebviewView(view) {
+    this.view = view;
+    view.webview.options = { enableScripts: true };
+    view.webview.onDidReceiveMessage((m) => { if (m?.cmd) vscode.commands.executeCommand(m.cmd); });
+    view.onDidChangeVisibility(() => view.visible && this.refresh());
+    this.refresh();
+  }
+  async refresh() {
+    let data, error;
+    try { data = await loadToday(); } catch (e) { error = `Could not load reviews: ${e.message}. Start \`hindsight serve\` or set hindsight.cliPath.`; }
+    if (this.view) this.view.webview.html = page(this.view.webview, data, error);
+    if (data) updateStatus(this.status, data);
+  }
+}
+
+function updateStatus(status, data) {
+  const scores = (data.reviews || []).map(dayScore).filter((s) => s != null);
+  const avg = scores.length ? Math.round(mean(scores)) : null;
+  status.text = `$(eye) Hindsight ${avg ?? "–"}`;
+  status.tooltip = data.is_today ? "Today's day score (click to open)" : "No review for today yet (click for the latest)";
 }
 
 function activate(context) {
-  status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
+  const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
   status.command = "hindsight.showToday";
   status.text = "$(eye) Hindsight";
   status.show();
+  const view = new TodayView(status);
+  const reviewNow = async () => {
+    const project = workspaceProject();
+    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Hindsight: reviewing today with the local model…" }, async () => {
+      try { await runCli(["review", "--json"].concat(project ? ["--project", project] : [])); }
+      catch (e) { vscode.window.showErrorMessage(`Hindsight review failed: ${e.message.slice(0, 300)}`); }
+    });
+    await view.refresh();
+  };
   context.subscriptions.push(
     status,
-    vscode.commands.registerCommand("hindsight.showToday", showToday),
+    vscode.window.registerWebviewViewProvider("hindsight.today", view),
+    vscode.commands.registerCommand("hindsight.showToday", () => vscode.commands.executeCommand("hindsight.today.focus")),
+    vscode.commands.registerCommand("hindsight.refresh", () => view.refresh()),
     vscode.commands.registerCommand("hindsight.reviewNow", reviewNow),
     vscode.commands.registerCommand("hindsight.openDashboard", () => vscode.env.openExternal(vscode.Uri.parse(cfg("serverUrl")))),
   );
-  loadToday().then(updateStatus).catch(() => {});
+  loadToday().then((d) => updateStatus(status, d)).catch(() => {});
 }
 
 function deactivate() {}

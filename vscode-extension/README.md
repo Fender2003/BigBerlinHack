@@ -1,13 +1,17 @@
-# Hindsight VS Code extension
+# Hindsight for VS Code
 
-Shows today's Hindsight review (scores, reasons, verbatim quotes, moments) in a side panel and the average score in
-the status bar. It only talks to `127.0.0.1` (the `hindsight serve` dashboard) or runs the local `hindsight` CLI.
+Adds a **Hindsight** icon to the activity bar. Its **Today** view shows the review of the project you have open:
+day score ring, the five dimension scores with the principle behind each one and the verbatim quote that backs it,
+plus what to improve and what went well. The status bar shows today's day score.
 
-Try it without packaging: open this folder in VS Code and press F5 (Extension Development Host), or
+Everything stays on your machine: the view reads from `hindsight serve` on 127.0.0.1, or runs the local
+`hindsight` CLI when the server is not running. **Review today** runs the fine-tuned model locally.
+
+Install:
 
 ```bash
-npx @vscode/vsce package && code --install-extension hindsight-review-0.1.0.vsix
+npx @vscode/vsce package --allow-missing-repository --skip-license && code --install-extension hindsight-review-0.2.0.vsix
 ```
 
-Commands: **Hindsight: Show today's review**, **Hindsight: Review today now (local model)**, **Hindsight: Open dashboard**.
-Set `hindsight.cliPath` to e.g. `~/BigBerlinHack/.venv/bin/hindsight` if `hindsight` is not on your PATH.
+Commands: **Hindsight: Show today's review**, **Review today now (local model)**, **Refresh**, **Open dashboard**.
+The CLI is found automatically in `.venv/bin/hindsight` of the open folder or `~/BigBerlinHack`; set `hindsight.cliPath` otherwise.

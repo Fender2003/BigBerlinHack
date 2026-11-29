@@ -30,6 +30,9 @@ Every Ask is logged to `logs/ask.jsonl` and shows up in `scripts/watch_local.sh`
 
 ### Install
 
+Easiest: in the VS Code panel open **Use in your agent** and click **Set up MCP & skills** (it shows ✓ for Claude
+Code, Codex and the skills once done). Or from a terminal:
+
 ```bash
 scripts/install_mcp.sh --print    # show the exact commands / config for this checkout, change nothing
 scripts/install_mcp.sh            # register with Claude Code (user scope) and Codex

@@ -90,7 +90,8 @@ Left sidebar (collapses to icons), with links to these docs and the GitHub repos
 
 `hindsight mcp` is an MCP server for Claude Code, Codex, Cursor and other agents: `hindsight_check` (today's habits so
 far, instant), `hindsight_today`, `hindsight_review`, `hindsight_ask`, `hindsight_rules`, `hindsight_principles`.
-Six skills in `skills/` tell the agent when to use them (check before finishing, review, ask, rules) and two encode the
+The VS Code panel's **Use in your agent** section shows whether it is set up (Claude Code, Codex, skills), sets it up
+in one click, and links to these docs and the GitHub repo. Six skills in `skills/` tell the agent when to use them (check before finishing, review, ask, rules) and two encode the
 habits themselves (*small-steps*, *debug-with-evidence*). Setup and details: [mcp-and-skills.md](mcp-and-skills.md).
 
 ## Agent rules

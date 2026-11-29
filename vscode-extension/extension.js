@@ -173,6 +173,7 @@ function reviewHtml(r) {
 
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const ICON = {
+  plug: svg('<path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0zM12 17v5"/>'),
   speaker: svg('<path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>'),
   calendar: svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="M8 14h3v3H8z"/>'),
   rules: svg('<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>'),
@@ -254,6 +255,8 @@ function page(webview, data, error) {
   button.primary { background: var(--accent); color: #fff; }
   .hist { margin-bottom: 10px; } .hist small { opacity: .65; }
   .foot { opacity: .55; font-size: 11px; margin-top: 8px; }
+  .agent .arow { display: flex; gap: 8px; align-items: center; padding: 5px 0; } .agent .ok { color: var(--good); font-weight: 700; } .agent .no { opacity: .5; }
+  .links { display: flex; gap: 14px; margin: 2px 2px 10px; font-size: 12px; } .links a { color: var(--accent); cursor: pointer; text-decoration: none; } .links a:hover { text-decoration: underline; }
   .segs { display: flex; gap: 0; margin: 4px 0 14px; border: 1px solid var(--track); border-radius: 10px; padding: 3px; }
   .seg { flex: 1; background: transparent; color: inherit; border-radius: 8px; padding: 6px 8px; text-align: center; font-weight: 400; }
   .seg b { display: block; font-size: 13px; } .seg small { opacity: .7; font-size: 11px; }
@@ -276,11 +279,14 @@ function page(webview, data, error) {
     <div class="tg" data-toggle="autoReview" role="switch" aria-checked="${!!cfg("autoReview")}"><div class="txt"><b>Auto review at ${esc(cfg("autoReviewTime") || "18:30")}</b><small>Reviews today's work with the local model on this Mac and tells you your day score and what to focus on.</small></div><span class="sw ${cfg("autoReview") ? "on" : ""}"></span></div>
     <div class="tg" data-toggle="trackEditor" role="switch" aria-checked="${!!cfg("trackEditor")}"><div class="txt"><b>Editor signals</b><small>Opt-in: notes which of the agent's files you open and edit (paths and counts only, stays on this Mac).</small></div><span class="sw ${cfg("trackEditor") ? "on" : ""}"></span></div>
   </details>
+  ${agentSection()}
   <div class="foot">● offline · ${data?.via === "server" ? "from hindsight serve" : "from the hindsight CLI"}</div>
   <script nonce="${nonce}">const vs = acquireVsCodeApi(); document.querySelectorAll("[data-cmd]").forEach(b => b.onclick = () => vs.postMessage({ cmd: b.dataset.cmd }));
   const sel = document.getElementById("proj"); if (sel) sel.onchange = () => vs.postMessage({ pick: sel.value });
   document.querySelectorAll("[data-toggle]").forEach(t => t.onclick = () => vs.postMessage({ toggle: t.dataset.toggle }));
-  document.querySelectorAll("[data-model]").forEach(b => b.onclick = () => vs.postMessage({ model: b.dataset.model }));</script>
+  document.querySelectorAll("[data-model]").forEach(b => b.onclick = () => vs.postMessage({ model: b.dataset.model }));
+  document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => vs.postMessage({ open: b.dataset.open }));
+  document.querySelectorAll("[data-setup]").forEach(b => b.onclick = () => vs.postMessage({ setup: true }));</script>
   </body></html>`;
 }
 
@@ -377,6 +383,43 @@ function startAutoReview(context, view) {
   setTimeout(tick, 20000);
 }
 
+// "Use in your agent": is Hindsight's MCP server registered with Claude Code / Codex, are the skills installed?
+const LINKS = { docs: "https://fender2003.github.io/Hindsight_docs/", mcp: "https://fender2003.github.io/Hindsight_docs/mcp-and-skills.html",
+  repo: "https://github.com/Fender2003/BigBerlinHack" };
+const SKILLS = ["hindsight-check", "hindsight-review", "hindsight-ask", "hindsight-rules", "small-steps", "debug-with-evidence"];
+function agentStatus() {
+  const home = os.homedir(), read = (f) => { try { const st = fs.statSync(f); return st.size < 20e6 ? fs.readFileSync(f, "utf8") : ""; } catch { return ""; } };
+  let claude = false; try { claude = !!JSON.parse(read(path.join(home, ".claude.json")) || "{}").mcpServers?.hindsight; } catch {}
+  const codex = /^\[mcp_servers\.hindsight\]/m.test(read(path.join(home, ".codex", "config.toml")));
+  const skills = SKILLS.filter((n) => fs.existsSync(path.join(home, ".claude", "skills", n, "SKILL.md"))).length;
+  return { claude, codex, skills };
+}
+function agentSection() {
+  const a = agentStatus(), ok = (b) => b ? `<span class="ok">✓</span>` : `<span class="no">–</span>`;
+  const all = a.claude && a.codex && a.skills === SKILLS.length;
+  return `<details class="settings agent"><summary>${ICON.plug}Use in your agent<span class="chev">${ICON.chev}</span></summary>
+    <div class="arow">${ok(a.claude)}<span>MCP server in Claude Code</span></div>
+    <div class="arow">${ok(a.codex)}<span>MCP server in Codex</span></div>
+    <div class="arow">${ok(a.skills === SKILLS.length)}<span>Skills (${a.skills}/${SKILLS.length})</span></div>
+    <div class="foot" style="margin:6px 0 10px">Tools: hindsight_check, today, review, ask, rules, principles. New agent sessions pick them up.</div>
+    ${all ? "" : `<div class="btns"><button class="primary" data-setup="1">Set up MCP &amp; skills</button></div>`}
+  </details>
+  <div class="links"><a data-open="docs">Docs ↗</a><a data-open="mcp">MCP &amp; skills ↗</a><a data-open="repo">GitHub ↗</a></div>`;
+}
+async function setupAgent() {
+  const cli = resolveCli();
+  if (!path.isAbsolute(cli)) return vscode.window.showErrorMessage("Hindsight: set hindsight.cliPath to your checkout's .venv/bin/hindsight first.");
+  const root = path.dirname(path.dirname(path.dirname(cli)));
+  const go = await vscode.window.showInformationMessage("Register Hindsight's MCP server with Claude Code and Codex, and install the 6 skills into ~/.claude/skills and ~/.codex/skills?", { modal: true }, "Set up");
+  if (go !== "Set up") return;
+  const run = (script, args) => new Promise((res) => execFile(path.join(root, "scripts", script), args, { cwd: root, timeout: 120000 }, (err, out, errOut) => res(err ? (errOut || err.message) : out)));
+  await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Hindsight: setting up MCP & skills…" }, async () => {
+    const out = (await run("install_mcp.sh", [])) + (await run("install_skills.sh", ["--codex"]));
+    vscode.window.showInformationMessage("Hindsight: " + out.trim().split("\n").filter(Boolean).slice(-4).join(" · "));
+  });
+  todayViewRef?.refresh();
+}
+
 function modelToggle() {
   const st = modelState; if (!st) return "";
   const seg = (k, label, sub) => {
@@ -404,6 +447,8 @@ class TodayView {
         });
       }
       else if (m?.model === "2b" || m?.model === "4b") switchTo(m.model, modelItemRef);
+      else if (typeof m?.open === "string" && LINKS[m.open]) vscode.env.openExternal(vscode.Uri.parse(LINKS[m.open]));
+      else if (m?.setup === true) setupAgent();
       else if (typeof m?.cmd === "string" && m.cmd.startsWith("hindsight.")) vscode.commands.executeCommand(m.cmd);
     });
     view.onDidChangeVisibility(() => view.visible && this.refresh());

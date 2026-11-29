@@ -2,14 +2,17 @@
 
     .venv/bin/python scripts/edit_demo.py            # -> demo/clips/01-problem.mp4 … 08-close.mp4 + demo/draft-silent.mp4
     .venv/bin/python scripts/edit_demo.py --only 5   # one scene
+    .venv/bin/python scripts/edit_demo.py --edl scripts/demo_edl.json --out demo/hindsight-cut.mp4   # one cut video
 
 Then record the voice lines (demo/voice/0N-*.m4a) and run scripts/demo_video.py build.
-EDL format per scene: list of segments (recording id, start s, end s, speed, [zooms]); a zoom is
-(start s, end s, scale, focus x 0-1, focus y 0-1) in the segment's OUTPUT time (after the speed change).
+EDL format per scene: list of segments (recording id or file name, start s, end s, speed, [zooms], keep_audio?); a zoom
+is (start s, end s, scale, focus x 0-1, focus y 0-1) in the segment's OUTPUT time (after the speed change). Every
+segment gets an audio track (the recording's own when keep_audio is true, else silence) so scenes join cleanly.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import subprocess  # nosec B404 - fixed argv to ffmpeg
 import tempfile
@@ -71,27 +74,52 @@ def card(path: Path, seconds: float, text: str) -> None:
         src = ["-loop", "1", "-i", str(png)]
     except Exception:  # noqa: BLE001
         src = ["-f", "lavfi", "-i", f"color=c=0xfdf6ec:s={W}x{H}"]
-    subprocess.run([FF, "-y", "-loglevel", "error", *src, "-t", str(seconds), "-r", str(FPS), "-pix_fmt", "yuv420p",  # nosec B603
-                    "-c:v", "libx264", "-crf", "18", str(path)], check=True)
+    subprocess.run([FF, "-y", "-loglevel", "error", *src, "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",  # nosec B603
+                    "-t", str(seconds), "-r", str(FPS), "-pix_fmt", "yuv420p", "-map", "0:v", "-map", "1:a",
+                    "-c:v", "libx264", "-crf", "18", "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2",
+                    str(path)], check=True)
     png.unlink(missing_ok=True)
 
 
-def segment(src: str, a: float, b: float, speed: float, zooms, out: Path) -> None:
+def source(src: str) -> Path:
+    return REC / (src if "." in src else f"recording-{src}.mp4")
+
+
+def atempo(speed: float) -> str:
+    """atempo accepts 0.5-2.0 per stage: chain stages for bigger speed-ups."""
+    out, left = [], speed
+    while left > 2.0:
+        out.append("atempo=2.0"); left /= 2.0
+    out.append(f"atempo={left:.4f}")
+    return ",".join(out)
+
+
+def segment(src: str, a: float, b: float, speed: float, zooms, out: Path, keep_audio: bool = False) -> None:
     z, x, y = zoom_expr(zooms)
     vf = (f"setpts=(PTS-STARTPTS)/{speed},fps={FPS},scale={W * 2}:{H * 2}:flags=lanczos,"
           f"zoompan=z='{z}':x='{x}':y='{y}':d=1:s={W}x{H}:fps={FPS},format=yuv420p")
-    subprocess.run([FF, "-y", "-loglevel", "error", "-ss", f"{a}", "-to", f"{b}", "-i", str(REC / f"recording-{src}.mp4"),  # nosec B603
-                    "-vf", vf, "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "18", str(out)], check=True)
+    length = (b - a) / speed
+    if keep_audio:
+        audio = ["-filter_complex", f"[0:v]{vf}[v];[0:a]asetpts=PTS-STARTPTS,{atempo(speed)},aresample=48000,"
+                 f"loudnorm=I=-16:TP=-1.5:LRA=11,apad[a]", "-map", "[v]", "-map", "[a]"]
+        inputs = ["-ss", f"{a}", "-to", f"{b}", "-i", str(source(src))]
+    else:
+        audio = ["-filter_complex", f"[0:v]{vf}[v]", "-map", "[v]", "-map", "1:a"]
+        inputs = ["-ss", f"{a}", "-to", f"{b}", "-i", str(source(src)), "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]
+    subprocess.run([FF, "-y", "-loglevel", "error", *inputs, *audio, "-t", f"{length:.3f}",  # nosec B603
+                    "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+                    "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2", str(out)], check=True)
 
 
 def build_scene(name: str, segs, tmp: Path) -> Path:
     parts = []
-    for i, (src, a, b, speed, zooms) in enumerate(segs):
+    for i, seg in enumerate(segs):
+        src, a, b, speed, zooms = seg[:5]
         p = tmp / f"{name}-{i}.mp4"
         if src == "CARD":
             card(p, b - a, "[ face cam: the problem ]")
         else:
-            segment(src, a, b, speed, zooms, p)
+            segment(src, a, b, speed, zooms, p, keep_audio=bool(seg[5]) if len(seg) > 5 else False)
         parts.append(p)
     OUT.mkdir(parents=True, exist_ok=True)
     out = OUT / f"{name}.mp4"
@@ -105,17 +133,23 @@ def build_scene(name: str, segs, tmp: Path) -> Path:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", nargs="*", default=[])
+    ap.add_argument("--edl", help="JSON edit list {scene: [[src, start, end, speed, [[z0, z1, scale, cx, cy]], keep_audio]]}")
+    ap.add_argument("--out", default="demo/draft-silent.mp4")
+    ap.add_argument("--scenes", default="demo/clips", help="folder for the per-scene files")
     a = ap.parse_args()
+    global OUT
+    OUT = ROOT / a.scenes
+    edl = json.loads(Path(a.edl).read_text()) if a.edl else EDL
     tmp = Path(tempfile.mkdtemp(prefix="hs-edit-"))
     outs = []
-    for name, segs in EDL.items():
+    for name, segs in edl.items():
         if a.only and not any(name.startswith(o.zfill(2)) for o in a.only):
             outs.append(OUT / f"{name}.mp4"); continue
         print("building", name, flush=True)
         outs.append(build_scene(name, segs, tmp))
     lst = tmp / "all.txt"
     lst.write_text("".join(f"file '{p}'\n" for p in outs if p.exists()))
-    draft = ROOT / "demo" / "draft-silent.mp4"
+    draft = ROOT / a.out
     subprocess.run([FF, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(draft)],  # nosec B603
                    check=True)
     shutil.rmtree(tmp, ignore_errors=True)

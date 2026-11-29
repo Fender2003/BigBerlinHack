@@ -627,12 +627,15 @@ function renderTrends() {
   loadDigest();
 }
 
+// Headline rows for the judges; the rest sit behind "All metrics".
 const METRICS = [
-  ["json_ok", "valid JSON", 1], ["schema_ok", "matches schema", 1], ["quote_ok", "quotes copied word for word", 1],
-  ["kept_rate", "scores kept by the contract", 1], ["coverage", "DeepSeek's scores covered", 1],
-  ["within1", "within 1 point of DeepSeek", 1], ["exact", "exact match", 1], ["mae", "mean abs error", -1],
-  ["false_scores", "scores where DeepSeek had none", -1], ["useful_score_rate", "useful score rate (headline)", 1],
-  ["median_seconds", "median seconds per day", -1],
+  ["useful_score_rate", "useful score rate (headline)", 1], ["quote_ok", "quotes copied word for word", 1],
+  ["within1", "within 1 point of DeepSeek", 1], ["schema_ok", "valid review (matches schema)", 1],
+  ["median_seconds", "seconds per day on this Mac", -1],
+];
+const MORE_METRICS = [
+  ["json_ok", "valid JSON", 1], ["kept_rate", "scores kept by the contract", 1], ["coverage", "DeepSeek's scores covered", 1],
+  ["exact", "exact match", 1], ["mae", "mean abs error", -1], ["false_scores", "scores where DeepSeek had none", -1],
 ];
 const rank = (n) => /^base/i.test(n) ? 0 : /^teacher/i.test(n) ? 2 : 1;
 const order = (n) => /^base/i.test(n) ? 0 : /2b/i.test(n) ? 1 : /4b/i.test(n) ? 2 : 3;
@@ -649,10 +652,11 @@ function renderEval() {
   const runs = state.runs.slice().sort((a, b) => order(a.name) - order(b.name) || a.name.localeCompare(b.name));
   if (!runs.length) { $("#app").innerHTML = `<div class="card empty">No eval runs yet: <code>hindsight eval --name base-2b …</code> writes to <code>runs/</code>.</div>`; return; }
   const fmt = (v) => v == null ? "–" : typeof v === "number" ? (Number.isInteger(v) ? v : v.toFixed(3)) : v;
-  const rows = METRICS.map(([k, label, dir]) => {
+  const mkRows = (list) => list.map(([k, label, dir]) => {
     const vals = runs.map(r => r.metrics[k]), nums = vals.filter(v => typeof v === "number");
     const best = nums.length > 1 ? (dir > 0 ? Math.max(...nums) : Math.min(...nums)) : null;
-    return `<tr><td>${label}</td>${vals.map(v => `<td class="${v === best ? "best" : ""}">${fmt(v)}</td>`).join("")}</tr>`; }).join("");
+    return `<tr><td>${label}</td>${vals.map(v => `<td class="${v === best ? "best" : ""}">${k === "median_seconds" ? (v == null ? "cloud" : Math.round(v) + " s") : ["mae", "false_scores"].includes(k) || typeof v !== "number" ? fmt(v) : Math.round(v * 100) + "%"}</td>`).join("")}</tr>`; }).join("");
+  const rows = mkRows(METRICS), moreRows = mkRows(MORE_METRICS);
   const base = runs.find(r => rank(r.name) === 0), tuned = runs.filter(r => rank(r.name) === 1).sort((a, b) => (b.metrics.useful_score_rate || 0) - (a.metrics.useful_score_rate || 0))[0];
   const glm = runs.filter(r => /^teacher-glm/i.test(r.name));
   const teacher = glm.length ? { metrics: { useful_score_rate: mean(glm.map(r => r.metrics.useful_score_rate || 0)) } } : runs.find(r => rank(r.name) === 2);
@@ -682,7 +686,8 @@ function renderEval() {
         <div class="legend">${runs.map(r => `<span><i style="background:${color(r.name)}"></i>${esc(runLabel(r.name))}</span>`).join("")}</div></div>
     </div>
     <div class="card" id="distilcard" style="margin-bottom:28px"><h2>distil labs judge <span class="tag">LLM-AS-A-JUDGE · GLM-5.3</span></h2><div class="today">Loading…</div></div>
-    <div class="card" style="margin-bottom:28px"><h2>Held-out metrics</h2><table><thead><tr><th>metric</th>${runs.map(r => `<th>${esc(runLabel(r.name))}<br><span class="quote" style="font-style:normal">${esc(r.name)}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="card" style="margin-bottom:28px"><h2>Our offline check <span class="tag">CODE · NO AI JUDGE</span></h2><table><thead><tr><th>metric</th>${runs.map(r => `<th>${esc(runLabel(r.name))}<br><span class="quote" style="font-style:normal">${esc(r.name)}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>
+      <details style="margin-top:10px"><summary style="font-size:13px;color:var(--muted)">All metrics</summary><table><tbody>${moreRows}</tbody></table></details></div>
     ${examples ? `<div class="card"><h2>Per day: base vs fine-tuned</h2>${examples}</div>` : ""}`;
   loadDistil();
 }

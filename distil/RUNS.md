@@ -28,3 +28,4 @@
 | 2026-11-28 23:31 | **training #2 (2B backup) SUCCESS: shipped** | `d4d48700-acb2-4cef-b0e2-28e97e0fab7a` | distil judge 0% -> 30%; offline useful 77%, principle-named reasons 52/56 |
 | 2026-11-28 23:53 | **training #3 (4B, memory-safe retry) SUCCESS** | `349c992f-4302-416d-9401-bc18f86ad8cc` | distil judge 3.6% -> 71.4% (teacher 50-54%) |
 | 2026-11-28 23:58 | 2B (first of the two 2B runs) SUCCESS | `7167b0c2-8ec4-4f2a-9111-e0187700fd8e` | see distil judge in runs/distil.json |
+| 2026-11-29 01:46 | **final offline evals** (56 held-out days, our check) | 4B `349c992f…`, 2B `7167b0c2…` | 4B 87% useful (teacher 89%), 2B 75%; 2B `7167b0c2` kept (distil judge 50% vs 30.4% for `d4d48700`) |

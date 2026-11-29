@@ -26,7 +26,7 @@ Most developers now write code *with* an agent, and nobody reviews how well they
 and they are invisible because they live in chat logs. Sending those logs to a cloud LLM for review is not an option
 for most people: they contain proprietary code and secrets.
 
-Hindsight makes the review local: rules measure the hard facts, a fine-tuned 2B model judges the rest, and code checks
+Hindsight makes the review local: rules measure the hard facts, a fine-tuned Qwen3.5 (4B, or 2B on small machines) judges the rest, and code checks
 that the model only ever cites evidence that is really there.
 
 ## What you get
@@ -48,22 +48,30 @@ that the model only ever cites evidence that is really there.
 
 ## Results
 
-56 held-out developer-days, never seen in training; answer key written by DeepSeek-V4-Pro. Scored by code, no LLM
-judge: a score is *useful* when the answer key scored that area, the quote is verbatim in the day, and the score is
-within 1 point. [Method](docs/model.md#evaluation)
+56 held-out developer-days, never seen in training; answer key written by DeepSeek-V4-Pro.
+[Method](docs/model.md#evaluation)
 
-| | Base Qwen3.5-2B | Fine-tuned #1 (first rubric) | **Fine-tuned #2** (principle rubric, shipped) | GLM-5.3 (cloud teacher) |
+**distil labs judge** (their platform's LLM-as-a-judge, GLM-5.3; a day passes only if the whole review is right):
+
+| | Base | Fine-tuned |
+|---|---|---|
+| **Qwen3.5-4B** (best, default) | 3.6% | **71.4%**, above its own GLM-5.3 teacher (51.8%) |
+| **Qwen3.5-2B** (lite) | 0% | **50.0%**, on par with the teacher |
+
+**Our offline check** (code, no AI judge; a score is *useful* when the answer key scored that area, the quote is
+verbatim in the day, and the score is within 1 point):
+
+| | Base 2B | Fine-tuned 2B | **Fine-tuned 4B** | GLM-5.3 (cloud teacher) |
 |---|---|---|---|---|
-| matches schema | 59% | 91% | **95%** | 52-55% |
-| quotes copied verbatim | 83% | 92% | **92%** | 91-93% |
-| within 1 point of the answer key | 85% | 97% | **94%** | 97-99% |
-| **useful score rate** | **57%** | 81% | **77%** | 89-91% |
-| reasons name the principle | – | 1 / 56 days | **52 / 56 days** | – |
-| seconds per day, M1 8 GB, offline | 22 | 15 | **17** | cloud |
-| distil labs judge (principle rubric) | 0% | – | **30%** (ref-free 52%) | 50-54% |
+| **useful score rate** | 57% | 75% | **87%** | 89% |
+| quotes copied verbatim | 83% | 91% | 90% | 91% |
+| within 1 point of the answer key | 85% | 94% | **99%** | 97% |
+| valid review (matches schema) | 59% | 93% | **98%** | 52% |
+| seconds per day, M1 8 GB, offline | 22 | 18 | 40 | cloud |
 
-The shipped model is #2, trained on the principle-based rubric with the hackathon playbook settings (GLM-5.3
-validator + mutators): it keeps #1's grounding and follows the rubric (principle-named reasons on 52 of 56 days).
+Both students are installed; switch with `hindsight model 2b|4b`, the dashboard header or the VS Code status bar.
+The 4B (~3 GB RAM) is the default; the 2B (~1 GB, twice as fast) is the lite option.
+
 Runs and IDs: [distil/RUNS.md](distil/RUNS.md).
 
 ## Quick start
@@ -80,14 +88,13 @@ cp .env.example .env                                       # optional keys: see 
 Get the models (one time, needs internet), then everything runs offline:
 
 ```bash
-# base model (4-bit MLX, ~1.6 GB)
-.venv/bin/python -c "from huggingface_hub import snapshot_download as s; s('mlx-community/Qwen3.5-2B-4bit', local_dir='models/base-mlx')"
-# fine-tuned adapter from distil labs (needs `distil auth`), converted for MLX
-scripts/install_tuned.sh <slm-id> hindsight 2b
+# fine-tuned adapters from distil labs (needs `distil auth`), converted for MLX; also fetches the pinned 4-bit base
+scripts/install_tuned.sh 349c992f-4302-416d-9401-bc18f86ad8cc hindsight-4b 4b
+scripts/install_tuned.sh 7167b0c2-8ec4-4f2a-9111-e0187700fd8e hindsight-2b 2b   # optional lite model
 ```
 
 ```bash
-ADAPTER=models/hindsight-adapter scripts/serve_local.sh tuned   # the fine-tuned model on 127.0.0.1:8080
+.venv/bin/hindsight model 4b                                     # start the fine-tuned 4B on 127.0.0.1:8080 (or 2b)
 .venv/bin/hindsight review                                       # review your latest project-day
 .venv/bin/hindsight serve                                        # dashboard on http://127.0.0.1:8765
 ```
@@ -102,7 +109,7 @@ Full walkthrough: [docs/getting-started.md](docs/getting-started.md).
  ~/.codex/sessions/**.jsonl ┴─────────►──┤ redacted day packet (<= 9k chars)
                                          └──────────────┐
                                                         ▼
-                  fine-tuned Qwen3.5-2B on the Mac (MLX + LoRA, 127.0.0.1:8080)
+                  fine-tuned Qwen3.5-4B / 2B on the Mac (MLX + LoRA, 127.0.0.1:8080)
                                                         │  JSON: scores, principle-named reasons, quotes
                                                         ▼
                   contract check: only allowed areas, every quote verbatim, else dropped
@@ -116,14 +123,14 @@ Details: [docs/architecture.md](docs/architecture.md). Training and evaluation: 
 
 | Partner / tool | Used for | Docs |
 |---|---|---|
-| **distil labs** | synthetic training data (GLM-5.3 teacher, validator, mutators) and fine-tuning Qwen3.5-2B | [integrations](docs/integrations.md#distil-labs) |
+| **distil labs** | synthetic training data (GLM-5.3 teacher, validator, mutators) and fine-tuning Qwen3.5-4B and -2B | [integrations](docs/integrations.md#distil-labs) |
 | **Gradium** | voice for *Ask your history*: speech-to-text and text-to-speech | [integrations](docs/integrations.md#gradium) |
 | **ClickHouse** (chDB, embedded) | Insights, `hindsight sql`, and spoken history questions, offline | [integrations](docs/integrations.md#clickhouse-chdb) |
 | **Vonage** Verify v2 | 2-step dashboard login (password + SMS code) | [integrations](docs/integrations.md#vonage-verify) |
 | **Aikido** | security scanning of the repo; findings fixed | [integrations](docs/integrations.md#aikido) |
 | Nebius Token Factory | DeepSeek-V4-Pro as the labelling teacher (answer key), build time only | [integrations](docs/integrations.md#nebius-token-factory) |
 | MLX / mlx-lm | local inference on Apple silicon, LoRA applied at load time | [integrations](docs/integrations.md#mlx) |
-| Qwen3.5-2B | the student model | [model](docs/model.md) |
+| Qwen3.5-4B / 2B | the student models (switchable) | [model](docs/model.md) |
 
 ## Repository layout
 

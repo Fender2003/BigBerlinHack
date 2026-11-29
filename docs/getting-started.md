@@ -22,12 +22,11 @@ the fine-tuned adapter. Pinned versions are in `requirements.txt` and `requireme
 ## 2. Get the models (once, online)
 
 ```bash
-# the base model, 4-bit MLX (~1.6 GB)
-.venv/bin/python -c "from huggingface_hub import snapshot_download as s; s('mlx-community/Qwen3.5-2B-4bit', local_dir='models/base-mlx')"
-
-# the fine-tuned reviewer: download the LoRA adapter from distil labs and convert it for MLX
-distil auth                                     # sign in to distil labs (browser)
-scripts/install_tuned.sh <slm-id> hindsight 2b  # -> models/hindsight-adapter
+# the fine-tuned reviewers: download the LoRA adapters from distil labs, convert them for MLX,
+# and fetch the pinned 4-bit base for each
+distil auth                                                                       # sign in to distil labs (browser)
+scripts/install_tuned.sh 349c992f-4302-416d-9401-bc18f86ad8cc hindsight-4b 4b     # best, ~3 GB RAM
+scripts/install_tuned.sh 7167b0c2-8ec4-4f2a-9111-e0187700fd8e hindsight-2b 2b     # lite, ~1 GB RAM
 ```
 
 The adapter is applied on top of the 4-bit base at load time, so no full-size merge is needed (see
@@ -36,7 +35,7 @@ The adapter is applied on top of the 4-bit base at load time, so no full-size me
 ## 3. Start the model and review a day
 
 ```bash
-ADAPTER=models/hindsight-adapter scripts/serve_local.sh tuned   # 127.0.0.1:8080, leave it running
+.venv/bin/hindsight model 4b                                     # 127.0.0.1:8080, keeps running (or: model 2b)
 .venv/bin/hindsight days                                         # list your recent project-days
 .venv/bin/hindsight review                                       # review the latest one
 .venv/bin/hindsight review --project myapp --day 2026-11-27      # a specific day

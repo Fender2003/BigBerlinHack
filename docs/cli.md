@@ -8,6 +8,7 @@ Run as `.venv/bin/hindsight <command>` (or `hindsight` with the venv active). `-
 |---|---|
 | `days [--last N]` | list recent project-days found in your logs |
 | `review [--project P] [--day YYYY-MM-DD] [--last N] [--all] [--json] [--no-save] [--show-packet] [--base-url URL] [--model M]` | review with the local model (default `127.0.0.1:8080`) and save to the store |
+| `model [2b\|4b\|status] [--json]` | show the local reviewer or switch it: fine-tuned 4B (best) / 2B (lite), restarts `127.0.0.1:8080` |
 | `today [--project P]` | today's stored review for a project, as JSON (no model) |
 | `serve [--host 127.0.0.1] [--port 8765]` | the local dashboard and its API |
 | `digest [--projects a,b] [--json]` | weekly report (Markdown, or JSON with all detail) |

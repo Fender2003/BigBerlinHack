@@ -12,7 +12,7 @@ share exactly one contract.
 ```
 your sessions ──► packets (80 real days) ─┐
 fictional days (80, DeepSeek-V4.1-Flash) ─┴► teacher labels (DeepSeek-V4-Pro on Nebius) ─► 103 train / 56 test
-     └► distil labs: GLM-5.3 writes ~1,500 more examples (validator + mutators) ─► fine-tune Qwen3.5-2B (LoRA)
+     └► distil labs: GLM-5.3 writes ~1,500 more examples (validator + mutators) ─► fine-tune Qwen3.5-4B and -2B (LoRA)
             └► download adapter ─► convert to MLX ─► serve on the Mac
 ```
 
@@ -26,7 +26,8 @@ distil dataset create --data data/distil-upload
 distil dataset generate-synthetic-data-train --config distil/config.yaml <dataset-id>
 distil slm create-from-dataset --config distil/config.yaml <new-dataset-id>      # 2B
 distil slm create-from-dataset --config distil/config.4b.yaml <new-dataset-id>   # 4B
-scripts/install_tuned.sh <slm-id> hindsight 2b
+scripts/install_tuned.sh <4b-slm-id> hindsight-4b 4b
+scripts/install_tuned.sh <2b-slm-id> hindsight-2b 2b
 ```
 
 **Labels.** The teacher's answers pass the same contract check; 95% of its scores were kept (non-verbatim quotes are
@@ -43,10 +44,10 @@ batch 4 × 4, learning rate 2e-4, LoRA r 64. Run log: [distil/RUNS.md](../distil
 distil labs delivers a PEFT LoRA adapter (vLLM-oriented). On an 8 GB Mac we do not merge it into full bf16 weights
 (that needs 5 GB RAM for 2B, 9 GB for 4B). `scripts/peft_to_mlx.py` converts the adapter to MLX's format
 (`lora_a = Aᵀ`, `lora_b = Bᵀ`, `scale = α / r`) and `mlx_lm.server --adapter-path` applies it on top of the 4-bit base
-at load time: ~1 GB RAM for 2B. Verified exact against a hand-computed LoRA layer (relative error 0.0).
+at load time: ~1 GB RAM for 2B, ~3 GB for 4B (`--kv-bits 8 --prompt-cache-size 1` keep long days in memory). Verified exact against a hand-computed LoRA layer (relative error 0.0).
 
 ```bash
-ADAPTER=models/hindsight-adapter scripts/serve_local.sh tuned   # 127.0.0.1:8080, thinking disabled, temperature 0
+hindsight model 4b                       # or 2b: (re)starts 127.0.0.1:8080, thinking off, temperature 0
 scripts/serve_local.sh base                                      # untrained base on :8081 for comparisons
 ```
 
@@ -78,15 +79,34 @@ hindsight distil-metrics --slm <id> --teacher <id>                  # distil lab
 
 ## Results
 
-| | Base Qwen3.5-2B | Fine-tuned #1 (first rubric) | **Fine-tuned #2** (principle rubric, shipped) | GLM-5.3 (cloud teacher) |
-|---|---|---|---|---|
-| matches schema | 59% | 91% | **95%** | 52-55% |
-| quotes copied verbatim | 83% | 92% | **92%** | 91-93% |
-| within 1 point of the answer key | 85% | 97% | **94%** | 97-99% |
-| **useful score rate** | **57%** | 81% | **77%** | 89-91% |
-| reasons name the principle | – | 1 / 56 days | **52 / 56 days** | – |
-| seconds per day, M1 8 GB, offline | 22 | 15 | **17** | cloud |
-| distil labs judge (principle rubric) | 0% | – | **30%** (ref-free 52%) | 50-54% |
+**distil labs judge** (their platform's LLM-as-a-judge, GLM-5.3; a day passes only if the whole review is right):
 
-Training #2 (`d4d48700…`) is the shipped model: same grounding as #1, and it follows the principle rubric that the
-panel and dashboard display. distil labs' judge on the first rubric's test set for #1: base 1.9% -> 64.2%.
+| | Base | Fine-tuned |
+|---|---|---|
+| **Qwen3.5-4B** (best, default) | 3.6% | **71.4%**, above its own GLM-5.3 teacher (51.8%) |
+| **Qwen3.5-2B** (lite) | 0% | **50.0%**, on par with the teacher |
+
+**Our offline check** (code, no AI judge; a score is *useful* when the answer key scored that area, the quote is
+verbatim in the day, and the score is within 1 point):
+
+| | Base 2B | Fine-tuned 2B | **Fine-tuned 4B** | GLM-5.3 (cloud teacher) |
+|---|---|---|---|---|
+| **useful score rate** | 57% | 75% | **87%** | 89% |
+| quotes copied verbatim | 83% | 91% | 90% | 91% |
+| within 1 point of the answer key | 85% | 94% | **99%** | 97% |
+| valid review (matches schema) | 59% | 93% | **98%** | 52% |
+| seconds per day, M1 8 GB, offline | 22 | 18 | 40 | cloud |
+
+Both students are installed; switch with `hindsight model 2b|4b`, the dashboard header or the VS Code status bar.
+The 4B (~3 GB RAM) is the default; the 2B (~1 GB, twice as fast) is the lite option.
+
+Shipped: 4B `349c992f…` and 2B `7167b0c2…`. A second 2B run with the same config (`d4d48700…`) scored 77% on our
+check but only 30.4% on distil's judge, so we kept `7167b0c2`. Earlier first-rubric model: distil judge 1.9% -> 64.2%
+on that rubric's test set. All runs: [distil/RUNS.md](../distil/RUNS.md).
+
+### Two graders, two views
+
+Our check gives partial credit score by score, and code already does part of the job (the rules decide which areas may
+be scored, the contract drops invalid quotes), so even the untrained base reaches 57%. distil's judge fails a day on
+any single problem (broken JSON, a reason without a principle), so it separates the models far more sharply
+(0% -> 50%, 3.6% -> 71%). We report distil's judge as the headline and our check as the evidence that grounding holds.

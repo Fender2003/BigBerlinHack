@@ -50,8 +50,9 @@ Reviews are saved to `data/reviews.jsonl` and appear in the dashboard and VS Cod
 .venv/bin/hindsight serve      # http://127.0.0.1:8765 (also starts the SQL model on :8082)
 ```
 
-Use **☰ Choose projects** to pick which projects you see. Tabs: *Projects*, *Trends* (with the weekly report),
-*Insights* (ClickHouse), *Base vs fine-tuned*. The **🎙 Ask your history** button answers questions about your days.
+Log in if the 2-step lock is on. The left sidebar has *Overview* (pick a project in the dropdown; **Choose projects**
+sets which ones are listed), *Insights* (Ask your history + ClickHouse) and *Model evals*. The round mic button answers
+questions about your days; the Hindsight logo opens the landing page.
 
 ## 5. Install the VS Code extension
 

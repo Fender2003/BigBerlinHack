@@ -118,7 +118,7 @@ Opens as a page in VS Code (📅) or `hindsight digest`. Offered once a week in 
 
 ## Ask your history
 
-Dashboard → **🎙 Ask your history** or the Ask bar on the Insights tab (or `hindsight ask "..."`). Type, or click 🎙 and
+Dashboard → the round mic button or the Ask bar on the Insights tab (or `hindsight ask "..."`). Type, or click the mic and
 speak: your words appear in the box **while you talk** (Gradium streaming speech-to-text, relayed by `hindsight serve`
 so the key never reaches the browser); a short pause or a second click asks the question. A fine-tuned **Qwen3.5-0.8B** on this Mac (`127.0.0.1:8082`) writes one ClickHouse query; it runs
 read-only over your history; you get a one-line answer (spoken by Gradium), a small result table and the SQL.
@@ -134,8 +134,8 @@ Model and evaluation: [model.md](model.md#ask-your-history-the-sql-model).
 
 ## Insights
 
-Dashboard → **Insights**, powered by an embedded ClickHouse (chDB): recurring mistakes, best weekday, day score by
-week, testing habit by month, project leaderboard, each card with its SQL. From the terminal:
+Dashboard → **Insights**, powered by an embedded ClickHouse (chDB): Ask your history, the five areas with weekly mini
+charts, recurring mistakes, days with tests by month, and a projects table, each with its SQL. From the terminal:
 
 ```bash
 hindsight sql "SELECT kind, count() AS times FROM findings WHERE positive = 0 GROUP BY kind ORDER BY times DESC LIMIT 5"

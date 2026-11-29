@@ -137,7 +137,7 @@ Evaluations are resumable (one saved line per day). Results appear on the dashbo
 ### 5. Tests
 
 ```bash
-.venv/bin/python -m pytest -q          # 28 tests
+.venv/bin/python -m pytest -q          # 29 tests
 cd vscode-extension && npm test
 ```
 

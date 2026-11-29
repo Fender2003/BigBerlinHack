@@ -14,6 +14,24 @@ About 300 spoken words at a relaxed pace. **Bold** = what to say, *italic* = wha
 - [ ] Do not show real keys, the `.env` file, or your phone number.
 - Speed up the ~20 s model wait in editing (2-4x), keep the terminal lines visible.
 
+## Voice lines for the edited clips (`scripts/edit_demo.py`)
+
+Each line fits its clip at a normal pace (~2.6 words per second). Record one file per line into `demo/voice/`.
+
+| File | Clip | Say |
+|---|---|---|
+| `01-problem.m4a` | 18 s (your face) | "This year, companies like Uber reportedly burned through their AI budget in the first quarters. I think it's irresponsible token use: vague 'fix it' loops, 4,000-line edits nobody reviews, sloppy prompts. Every token spent on slop is wasted." |
+| `02-idea.m4a` | 14 s (login → score) | "The fix isn't fewer agents, it's better habits. So we built Hindsight. It's private: the dashboard even sits behind a password and a Vonage SMS code." |
+| `03-what.m4a` | 16 s (why · calendar · day report) | "It reads every conversation with Claude Code and Codex, on your laptop: 22 rule checks, plus a fine-tuned model judging 22 principles with your own quotes. All of it rolls up into five scores, and tells you why." |
+| `04-models.m4a` | 15 s (model evals) | "We fine-tuned that judge with distil labs: DeepSeek wrote the answer key, GLM generated 1,500 examples, and we trained Qwen 3.5 at 4B and 2B. distil's judge: 3.6% to 71%, beating the cloud teacher." |
+| `05-local.m4a` | 20 s (nudge · reviewer · score) | "Everything runs on 127.0.0.1. While I work, it nudges me: I pasted an API key, and it caught it. Then it reviews my day with the local model, no cloud, and my score updates." |
+| `06-ask.m4a` | 16 s (Ask) | "A second model, just 0.8B, turns questions into SQL for ClickHouse, embedded on my laptop, with Gradium's real-time voice. It went from 3% to 83% correct." |
+| `07-agent.m4a` | 23 s (MCP · rules · Aikido) | "It also lives inside your agent, as an MCP server and skills: before Claude says done, it runs a Hindsight check, sees no tests ran, and runs them itself. Recurring mistakes become rules in CLAUDE.md, and Aikido helped us find and fix every security issue." |
+| `08-close.m4a` | 8 s (landing) | "Hindsight: better habits, fewer wasted tokens, and it never leaves your laptop." |
+
+Replace `demo/clips/01-problem.mp4` with your face-cam clip (any size; same name, `.mp4` or `.mov`), then
+`.venv/bin/python scripts/demo_video.py build`.
+
 ## Recording in pieces (video first, voice after)
 
 Record **silent** clips, one per scene, then the voice lines while watching each clip, then join them:

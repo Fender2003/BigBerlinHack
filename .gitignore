@@ -16,3 +16,6 @@ logs/
 data/synthetic/
 data/**
 !data/samples/
+release-assets/
+!data/samples/
+!data/samples/**

@@ -1,0 +1,34 @@
+{
+ "base-2b": {
+  "n": 28,
+  "useful_score_rate": 0.689,
+  "within1": 0.947,
+  "quote_ok": 0.853,
+  "schema_ok": 0.5,
+  "json_ok": 0.929
+ },
+ "hindsight-2b": {
+  "n": 28,
+  "useful_score_rate": 0.816,
+  "within1": 0.988,
+  "quote_ok": 0.881,
+  "schema_ok": 0.929,
+  "json_ok": 0.929
+ },
+ "hindsight-4b-v2": {
+  "n": 28,
+  "useful_score_rate": 0.864,
+  "within1": 0.989,
+  "quote_ok": 0.864,
+  "schema_ok": 0.964,
+  "json_ok": 0.964
+ },
+ "teacher-glm": {
+  "n": 28,
+  "useful_score_rate": 0.893,
+  "within1": 0.968,
+  "quote_ok": 0.88,
+  "schema_ok": 0.357,
+  "json_ok": 1.0
+ }
+}

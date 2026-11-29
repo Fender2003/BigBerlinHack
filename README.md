@@ -36,15 +36,15 @@ uv venv --python 3.12 && uv pip install -e ".[dev,analytics,voice,local]"
 cp .env.example .env            # keys are only needed for the optional online parts (see docs/configuration.md)
 ```
 
-**Models** (once, online). Each command downloads a distil labs adapter, converts it for MLX and fetches its pinned
-base from Hugging Face. The IDs below belong to our distil labs account; to use your own models, train them (next
-section) and pass your IDs.
+**Models** (once, online). Each command downloads our published adapter from the
+[models-v1 release](https://github.com/Fender2003/BigBerlinHack/releases/tag/models-v1), checks its SHA-256 and fetches
+the pinned base from Hugging Face. No distil labs account needed. (Licence: distil labs R&D licence, non-commercial;
+see `LICENSE` in each archive.)
 
 ```bash
-distil auth
-scripts/install_tuned.sh 349c992f-4302-416d-9401-bc18f86ad8cc hindsight-4b 4b   # reviewer, default
-scripts/install_tuned.sh 7167b0c2-8ec4-4f2a-9111-e0187700fd8e hindsight-2b 2b   # reviewer, lite
-scripts/install_tuned.sh 0a6c96cc-6f56-42df-922c-17e53e9a7a3c sql-0.8b sql      # SQL model
+scripts/install_tuned.sh --release hindsight-4b   # reviewer, default (~155 MB + 4B base)
+scripts/install_tuned.sh --release hindsight-2b   # reviewer, lite
+scripts/install_tuned.sh --release sql-0.8b       # SQL model for Ask your history
 ```
 
 **Run** (works with Wi-Fi off):
@@ -59,10 +59,31 @@ scripts/install_mcp.sh && scripts/install_skills.sh # optional: MCP server + ski
 
 ## Reproduce the results
 
-### 1. Data
+### 1. Check our models on the public test days
 
-The reviewer's data is built from **your own** sessions, so your numbers will differ from ours; the pipeline is
-identical. Our held-out set: 28 of our own days (private) + 28 synthetic days.
+`data/samples/heldout-synthetic.jsonl` holds the 28 synthetic held-out days with their answer key (the other 28 of
+our 56 test days are our private sessions). With the released models installed:
+
+```bash
+scripts/serve_local.sh base &                                     # untrained 2B on :8081
+.venv/bin/hindsight eval --heldout data/samples/heldout-synthetic.jsonl --name pub-base-2b --base-url http://127.0.0.1:8081/v1
+.venv/bin/hindsight model 4b && .venv/bin/hindsight eval --heldout data/samples/heldout-synthetic.jsonl --name pub-4b
+.venv/bin/hindsight model 2b && .venv/bin/hindsight eval --heldout data/samples/heldout-synthetic.jsonl --name pub-2b
+```
+
+Expected on these 28 days (`data/samples/heldout-synthetic.results.json`):
+
+| | Base 2B | Fine-tuned 2B | Fine-tuned 4B | GLM-5.3 teacher |
+|---|---|---|---|---|
+| useful score rate | 69% | 82% | 86% | 89% |
+| valid review (schema) | 50% | 93% | 96% | 36% |
+
+The SQL model's 30 test questions (`scripts/sql_seeds.py`) run against your own history; see step 4.
+
+### 2. Data
+
+To train your own models, the data is built from **your own** sessions (so numbers will differ from ours; the
+pipeline is identical).
 
 ```bash
 hindsight packets                                     # your sessions -> redacted day packets
@@ -72,7 +93,7 @@ hindsight export                                      # data/distil-upload/{trai
 .venv/bin/python scripts/sql_seeds.py                 # SQL model: 45 seed / 30 test pairs, each query executed first
 ```
 
-### 2. Train with distil labs
+### 3. Train with distil labs
 
 ```bash
 # reviewer (configs: distil/config.yaml = 2B, distil/config.4b.yaml = 4B)
@@ -89,9 +110,10 @@ distil slm create-from-dataset --config data/sql-upload/config.yaml <synthetic-d
 distil slm metrics <slm-id>                           # distil labs judge: base vs fine-tuned
 ```
 
-Then install each model with `scripts/install_tuned.sh <slm-id> <name> 4b|2b|sql`.
+Then install each model with `scripts/install_tuned.sh <slm-id> <name> 4b|2b|sql` (downloads from your distil labs
+account and converts the adapter for MLX).
 
-### 3. Evaluate on the Mac
+### 4. Evaluate on the Mac
 
 ```bash
 # reviewer: base vs fine-tuned on the held-out days -> runs/<name>.json
@@ -111,7 +133,7 @@ scripts/serve_local.sh sql &                                                    
 
 Evaluations are resumable (one saved line per day). Results appear on the dashboard under **Model evals**.
 
-### 4. Tests
+### 5. Tests
 
 ```bash
 .venv/bin/python -m pytest -q          # 28 tests

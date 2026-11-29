@@ -22,12 +22,11 @@ the fine-tuned adapter. Pinned versions are in `requirements.txt` and `requireme
 ## 2. Get the models (once, online)
 
 ```bash
-# the fine-tuned reviewers: download the LoRA adapters from distil labs, convert them for MLX,
-# and fetch the pinned 4-bit base for each
-distil auth                                                                       # sign in to distil labs (browser)
-scripts/install_tuned.sh 349c992f-4302-416d-9401-bc18f86ad8cc hindsight-4b 4b     # best, ~3 GB RAM
-scripts/install_tuned.sh 7167b0c2-8ec4-4f2a-9111-e0187700fd8e hindsight-2b 2b     # lite, ~1 GB RAM
-scripts/install_tuned.sh 0a6c96cc-6f56-42df-922c-17e53e9a7a3c sql-0.8b sql      # Ask your history SQL model, ~1 GB
+# our published models (GitHub release models-v1, SHA-256 checked, no distil labs account needed)
+scripts/install_tuned.sh --release hindsight-4b     # reviewer, best, ~3 GB RAM
+scripts/install_tuned.sh --release hindsight-2b     # reviewer, lite, ~1 GB RAM
+scripts/install_tuned.sh --release sql-0.8b         # Ask your history SQL model, ~1 GB
+# or your own models from distil labs: distil auth && scripts/install_tuned.sh <slm-id> <name> 4b|2b|sql
 ```
 
 The adapter is applied on top of the 4-bit base at load time, so no full-size merge is needed (see

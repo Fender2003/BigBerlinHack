@@ -42,6 +42,7 @@ Run as `.venv/bin/hindsight <command>` (or `hindsight` with the venv active). `-
 
 | Script | What it does |
 |---|---|
+| `scripts/install_tuned.sh --release hindsight-4b\|hindsight-2b\|sql-0.8b` | download our published adapter (SHA-256 checked) and its pinned base |
 | `scripts/install_tuned.sh <slm-id> [name] [2b\|4b\|sql]` | download a distil SLM, convert its adapter for MLX, fetch its pinned base |
 | `scripts/install_mcp.sh [--print]` | register `hindsight mcp` with Claude Code and Codex (or print the config) |
 | `scripts/install_skills.sh [--project DIR] [--codex]` | install the six skills into `~/.claude/skills` (or a project, or Codex) |

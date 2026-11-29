@@ -19,7 +19,7 @@ Hindsight reads private data (your AI coding sessions), so it is built to keep t
 - **Secrets stay out of git.** `.env` and all generated data (`data/**`, `runs/`, `models/`) are git-ignored.
 
 - **Optional 2-step login.** `hindsight lock setup` puts the dashboard behind a password (scrypt) plus an SMS code from
-  Vonage Verify; sessions are random 256-bit tokens (only their SHA-256 is kept), `HttpOnly; SameSite=Strict`, 12 h.
+  Vonage Verify; sessions are random 256-bit tokens (only their SHA-256 is kept, in `data/sessions.json`, mode 600, so a restart keeps you logged in), `HttpOnly; SameSite=Strict`, 12 h.
 
 ## Optional online features
 

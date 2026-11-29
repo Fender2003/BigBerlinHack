@@ -33,7 +33,8 @@ FINDING_KINDS = [
     ("pasted a secret/credential into the prompt", "security", 0), ("risky command run", "security", 0),
 ]
 
-TASK = """You translate a developer's question about their own coding history into one ClickHouse SQL query.
+# The model's instructions (a prompt, not a query: nothing here is ever executed).
+_TASK_TEMPLATE = """You translate a developer's question about their own coding history into one ClickHouse SQL query.
 
 The database (ClickHouse) has two tables. Each row of `reviews` is one project-day: one project worked on, on one day.
 
@@ -51,7 +52,7 @@ CREATE TABLE findings (key String, project String, day Date,
   kind String)                      -- message with numbers replaced by N, see the list
 
 Finding kinds (kind, dimension, positive):
-""" + "\n".join(f"- '{k}', {d}, {p}" for k, d, p in FINDING_KINDS) + """
+{KINDS}
 
 The user message gives today's date, the project names, and the question. Answer with ONE SELECT statement in
 ClickHouse syntax and nothing else: no explanation, no comments, no markdown code fences.
@@ -74,6 +75,7 @@ Conventions:
 - Trends "over time" = group by toStartOfWeek(day, 1) AS week (or toStartOfMonth(day) AS month), ORDER BY it.
 - Lists of days or findings: ORDER BY day DESC and LIMIT 20 unless the question says how many.
 - Only the two tables above; never INSERT, UPDATE, DELETE, ALTER, DROP or table functions."""
+TASK = _TASK_TEMPLATE.replace("{KINDS}", "\n".join(f"- '{k}', {d}, {p}" for k, d, p in FINDING_KINDS))
 
 
 def prompt(question: str, today: str, projects: List[str]) -> str:

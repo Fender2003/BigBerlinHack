@@ -260,6 +260,12 @@ details.perday[open] > summary::before { transform: rotate(90deg); }
 .whyrow b { font-size: 14px; font-weight: 700; } .whyneg .whyrow b { color: var(--bad); } .whypos .whyrow b { color: var(--good); }
 .focusline { font-size: 15px; font-weight: 500; color: var(--ink); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .focusline .fl { font-size: 12px; font-weight: 650; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+.cmpgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 22px 32px; }
+.cmph { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.cmprow { display: grid; grid-template-columns: 1fr 58px; gap: 10px; align-items: center; margin: 5px 0; }
+.cmprow .track { height: 10px; background: var(--chip); border-radius: 99px; overflow: hidden; display: block; }
+.cmprow .track i { display: block; height: 100%; border-radius: 99px; }
+.cmprow b { font-size: 13px; font-weight: 600; text-align: right; color: var(--muted); } .cmprow b.best { color: var(--ink); }
 </style>
 </head>
 <body>
@@ -727,8 +733,17 @@ function renderEval() {
         <div class="legend">${runs.map(r => `<span><i style="background:${color(r.name)}"></i>${esc(runLabel(r.name))}</span>`).join("")}</div></div>
     </div>
     <div class="card" id="distilcard" style="margin-bottom:28px"><h2>distil labs judge <span class="tag">LLM-AS-A-JUDGE · GLM-5.3</span></h2><div class="today">Loading…</div></div>
-    <div class="card" style="margin-bottom:28px"><h2>Our offline check <span class="tag">CODE · NO AI JUDGE</span></h2><table><thead><tr><th>metric</th>${runs.map(r => `<th>${esc(runLabel(r.name))}<br><span class="quote" style="font-style:normal">${esc(r.name)}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>
-      <details style="margin-top:10px"><summary style="font-size:13px;color:var(--muted)">All metrics</summary><table><tbody>${moreRows}</tbody></table></details></div>
+    <div class="card" style="margin-bottom:28px"><h2>Our offline check <span class="tag">code checks every score · no AI judge</span></h2>
+      <div class="legend" style="margin-bottom:14px">${runs.map(r => `<span><i style="background:${color(r.name)}"></i>${esc(runLabel(r.name))}</span>`).join("")}</div>
+      <div class="cmpgrid">${METRICS.map(([k, label, dir]) => {
+        const vals = runs.map(r => r.metrics[k]), nums = vals.filter(v => typeof v === "number"), max = Math.max(...nums, 1e-9);
+        const best = dir > 0 ? Math.max(...nums) : Math.min(...nums);
+        const txt = (v) => v == null ? "cloud" : k === "median_seconds" ? Math.round(v) + " s" : Math.round(v * 100) + "%";
+        return `<div class="cmp"><div class="cmph">${label}${dir < 0 ? ` <span class="tag">lower is better</span>` : ""}</div>
+          ${runs.map((r, i) => { const v = vals[i], w = v == null ? 0 : k === "median_seconds" ? v / max : v;
+            return `<div class="cmprow" title="${esc(runLabel(r.name))}"><span class="track"><i style="width:${Math.max(1.5, w * 100)}%;background:${color(r.name)}"></i></span><b class="${v === best ? "best" : ""}">${txt(v)}</b></div>`; }).join("")}</div>`; }).join("")}</div>
+      <details style="margin-top:14px"><summary style="font-size:13px;color:var(--muted)">Show as table · all metrics</summary>
+        <table><thead><tr><th>metric</th>${runs.map(r => `<th>${esc(runLabel(r.name))}</th>`).join("")}</tr></thead><tbody>${rows}${moreRows}</tbody></table></details></div>
     <div id="sqlsection"></div>
     ${examples ? `<details class="card perday"><summary><h2 style="display:inline">Per day: base vs fine-tuned</h2> <span class="tag">${base.predictions.slice(0, 40).length} days · click to expand</span></summary>${examples}</details>` : ""}`;
   loadDistil(); loadSqlEval();
@@ -747,13 +762,22 @@ async function loadSqlEval() {
     ["distil labs judge (GLM-5.3)", pc(dj?.base["llm-as-a-judge"]), pc(dj?.tuned["llm-as-a-judge"])],
     ["seconds per question", base?.median_seconds ?? "–", tuned?.median_seconds ?? "–"],
   ];
+  const P = (v) => v == null ? "–" : Math.round(v * 1000) / 10 + "%", S = (v) => v == null ? "–" : v.toFixed(1) + " s";
+  const sqlBars = [
+    ["Questions answered correctly", base?.execution_match, tuned?.execution_match, 1, P],
+    ["Query runs on your history", base?.runs, tuned?.runs, 1, P],
+    ["distil labs judge (GLM-5.3)", dj?.base["llm-as-a-judge"], dj?.tuned["llm-as-a-judge"], 1, P],
+    ["Seconds per question", base?.median_seconds, tuned?.median_seconds, Math.max(base?.median_seconds || 0, tuned?.median_seconds || 0, 0.1), S, true],
+  ];
   sec.innerHTML = `<div style="margin:44px 0 14px;padding-top:22px;border-top:1px dashed var(--line)">
       <div style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">Separate model · not the reviewer</div>
       <h2 style="margin:6px 0 2px;font-size:20px">Ask your history: SQL model</h2>
       <div class="sub" style="margin:0">Qwen3.5-0.8B that turns a question into a ClickHouse query. It does not review or score your days.</div></div>
-    <div class="card" style="max-width:620px;margin-bottom:28px">
-      <table><thead><tr><th>30 held-out questions</th><th>base 0.8B</th><th>fine-tuned 0.8B</th></tr></thead>
-      <tbody>${rows.map(([l, b, t]) => `<tr><td>${l}</td><td>${b}</td><td class="best">${t}</td></tr>`).join("")}</tbody></table>
+    <div class="card" style="margin-bottom:28px">
+      <div class="legend" style="margin-bottom:14px"><span><i style="background:var(--faint)"></i>base 0.8B</span><span><i style="background:var(--accent)"></i>fine-tuned 0.8B</span><span style="color:var(--muted)">30 held-out questions</span></div>
+      <div class="cmpgrid">${sqlBars.map(([label, b, t, max, fmt, lower]) => `<div class="cmp"><div class="cmph">${label}${lower ? ` <span class="tag">lower is better</span>` : ""}</div>
+        <div class="cmprow"><span class="track"><i style="width:${Math.max(1.5, (b || 0) / max * 100)}%;background:var(--faint)"></i></span><b>${fmt(b)}</b></div>
+        <div class="cmprow"><span class="track"><i style="width:${Math.max(1.5, (t || 0) / max * 100)}%;background:var(--accent)"></i></span><b class="best">${fmt(t)}</b></div></div>`).join("")}</div>
       <div class="today" style="margin-top:10px">Correct = the model's query runs on your history and returns the same rows as the reference query. Model ${d.live ? "running on 127.0.0.1:8082" : "not running (start: <code>scripts/serve_local.sh sql</code>)"}.</div></div>`;
 }
 

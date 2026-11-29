@@ -115,8 +115,8 @@ def main() -> None:
     try:
         c = httpx.get(f"{API}/credits", headers={"x-key": k}, timeout=20).json()
         print("credits left:", c.get("credits"))
-    except Exception:  # noqa: BLE001
-        pass
+    except httpx.HTTPError as exc:  # the balance is only informational
+        print("credits: unavailable", exc.__class__.__name__)
 
 
 if __name__ == "__main__":

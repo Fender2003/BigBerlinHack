@@ -25,6 +25,19 @@ Hindsight reads private data (your AI coding sessions), so it is built to keep t
 
 Teacher labelling (Nebius), voice (Gradium) and the 2-step lock (Vonage) are opt-in, use keys from `.env`, and only ever receive redacted text.
 
+## Keys and secrets
+
+- API keys live only in `.env` (git-ignored, mode 600; Hindsight warns at start-up if other users can read it).
+  `.env.example` holds names only. The dashboard and the VS Code extension never receive a key: voice runs through
+  `hindsight serve`, which adds Gradium's key server-side.
+- Redaction (`hindsight/redact.py`) masks keys, `KEY=value` assignments, emails and the home path before any session
+  text is shown to a model or exported.
+- Login: only SHA-256 hashes of session tokens and a scrypt password hash are stored (`data/sessions.json`,
+  `data/auth.json`, mode 600, git-ignored).
+- Last audit (29 Nov 2026): the real values in `.env` and the login phone number appear nowhere in the git history of
+  this repo or the docs-site repo, in tracked files, in the packaged VS Code extension, in the model release or in
+  local logs; the public test days (`data/samples/`) contain no personal data; all servers listen on 127.0.0.1 only.
+
 ## Checks we run
 
 ```bash
@@ -32,6 +45,8 @@ uvx semgrep scan --config p/python --config p/javascript --config p/secrets --co
 uvx bandit -r hindsight scripts
 uvx pip-audit -r requirements.txt -r requirements-local.txt
 ```
+
+All three report zero issues (the VS Code extension has no npm dependencies).
 
 ## Reporting
 

@@ -93,6 +93,12 @@ def load_env(path: str = ".env") -> None:
         lines = list(safe_io.iter_lines(path, suffixes=()))  # only the repo's own .env is allowed
     except (safe_io.UnsafePath, OSError):
         return
+    try:
+        if os.stat(path).st_mode & 0o077:  # keys must not be readable by other users of this Mac
+            import sys
+            print(f"hindsight: warning: {path} is readable by other users; run: chmod 600 {path}", file=sys.stderr)
+    except OSError:
+        pass
     for line in lines:
         line = line.strip()
         if line and not line.startswith("#") and "=" in line:

@@ -356,3 +356,17 @@ def test_skills_are_valid():
         assert m, n
         assert m.group(1) == n and re.fullmatch(r"[a-z0-9-]{1,64}", n)
         assert 40 < len(m.group(2)) <= 1024
+
+
+def test_env_permission_warning(tmp_path, monkeypatch, capsys):
+    import os
+    from hindsight import llm, safe_io
+    env = tmp_path / ".env"
+    env.write_text("HS_TEST_KEY=abc\n")
+    monkeypatch.setattr(safe_io, "iter_lines", lambda path, **k: iter(open(path).read().splitlines()))
+    os.chmod(env, 0o644)
+    llm.load_env(str(env))
+    assert "chmod 600" in capsys.readouterr().err
+    os.chmod(env, 0o600)
+    llm.load_env(str(env))
+    assert "chmod 600" not in capsys.readouterr().err

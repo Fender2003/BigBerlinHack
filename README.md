@@ -1,165 +1,134 @@
 # Hindsight
 
-**A private, offline coach for how you work with AI coding agents.**
+A private, offline reviewer of **how you work with AI coding agents**. It reads the Claude Code and Codex session logs
+on your machine and scores each project-day on five areas (prompt craft, design, debugging, verification, security),
+every score backed by a quote from the session. The judge is a small model fine-tuned with **distil labs** that runs
+on your laptop; a second fine-tuned model answers questions about your history in SQL.
 
-Hindsight reads the session logs that Claude Code and Codex already keep on your laptop and, once a day, reviews *how you*
-worked with the agent: your prompts, your design decisions, how you debugged, whether you verified the result, and whether
-you stayed safe. Every score comes with the engineering principle behind it and a quote copied word for word from your
-session. The reviewer is a small model fine-tuned with **distil labs** that runs **on your Mac, with no internet**:
-your prompts and code never leave the machine.
-
-Built at **Big Berlin Hack 2026** for the distil labs *Going Offline* track.
-
-| | |
-|---|---|
-| 📖 **Docs** | **[https://fender2003.github.io/Hindsight_docs/](https://fender2003.github.io/Hindsight_docs/)** (same content as [docs/](docs/README.md)), incl. the [engineering deep dive](docs/internals.md) |
-| 🎬 **Demo script** | [DEMO.md](DEMO.md) |
-| 🔐 **Security** | [SECURITY.md](SECURITY.md) |
-| 🧪 **Training runs** | [distil/RUNS.md](distil/RUNS.md) |
-
----
-
-## Why
-
-Most developers now write code *with* an agent, and nobody reviews how well they direct it. Vague "fix it" loops,
-400-line edits accepted with "ok", API keys pasted into prompts, no tests: these habits cost hours and cause incidents,
-and they are invisible because they live in chat logs. Sending those logs to a cloud LLM for review is not an option
-for most people: they contain proprietary code and secrets.
-
-Hindsight makes the review local: rules measure the hard facts, a fine-tuned Qwen3.5 (4B, or 2B on small machines) judges the rest, and code checks
-that the model only ever cites evidence that is really there.
-
-## What you get
-
-- **Daily review per project**: a day score (0-100) and five areas scored 1-5 (prompt craft, design, debugging,
-  verification, security), each with the principle it is judged on (e.g. *Small changes*, *Evidence first*) and a
-  verbatim quote. [More](docs/features.md#daily-review)
-- **VS Code panel**: today's review for the open project, **live nudges** while you work (huge edits, "fix it" loops,
-  pasted keys, risky commands, no tests), an **automatic end-of-day review**, and an opt-in signal for whether you
-  actually opened the files the agent changed. [More](docs/features.md#vs-code-extension)
-- **Dashboard** (local, `127.0.0.1`): project score and *why* (top mistakes and good habits), score over time, skills
-  radar, a GitHub-style performance calendar (green good, red bad), day reports, ClickHouse **Insights** with Ask, base-vs-fine-tuned evaluation. [More](docs/features.md#dashboard)
-- **Agent rules**: turns your recurring mistakes into instructions in the project's `CLAUDE.md` / `AGENTS.md`, so the
-  agent helps you keep the habit. [More](docs/features.md#agent-rules)
-- **Weekly report** (VS Code): where you are lacking, where you improved, one measurable goal. [More](docs/features.md#weekly-report)
-- **Ask your history**: speak or type any question ("which project did I break the most commands in?"); a fine-tuned
-  0.8B model writes the ClickHouse query, it runs read-only on your history, and Gradium speaks the answer. [More](docs/features.md#ask-your-history)
-- **In your coding agent**: an MCP server (`hindsight mcp`) with six tools (check today's habits before finishing,
-  latest review, review now, ask your history, agent rules, principles) and six skills for Claude Code / Codex.
-  [More](docs/mcp-and-skills.md)
-- **2-step lock** for the dashboard with Vonage Verify (password + SMS code). [More](docs/features.md#2-step-lock)
+Built at Big Berlin Hack 2026 (distil labs *Going Offline* track).
+**Docs:** https://fender2003.github.io/Hindsight_docs/ · engineering deep dive:
+[docs/internals.md](docs/internals.md)
 
 ## Results
 
-56 held-out developer-days, never seen in training; answer key written by DeepSeek-V4-Pro.
-[Method](docs/model.md#evaluation)
+**Reviewer**: 56 held-out developer-days; answer key by DeepSeek-V4-Pro.
 
-**distil labs judge** (their platform's LLM-as-a-judge, GLM-5.3; a day passes only if the whole review is right):
-
-| | Base | Fine-tuned |
-|---|---|---|
-| **Qwen3.5-4B** (best, default) | 3.6% | **71.4%**, above its own GLM-5.3 teacher (51.8%) |
-| **Qwen3.5-2B** (lite) | 0% | **50.0%**, on par with the teacher |
-
-**Our offline check** (code, no AI judge; a score is *useful* when the answer key scored that area, the quote is
-verbatim in the day, and the score is within 1 point):
-
-| | Base 2B | Fine-tuned 2B | **Fine-tuned 4B** | GLM-5.3 (cloud teacher) |
+| | Base Qwen3.5 | Fine-tuned 2B | **Fine-tuned 4B** | GLM-5.3 (cloud teacher) |
 |---|---|---|---|---|
-| **useful score rate** | 57% | 75% | **87%** | 89% |
-| quotes copied verbatim | 83% | 91% | 90% | 91% |
-| within 1 point of the answer key | 85% | 94% | **99%** | 97% |
-| valid review (matches schema) | 59% | 93% | **98%** | 52% |
+| distil labs judge (day passes only if the whole review is right) | 0% (2B) · 3.6% (4B) | 50.0% | **71.4%** | 51.8% |
+| useful score rate (our code check: grounded, within 1 point) | 57% (2B) | 75% | **87%** | 89% |
 | seconds per day, M1 8 GB, offline | 22 | 18 | 40 | cloud |
 
-Both students are installed; switch in the VS Code panel (2B / 4B toggle) or with `hindsight model 2b|4b`.
-The 4B (~3 GB RAM) is the default; the 2B (~1 GB, twice as fast) is the lite option.
+**SQL model** (Ask your history), Qwen3.5-0.8B, 30 held-out questions, query executed on the history:
+**3.3% → 83.3%** correct (distil labs judge 3.3% → 80%), ~1 s per question.
 
-**Ask your history** has its own fine-tuned model: Qwen3.5-0.8B writes a ClickHouse query for any question about
-your days. 30 held-out questions, answered correctly (the query runs and returns the right rows): **3.3% → 83.3%**;
-distil labs judge 3.3% → 80%; ~1 s per question. [Details](docs/model.md#ask-your-history-the-sql-model)
-
-Runs and IDs: [distil/RUNS.md](distil/RUNS.md).
+Metric definitions: [docs/model.md](docs/model.md#evaluation). Every training run and ID: [distil/RUNS.md](distil/RUNS.md).
 
 ## Quick start
 
-Requirements: macOS on Apple silicon (8 GB RAM is enough), Python 3.12, [uv](https://docs.astral.sh/uv/), and Claude
-Code and/or Codex sessions on this machine.
+Requirements: macOS on Apple silicon (8 GB RAM is enough), Python 3.12, [uv](https://docs.astral.sh/uv/), Node 20
+(VS Code extension), the [distil labs CLI](https://docs.distillabs.ai) (`distil`), Claude Code and/or Codex sessions on
+this machine.
 
 ```bash
 git clone https://github.com/Fender2003/BigBerlinHack.git && cd BigBerlinHack
-uv venv && uv pip install -e ".[dev,analytics,voice,local]"      # core + ClickHouse (chDB) + MLX
-cp .env.example .env                                       # optional keys: see docs/configuration
+uv venv --python 3.12 && uv pip install -e ".[dev,analytics,voice,local]"
+cp .env.example .env            # keys are only needed for the optional online parts (see docs/configuration.md)
 ```
 
-Get the models (one time, needs internet), then everything runs offline:
+**Models** (once, online). Each command downloads a distil labs adapter, converts it for MLX and fetches its pinned
+base from Hugging Face. The IDs below belong to our distil labs account; to use your own models, train them (next
+section) and pass your IDs.
 
 ```bash
-# fine-tuned adapters from distil labs (needs `distil auth`), converted for MLX; also fetches the pinned 4-bit base
-scripts/install_tuned.sh 349c992f-4302-416d-9401-bc18f86ad8cc hindsight-4b 4b
-scripts/install_tuned.sh 7167b0c2-8ec4-4f2a-9111-e0187700fd8e hindsight-2b 2b   # optional lite model
-scripts/install_tuned.sh 0a6c96cc-6f56-42df-922c-17e53e9a7a3c sql-0.8b sql      # SQL model for Ask your history
+distil auth
+scripts/install_tuned.sh 349c992f-4302-416d-9401-bc18f86ad8cc hindsight-4b 4b   # reviewer, default
+scripts/install_tuned.sh 7167b0c2-8ec4-4f2a-9111-e0187700fd8e hindsight-2b 2b   # reviewer, lite
+scripts/install_tuned.sh 0a6c96cc-6f56-42df-922c-17e53e9a7a3c sql-0.8b sql      # SQL model
 ```
+
+**Run** (works with Wi-Fi off):
 
 ```bash
-.venv/bin/hindsight model 4b                                     # start the fine-tuned 4B on 127.0.0.1:8080 (or 2b)
-.venv/bin/hindsight review                                       # review your latest project-day
-.venv/bin/hindsight serve                                        # dashboard on http://127.0.0.1:8765
+.venv/bin/hindsight model 4b                        # reviewer on 127.0.0.1:8080 (or 2b)
+.venv/bin/hindsight review --project <folder-name>  # review that project's latest day
+.venv/bin/hindsight serve                           # dashboard http://127.0.0.1:8765 (+ SQL model on :8082)
+code --install-extension vscode-extension/hindsight-review-0.9.0.vsix
+scripts/install_mcp.sh && scripts/install_skills.sh # optional: MCP server + skills for Claude Code / Codex
 ```
 
-VS Code: `code --install-extension vscode-extension/hindsight-review-0.9.0.vsix`, then click the eye icon.
-Full walkthrough: [docs/getting-started.md](docs/getting-started.md).
+## Reproduce the results
 
-## How it works
+### 1. Data
 
-```
- ~/.claude/projects/*.jsonl ┐   parse    ┌ rule-based findings (exit codes, tests, risky commands, secrets, plan mode, ...)
- ~/.codex/sessions/**.jsonl ┴─────────►──┤ redacted day packet (<= 9k chars)
-                                         └──────────────┐
-                                                        ▼
-                  fine-tuned Qwen3.5-4B / 2B on the Mac (MLX + LoRA, 127.0.0.1:8080)
-                                                        │  JSON: scores, principle-named reasons, quotes
-                                                        ▼
-                  contract check: only allowed areas, every quote verbatim, else dropped
-                                                        ▼
-        review store ──► VS Code panel · dashboard · ClickHouse Insights · agent rules · weekly report · Ask
+The reviewer's data is built from **your own** sessions, so your numbers will differ from ours; the pipeline is
+identical. Our held-out set: 28 of our own days (private) + 28 synthetic days.
+
+```bash
+hindsight packets                                     # your sessions -> redacted day packets
+hindsight synth --n 80                                # fictional days (needs NEBIUS_API_KEY)
+hindsight label data/local/packets.jsonl data/synthetic/packets.jsonl   # answer key: DeepSeek-V4-Pro on Nebius
+hindsight export                                      # data/distil-upload/{train,test,heldout}.jsonl + config
+.venv/bin/python scripts/sql_seeds.py                 # SQL model: 45 seed / 30 test pairs, each query executed first
 ```
 
-Details: [docs/architecture.md](docs/architecture.md) and the [engineering deep dive](docs/internals.md). Training
-and evaluation: [docs/model.md](docs/model.md).
+### 2. Train with distil labs
 
-## Built with
+```bash
+# reviewer (configs: distil/config.yaml = 2B, distil/config.4b.yaml = 4B)
+distil dataset create --data data/distil-upload
+distil dataset generate-synthetic-data-train --config distil/config.yaml <dataset-id>
+distil slm create-from-dataset --config distil/config.yaml    <synthetic-dataset-id>
+distil slm create-from-dataset --config distil/config.4b.yaml <synthetic-dataset-id>
 
-| Partner / tool | Used for | Docs |
-|---|---|---|
-| **distil labs** | synthetic training data (GLM-5.3 teacher, validator, mutators) and fine-tuning Qwen3.5-4B / -2B (reviewer) and -0.8B (SQL) | [integrations](docs/integrations.md#distil-labs) |
-| **Gradium** | voice for *Ask your history*: speech-to-text and text-to-speech | [integrations](docs/integrations.md#gradium) |
-| **ClickHouse** (chDB, embedded) | Insights, `hindsight sql`, and the SQL model's queries for Ask, offline | [integrations](docs/integrations.md#clickhouse-chdb) |
-| **Vonage** Verify v2 | 2-step dashboard login (password + SMS code) | [integrations](docs/integrations.md#vonage-verify) |
-| **Aikido** | security scanning of the repo; findings fixed | [integrations](docs/integrations.md#aikido) |
-| Nebius Token Factory | DeepSeek-V4-Pro as the labelling teacher (answer key), build time only | [integrations](docs/integrations.md#nebius-token-factory) |
-| MLX / mlx-lm | local inference on Apple silicon, LoRA applied at load time | [integrations](docs/integrations.md#mlx) |
-| Qwen3.5-4B / 2B | the student models (switchable) | [model](docs/model.md) |
+# SQL model (config: distil/sql/config.yaml)
+distil dataset create --data data/sql-upload
+distil dataset generate-synthetic-data-train --config data/sql-upload/config.yaml <dataset-id>
+distil slm create-from-dataset --config data/sql-upload/config.yaml <synthetic-dataset-id>
+
+distil slm metrics <slm-id>                           # distil labs judge: base vs fine-tuned
+```
+
+Then install each model with `scripts/install_tuned.sh <slm-id> <name> 4b|2b|sql`.
+
+### 3. Evaluate on the Mac
+
+```bash
+# reviewer: base vs fine-tuned on the held-out days -> runs/<name>.json
+scripts/serve_local.sh base &                                                    # base 2B on :8081
+.venv/bin/hindsight eval --name base-2b      --base-url http://127.0.0.1:8081/v1
+.venv/bin/hindsight model 4b && .venv/bin/hindsight eval --name hindsight-4b --base-url http://127.0.0.1:8080/v1
+.venv/bin/hindsight model 2b && .venv/bin/hindsight eval --name hindsight-2b --base-url http://127.0.0.1:8080/v1
+.venv/bin/hindsight compare runs/base-2b.json runs/hindsight-4b.json
+.venv/bin/hindsight distil-metrics --slm <slm-id>                                 # store distil's judge for the dashboard
+
+# SQL model: execution match on the 30 held-out questions -> runs/sql/<name>.json
+MODEL=models/base-mlx-0.8b PORT=8082 scripts/serve_local.sh tuned &              # base 0.8B
+.venv/bin/python scripts/eval_sql.py --name sql-base-0.8b
+scripts/serve_local.sh sql &                                                     # fine-tuned 0.8B
+.venv/bin/python scripts/eval_sql.py --name sql-tuned-0.8b
+```
+
+Evaluations are resumable (one saved line per day). Results appear on the dashboard under **Model evals**.
+
+### 4. Tests
+
+```bash
+.venv/bin/python -m pytest -q          # 28 tests
+cd vscode-extension && npm test
+```
 
 ## Repository layout
 
 | Path | What |
 |---|---|
-| `hindsight/ingest/` | Claude Code and Codex log parsers, grouping into (project, day) |
-| `hindsight/signals.py`, `packet.py`, `redact.py` | rule-based findings, the redacted evidence packet |
-| `hindsight/schema.py` | the rubric (system prompt), JSON schema, contract check |
-| `hindsight/llm.py`, `evaluate.py`, `dataset.py` | model clients, held-out metrics, data generation and distil export |
-| `hindsight/server.py`, `web/` | local dashboard and its JSON API |
-| `hindsight/analytics.py`, `nl2sql.py`, `history_qa.py` | ClickHouse (chDB) store, Insights, the SQL model's guard, Ask fallbacks |
-| `hindsight/voice.py`, `auth.py`, `local_models.py` | Gradium voice (live STT relay), Vonage 2-step lock, 2B/4B switch |
-| `hindsight/agent_rules.py`, `digest.py`, `coach.py`, `editor.py` | agent rules, weekly report, coach answers, editor signals |
-| `hindsight/safe_io.py` | the one checked path for every file read/write |
-| `vscode-extension/` | VS Code panel, live nudges, editor signals, weekly report view |
-| `hindsight/mcp_server.py`, `skills/` | MCP server for coding agents, Agent Skills (`scripts/install_mcp.sh`, `install_skills.sh`) |
-| `distil/` | distil labs config, job description, run log |
-| `scripts/` | model install (`install_tuned.sh`, `peft_to_mlx.py`), serving, SQL seeds and eval, `watch_local.sh` |
-| `tests/` | 28 tests (`.venv/bin/python -m pytest -q`) + `vscode-extension/test` |
+| `hindsight/` | Python package: log parsing, rule findings, packet, rubric + contract check, store, dashboard server, ClickHouse, SQL model guard, voice, login, MCP server |
+| `hindsight/web/` | the dashboard (single HTML file) |
+| `distil/` | distil labs configs and job descriptions (reviewer and `sql/`), run log |
+| `scripts/` | model install / conversion / serving, SQL seeds and eval, installers, docs site builder |
+| `skills/` | Agent Skills for Claude Code / Codex |
+| `vscode-extension/` | VS Code extension (source + packaged `.vsix`) |
+| `docs/` | documentation (published at the docs link above) |
+| `tests/` | test suite |
 
-## License
-
-MIT for the code in this repository. Model weights follow their own licenses (Qwen3.5, distil labs output).
+MIT license. Model weights follow their own licenses (Qwen3.5: Apache 2.0).

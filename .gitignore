@@ -19,3 +19,4 @@ data/**
 release-assets/
 !data/samples/
 !data/samples/**
+demo/

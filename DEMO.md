@@ -14,6 +14,30 @@ About 300 spoken words at a relaxed pace. **Bold** = what to say, *italic* = wha
 - [ ] Do not show real keys, the `.env` file, or your phone number.
 - Speed up the ~20 s model wait in editing (2-4x), keep the terminal lines visible.
 
+## Recording in pieces (video first, voice after)
+
+Record **silent** clips, one per scene, then the voice lines while watching each clip, then join them:
+
+| Clip file (`demo/clips/`) | Target | Voice file (`demo/voice/`) |
+|---|---|---|
+| `01-problem.mov` | ~22 s | `01-problem.m4a` |
+| `02-idea.mov` | ~13 s | `02-idea.m4a` |
+| `03-what.mov` | ~20 s | `03-what.m4a` |
+| `04-models.mov` | ~18 s | `04-models.m4a` |
+| `05-offline.mov` | ~17 s (speed up the model wait) | `05-offline.m4a` |
+| `06-ask.mov` | ~17 s | `06-ask.m4a` |
+| `07-agent.mov` | ~13 s | `07-agent.m4a` |
+| `08-close.mov` | ~5 s | `08-close.m4a` |
+
+1. Record each clip (OpenScreen, or the built-in recorder: **Cmd+Shift+5** → *Record Selected Portion*). Mic off.
+   In scene 6 you speak to the app: keep the mic off and just show the words appearing; say the line later.
+2. `.venv/bin/python scripts/demo_video.py times` shows each clip's length = how long each voice line may be.
+3. Record each voice line while the clip plays (QuickTime → *New Audio Recording*, or Voice Memos), save as above.
+   One file per line makes retakes easy.
+4. `.venv/bin/python scripts/demo_video.py build` → `demo/hindsight-demo.mp4` (1920x1080, 30 fps, levelled audio).
+   Voice longer than its clip holds the last frame; add `--fit` to speed a clip up or slow it down (max 2x) to match
+   its line instead. Check the printed total is about 2:05.
+
 ## Script
 
 | Time | Say | Do |

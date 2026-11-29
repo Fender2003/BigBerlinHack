@@ -114,7 +114,10 @@ def _dim(q: str) -> Optional[str]:
 
 def answer(question: str, reviews: List[Dict[str, Any]], projects: List[str],
            today: Optional[date] = None) -> Optional[Dict[str, Any]]:
-    """{'answer', 'sql', 'rows'} or None when the question is not a history question."""
+    """Fixed-template fallback for Ask: {'answer', 'sql', 'rows'}, or None when the question is not a history question.
+
+    Used when the fine-tuned SQL model (nl2sql) is off or its query is refused; values only ever travel as parameters.
+    """
     q = " ".join((question or "").lower().split())
     kind = intent(q)
     if kind is None:

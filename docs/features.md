@@ -76,12 +76,13 @@ Click the eye icon in the activity bar to open **Hindsight: Today**.
 
 `hindsight serve`, then http://127.0.0.1:8765 (local only; optional 2-step lock).
 
-- **Projects**: choose projects; *Today* card with day score vs your usual, streak, *Focus next* and *Keep doing*
-  tips; 26-week activity heatmap; project score ring, at-a-glance numbers, score over time, skills radar; day reports
-  that open in a side drawer (filters, ← → keys, copy as Markdown); suggested agent rules for the project.
-- **Trends**: the weekly report, per-area averages and their direction, a 7-day rolling chart, recent risks.
-- **Insights**: ClickHouse queries over all reviews, each with its SQL.
-- **Base vs fine-tuned**: held-out evaluation of every model run and distil labs' judge scores.
+Left sidebar (collapses to icons):
+
+- **Overview**: pick a project; its score, *Why this score* (top mistakes and good habits from the rule findings, plus
+  one tip), score over time, skills radar, day reports (open in a side drawer, ← → keys), agent rules.
+- **Insights**: *Ask your history* (typed or spoken), each area's average and direction, the per-area chart, recurring
+  mistakes, days with tests, projects. ClickHouse queries, each with its SQL.
+- **Model evals**: base vs fine-tuned (distil labs judge and our offline check); the SQL model in its own section.
 - **Theme**: Auto / Light / Dark.
 
 ## Agent rules
@@ -104,7 +105,7 @@ Rule definitions: `hindsight/agent_rules.py` (`RULES`).
 The last 7 days compared with the 7 before, for your chosen projects: week score and trend, prompts / lines / test
 runs, a day-by-day chart, the five areas this week vs last, the top 3 things you are lacking (each with a fix) and the
 riskiest moment quoted, the top habits and the best moment, projects of the week, best day, and one measurable goal.
-Opens as a page in VS Code (📅), on the dashboard's Trends tab, or `hindsight digest`. Offered once a week in VS Code.
+Opens as a page in VS Code (📅) or `hindsight digest`. Offered once a week in VS Code.
 
 ## Ask your history
 

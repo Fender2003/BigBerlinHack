@@ -37,11 +37,11 @@ that the model only ever cites evidence that is really there.
 - **VS Code panel**: today's review for the open project, **live nudges** while you work (huge edits, "fix it" loops,
   pasted keys, risky commands, no tests), an **automatic end-of-day review**, and an opt-in signal for whether you
   actually opened the files the agent changed. [More](docs/features.md#vs-code-extension)
-- **Dashboard** (local, `127.0.0.1`): projects, score trends, activity heatmap, day reports, a *Focus next* tip, the
-  weekly report, ClickHouse **Insights**, base-vs-fine-tuned evaluation. [More](docs/features.md#dashboard)
+- **Dashboard** (local, `127.0.0.1`): project score and *why* (top mistakes and good habits), score over time, skills
+  radar, day reports, ClickHouse **Insights** with Ask, base-vs-fine-tuned evaluation. [More](docs/features.md#dashboard)
 - **Agent rules**: turns your recurring mistakes into instructions in the project's `CLAUDE.md` / `AGENTS.md`, so the
   agent helps you keep the habit. [More](docs/features.md#agent-rules)
-- **Weekly report**: where you are lacking, where you improved, one measurable goal. [More](docs/features.md#weekly-report)
+- **Weekly report** (VS Code): where you are lacking, where you improved, one measurable goal. [More](docs/features.md#weekly-report)
 - **Ask your history**: speak or type any question ("which project did I break the most commands in?"); a fine-tuned
   0.8B model writes the ClickHouse query, it runs read-only on your history, and Gradium speaks the answer. [More](docs/features.md#ask-your-history)
 - **2-step lock** for the dashboard with Vonage Verify (password + SMS code). [More](docs/features.md#2-step-lock)

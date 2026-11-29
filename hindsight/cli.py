@@ -133,6 +133,18 @@ def render(judgment, packet_key: str) -> str:
     return "\n".join(out)
 
 
+def _model_label(client, reported: str) -> str:
+    """Which reviewer wrote this (kept in the store, not shown): the local server only says 'default_model', so ask
+    which profile (2B / 4B) is serving 127.0.0.1:8080 right now."""
+    url = str(getattr(client, "base_url", "") or "")
+    if ":8080" in url or not url:
+        from . import local_models
+        size = local_models.running()
+        if size in local_models.PROFILES:
+            return f"hindsight-{size} ({local_models.PROFILES[size]['label']})"
+    return reported
+
+
 def review_day(day, client, show_packet=False, save=True):
     packet = build(day)
     if show_packet:
@@ -143,7 +155,7 @@ def review_day(day, client, show_packet=False, save=True):
     checked = verify(data, packet.text, packet.allowed)
     rec = None
     if save:
-        rec = store.save_review(packet.key, checked["judgment"], checked["stats"], reply.model, reply.seconds,
+        rec = store.save_review(packet.key, checked["judgment"], checked["stats"], _model_label(client, reply.model), reply.seconds,
                                 [f.line()[2:] for f in packet.findings], packet.allowed, packet=packet.text)
     return packet, reply, checked, errors, rec
 

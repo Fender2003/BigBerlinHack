@@ -27,6 +27,7 @@ from .store import ROOT
 AUTH_FILE = ROOT / "data" / "auth.json"
 VERIFY_URL = os.environ.get("VONAGE_VERIFY_URL", "https://api.nexmo.com/v2/verify")
 SESSION_TTL = 12 * 3600
+SESSIONS_FILE = ROOT / "data" / "sessions.json"  # SHA-256 of live session tokens + expiry, so a restart keeps you in
 PENDING_TTL = 5 * 60
 MAX_PASSWORD_FAILS = 5      # per 10 minutes
 MAX_CODE_TRIES = 3          # Vonage allows three tries per request
@@ -150,11 +151,35 @@ def _problem(r: httpx.Response, default: str) -> str:
 class Gate:
     """Pending logins and sessions. Tokens are random 256-bit values; only their SHA-256 is kept."""
 
-    def __init__(self):
+    def __init__(self, path=None):
         self.lock = threading.Lock()
         self.pending: Dict[str, Dict[str, Any]] = {}
-        self.sessions: Dict[str, float] = {}
+        self.path = path
+        self.sessions: Dict[str, float] = self._load()
         self.fails: list = []
+
+    def _file(self):
+        return self.path or SESSIONS_FILE
+
+    def _load(self) -> Dict[str, float]:
+        """Sessions survive a server restart (only token hashes are stored; expired ones are dropped)."""
+        try:
+            data = json.loads(safe_io.read_text(self._file()))
+        except (OSError, ValueError):
+            return {}
+        now = time.time()
+        return {k: float(v) for k, v in data.items()
+                if isinstance(k, str) and re.fullmatch(r"[0-9a-f]{64}", k) and isinstance(v, (int, float)) and v > now}
+
+    def _save(self) -> None:
+        """Call with self.lock held."""
+        now = time.time()
+        live = {k: v for k, v in self.sessions.items() if v > now}
+        try:
+            safe_io.write_text(self._file(), json.dumps(live))
+            os.chmod(self._file(), 0o600)
+        except (OSError, ValueError):
+            pass
 
     @staticmethod
     def _h(token: str) -> str:
@@ -202,6 +227,7 @@ class Gate:
             with self.lock:
                 self.pending.pop(key, None)
                 self.sessions[self._h(session)] = time.time() + SESSION_TTL
+                self._save()
             return 200, {"ok": True}, session
         if result == "dead" or tries >= MAX_CODE_TRIES:
             with self.lock:
@@ -223,6 +249,7 @@ class Gate:
     def logout(self, session_token: Optional[str]) -> None:
         with self.lock:
             self.sessions.pop(self._h(session_token or ""), None)
+            self._save()
 
 
 GATE = Gate()

@@ -305,3 +305,18 @@ def test_live_voice_sessions(monkeypatch):
     import pytest
     with pytest.raises(ValueError):
         voice.live_feed(sid, b"\x00\x00")
+
+
+def test_login_survives_restart(tmp_path, monkeypatch):
+    from hindsight import auth
+    monkeypatch.setattr(auth, "SESSIONS_FILE", tmp_path / "sessions.json")
+    auth.save({"password": auth.hash_password("pw"), "phone": "491234567890"})
+    g = auth.Gate()
+    _, _, pending = g.password("pw", start=lambda phone: "req-1")
+    _, _, session = g.code(pending, "123456", check=lambda rid, code: "ok")
+    assert g.valid(session)
+    assert auth.Gate().valid(session)          # a new server process still accepts it
+    assert session not in (tmp_path / "sessions.json").read_text()  # only the hash is on disk
+    g2 = auth.Gate()
+    g2.logout(session)
+    assert not auth.Gate().valid(session)

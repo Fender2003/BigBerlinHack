@@ -5,6 +5,14 @@ on your machine and scores each project-day on five areas (prompt craft, design,
 every score backed by a quote from the session. The judge is a small model fine-tuned with **distil labs** that runs
 on your laptop; a second fine-tuned model answers questions about your history in SQL.
 
+You use it in two places, and **both run entirely locally** (models, data and servers on `127.0.0.1`, no cloud, works
+with Wi-Fi off):
+
+- **Dashboard** (`hindsight serve` → http://127.0.0.1:8765): scores and why, performance calendar, day reports, Ask
+  your history, model evals.
+- **VS Code extension**: today's review in the side panel, live nudges while you work, the 2B / 4B model toggle, and
+  one-click setup of the MCP server and skills for your agent.
+
 Built at Big Berlin Hack 2026 (distil labs *Going Offline* track).
 **Docs:** https://fender2003.github.io/Hindsight_docs/ · **the story (animated):**
 https://fender2003.github.io/Hindsight_docs/landing/ · engineering deep dive:

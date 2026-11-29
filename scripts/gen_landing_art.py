@@ -24,33 +24,31 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "landing" / "art"
 API = "https://api.bfl.ai/v1"
 
-STYLE = ("flat 2D cartoon illustration, thick clean dark-brown outlines, warm cream background, soft terracotta orange, "
-         "mustard yellow and sage green accents, simple shapes, expressive funny face, modern editorial comic style, "
-         "no text, no letters, no logos")
+STYLE = ("flat vector sticker illustration, bold uniform black outlines of equal width, only flat fills in mustard "
+         "yellow, terracotta orange, sage green, cream and black, no gradients, no shading, no texture, no 3D, "
+         "plain solid cream background, minimal props, funny mascot character design, no text, no letters, no logos")
 
-KEVIN = ("A cheerful young software developer named Kevin with messy brown hair, round face, big eyes, wearing a mustard "
-         "yellow hoodie, sitting at a wooden desk in front of a computer monitor, a coffee mug on the desk, "
-         "a small houseplant, side view three-quarter angle, full upper body visible. " + STYLE)
+KEVIN = ("Kevin, a chubby round potato-shaped blob mascot, mustard yellow body, enormous googly eyes, tiny stick arms "
+         "and legs, a single green sprout growing from the top of his head, oversized headphones, sitting on a tiny "
+         "office chair in front of a small laptop on a tiny desk, cheeky grin. " + STYLE)
 
 SCENES = {
-    "s1": "Make him lean back relaxed with hands behind his head, smug happy grin, sunglasses pushed up on his head, "
-          "the monitor glowing with colorful abstract code blocks, sparkles and little hearts floating around. Keep the "
-          "same character, outfit, desk and style.",
-    "s2": "An enormous avalanche of printed paper code sheets is pouring out of the monitor onto the desk and the floor, "
-          "burying the keyboard; Kevin gives a careless thumbs up without looking at it. Keep the same character, "
-          "outfit and style.",
-    "s3": "Chaos: the monitor is on fire with big cartoon flames and black smoke, red warning triangles and broken "
-          "bug creatures crawling out of the screen, Kevin panicking with hands on his cheeks, hair standing up, sweat "
-          "drops flying, coffee spilled. Keep the same character, outfit and style.",
-    "s4": "Kevin furiously yelling at the monitor with a huge open mouth, fists in the air, angry red face, steam coming "
-          "out of his ears, comic action lines, a big empty speech bubble shape with no text. Keep the same character, "
-          "outfit and style.",
-    "s5": "Kevin collapsed face down on the desk, exhausted with spiral dizzy eyes, a little ghost floating up from his "
-          "head, the monitor dark with a big empty battery icon, a sad empty glass jar of tokens tipped over. Keep the "
-          "same character, outfit and style.",
-    "s6": "Kevin calm, confident and happy, sitting upright, a friendly small floating orange eye-shaped robot mascot "
-          "beside him pointing at the screen, the monitor shows big green check marks, a tidy desk, a soft golden glow. "
-          "Keep the same character, outfit and style.",
+    "s1": "Kevin leans back on the tiny chair with his stick arms behind his head, smug grin, tiny sunglasses on his "
+          "googly eyes, little hearts and sparkles floating up from the laptop. Same mascot, same flat sticker style, "
+          "plain cream background.",
+    "s2": "A ridiculous avalanche of paper sheets pours out of the laptop and buries the desk and half of Kevin; only "
+          "his eyes, sprout and one stick arm giving a thumbs up stick out. Same mascot, same flat sticker style.",
+    "s3": "PANIC: Kevin is terrified, mouth wide open in a scream, googly eyes huge and popping, both stick hands "
+          "on his cheeks, sprout standing straight up, sweat drops flying off him; the laptop in front of him is on "
+          "fire with big flat flames and little bug creatures fleeing. Same mascot, same flat sticker style.",
+    "s4": "Kevin furious and bright red, steam puffs from his ears, stick fists in the air, yelling at the laptop with a "
+          "huge open mouth, comic action lines. Same mascot, same flat sticker style, no text.",
+    "s5": "Kevin collapsed face down on the desk, completely exhausted, X-shaped eyes, sprout wilted and drooping, a "
+          "small translucent ghost of Kevin floating up above him; the laptop screen shows a big EMPTY battery icon "
+          "outlined in red with nothing inside. Same mascot, same flat sticker style, no food.",
+    "s6": "Kevin sitting upright, calm and proud, a tiny golden halo above his sprout, the laptop shows big green check "
+          "marks, a small friendly orange eye-shaped robot buddy giving him a high five. Same mascot, same flat "
+          "sticker style.",
 }
 
 
@@ -76,18 +74,28 @@ def run(endpoint: str, body: dict, k: str) -> bytes:
     raise TimeoutError(endpoint)
 
 
+def candidates(k: str, seeds) -> None:
+    """A few base mascots to choose from: landing/art/candidate-<seed>.jpg"""
+    OUT.mkdir(parents=True, exist_ok=True)
+    for sd in seeds:
+        img = run("flux-pro-1.1", {"prompt": KEVIN, "width": 1216, "height": 896, "seed": sd, "output_format": "jpeg"}, k)
+        (OUT / f"candidate-{sd}.jpg").write_bytes(img)
+        print(f"candidate-{sd}.jpg")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", nargs="*", default=[])
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--candidates", type=int, nargs="*", help="seeds: only generate base mascot candidates")
     a = ap.parse_args()
     k = key()
+    if a.candidates:
+        return candidates(k, a.candidates)
     OUT.mkdir(parents=True, exist_ok=True)
     log_path = OUT / "prompts.json"
     log = json.loads(log_path.read_text()) if log_path.exists() else {}
     base = OUT / "kevin.jpg"
-    if not base.exists() and (OUT / "kevin.webp").exists() and "kevin" not in a.only:
-        sys.exit("kevin.jpg was converted to webp; regenerate it with --only kevin (new seed => new Kevin)")
     if not base.exists() or "kevin" in a.only:
         img = run("flux-pro-1.1", {"prompt": KEVIN, "width": 1216, "height": 896, "seed": a.seed, "output_format": "jpeg",
                                     "prompt_upsampling": False}, k)

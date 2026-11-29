@@ -1,43 +1,43 @@
 {
  "kevin": {
   "model": "flux-pro-1.1",
-  "seed": 7,
-  "prompt": "A cheerful young software developer named Kevin with messy brown hair, round face, big eyes, wearing a mustard yellow hoodie, sitting at a wooden desk in front of a computer monitor, a coffee mug on the desk, a small houseplant, side view three-quarter angle, full upper body visible. flat 2D cartoon illustration, thick clean dark-brown outlines, warm cream background, soft terracotta orange, mustard yellow and sage green accents, simple shapes, expressive funny face, modern editorial comic style, no text, no letters, no logos"
+  "seed": 11,
+  "prompt": "see KEVIN in scripts/gen_landing_art.py (mascot version)"
  },
  "s1": {
   "model": "flux-kontext-pro",
   "seed": 7,
-  "prompt": "Make him lean back relaxed with hands behind his head, smug happy grin, sunglasses pushed up on his head, the monitor glowing with colorful abstract code blocks, sparkles and little hearts floating around. Keep the same character, outfit, desk and style.",
+  "prompt": "Kevin leans back on the tiny chair with his stick arms behind his head, smug grin, tiny sunglasses on his googly eyes, little hearts and sparkles floating up from the laptop. Same mascot, same flat sticker style, plain cream background.",
   "reference": "kevin.jpg"
  },
  "s2": {
   "model": "flux-kontext-pro",
   "seed": 7,
-  "prompt": "An enormous avalanche of printed paper code sheets is pouring out of the monitor onto the desk and the floor, burying the keyboard; Kevin gives a careless thumbs up without looking at it. Keep the same character, outfit and style.",
+  "prompt": "A ridiculous avalanche of paper sheets pours out of the laptop and buries the desk and half of Kevin; only his eyes, sprout and one stick arm giving a thumbs up stick out. Same mascot, same flat sticker style.",
   "reference": "kevin.jpg"
  },
  "s3": {
   "model": "flux-kontext-pro",
-  "seed": 7,
-  "prompt": "Chaos: the monitor is on fire with big cartoon flames and black smoke, red warning triangles and broken bug creatures crawling out of the screen, Kevin panicking with hands on his cheeks, hair standing up, sweat drops flying, coffee spilled. Keep the same character, outfit and style.",
+  "seed": 21,
+  "prompt": "PANIC: Kevin is terrified, mouth wide open in a scream, googly eyes huge and popping, both stick hands on his cheeks, sprout standing straight up, sweat drops flying off him; the laptop in front of him is on fire with big flat flames and little bug creatures fleeing. Same mascot, same flat sticker style.",
   "reference": "kevin.jpg"
  },
  "s4": {
   "model": "flux-kontext-pro",
   "seed": 7,
-  "prompt": "Kevin furiously yelling at the monitor with a huge open mouth, fists in the air, angry red face, steam coming out of his ears, comic action lines, a big empty speech bubble shape with no text. Keep the same character, outfit and style.",
+  "prompt": "Kevin furious and bright red, steam puffs from his ears, stick fists in the air, yelling at the laptop with a huge open mouth, comic action lines. Same mascot, same flat sticker style, no text.",
   "reference": "kevin.jpg"
  },
  "s5": {
   "model": "flux-kontext-pro",
-  "seed": 7,
-  "prompt": "Kevin collapsed face down on the desk, exhausted with spiral dizzy eyes, a little ghost floating up from his head, the monitor dark with a big empty battery icon, a sad empty glass jar of tokens tipped over. Keep the same character, outfit and style.",
+  "seed": 21,
+  "prompt": "Kevin collapsed face down on the desk, completely exhausted, X-shaped eyes, sprout wilted and drooping, a small translucent ghost of Kevin floating up above him; the laptop screen shows a big EMPTY battery icon outlined in red with nothing inside. Same mascot, same flat sticker style, no food.",
   "reference": "kevin.jpg"
  },
  "s6": {
   "model": "flux-kontext-pro",
   "seed": 7,
-  "prompt": "Kevin calm, confident and happy, sitting upright, a friendly small floating orange eye-shaped robot mascot beside him pointing at the screen, the monitor shows big green check marks, a tidy desk, a soft golden glow. Keep the same character, outfit and style.",
+  "prompt": "Kevin sitting upright, calm and proud, a tiny golden halo above his sprout, the laptop shows big green check marks, a small friendly orange eye-shaped robot buddy giving him a high five. Same mascot, same flat sticker style.",
   "reference": "kevin.jpg"
  }
 }

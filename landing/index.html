@@ -47,7 +47,7 @@ a { color: inherit; }
 .chat { background: #fff; border: 3px solid var(--ink); border-radius: 16px; padding: 7px 12px; font-weight: 800; font-size: clamp(11px, 1.25vw, 16px); box-shadow: 4px 4px 0 var(--ink); max-width: 46%; }
 .chat.ai { background: #eaf3ff; }
 .chat small { display: block; font-size: .72em; color: var(--muted); font-weight: 800; letter-spacing: .04em; }
-.pop { width: 40%; background: #fff; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 5px 5px 0 var(--ink); overflow: hidden; font-size: clamp(10px, 1.15vw, 14px); }
+.pop { width: 34%; background: #fff; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 5px 5px 0 var(--ink); overflow: hidden; font-size: clamp(10px, 1.15vw, 14px); }
 .pop .bar { background: var(--bad); color: #fff; font-weight: 800; padding: 3px 10px; display: flex; justify-content: space-between; }
 .pop .bar.warn { background: var(--accent); } .pop .bar.ok { background: var(--good); }
 .pop .body { padding: 6px 10px; font-weight: 600; }
@@ -95,12 +95,12 @@ a { color: inherit; }
 <section class="story">
   <div class="pin">
     <div class="panel" id="panel">
-      <img data-s="1" src="art/s1.webp" alt="Kevin leans back with sunglasses while code glows on his monitor" class="on">
-      <img data-s="2" src="art/s2.webp" alt="An avalanche of printed code pours out of the monitor; Kevin gives a thumbs up" loading="lazy">
-      <img data-s="3" src="art/s3.webp" alt="The monitor is on fire, bugs crawl out, Kevin panics" loading="lazy">
-      <img data-s="4" src="art/s4.webp" alt="Kevin yells at his monitor, steam coming out of his ears" loading="lazy">
-      <img data-s="5" src="art/s5.webp" alt="Kevin collapsed on the desk, a little ghost floats up, the screen is dark" loading="lazy">
-      <img data-s="6" src="art/s6.webp" alt="Kevin calm and happy, a small orange eye robot points at green checkmarks" loading="lazy">
+      <img data-s="1" src="art/s1.webp" alt="Kevin, a potato with headphones, leans back happily at his laptop" class="on">
+      <img data-s="2" src="art/s2.webp" alt="Kevin is buried in a pile of printed code and gives a thumbs up" loading="lazy">
+      <img data-s="3" src="art/s3.webp" alt="Kevin screams while his laptop burns and bugs run out of it" loading="lazy">
+      <img data-s="4" src="art/s4.webp" alt="Kevin, bright red and steaming, yells at his laptop" loading="lazy">
+      <img data-s="5" src="art/s5.webp" alt="Kevin lies flattened on the desk, his ghost floats up, the screen shows an empty battery" loading="lazy">
+      <img data-s="6" src="art/s6.webp" alt="Kevin with a halo, a little orange robot buddy, a green check mark on the laptop" loading="lazy">
 
       <div class="ov chat" data-s="1" style="left:4%;top:5%"><small>KEVIN</small>make it work. you know what i mean</div>
 
@@ -116,8 +116,8 @@ a { color: inherit; }
       <div class="ov chat ai" data-s="5" style="left:3%;top:4%;max-width:56%"><small>AGENT</small>You're absolutely right! I deleted the bug. And the database. 🙂</div>
       <div class="ov stamp" data-s="5" data-d="450"><span>OUT OF TOKENS</span></div>
 
-      <div class="ov pop" data-s="6" style="left:3%;top:4%"><div class="bar warn">Hindsight · Small changes <span>💡</span></div><div class="body">4,218 lines in one turn. Ask for a plan, one file at a time.</div></div>
-      <div class="ov pop" data-s="6" style="left:3%;top:30%" data-d="250"><div class="bar warn">Hindsight · No secrets <span>🔑</span></div><div class="body">That prompt has an API key. Use .env, rotate this one.</div></div>
+      <div class="ov pop" data-s="6" style="right:3%;top:4%"><div class="bar warn">Hindsight · Small changes <span>💡</span></div><div class="body">4,218 lines in one turn. Ask for a plan, one file at a time.</div></div>
+      <div class="ov pop" data-s="6" style="right:3%;top:27%" data-d="250"><div class="bar warn">Hindsight · No secrets <span>🔑</span></div><div class="body">That prompt has an API key. Use .env, rotate this one.</div></div>
       <div class="ov score" data-s="6" data-d="500"><b>87</b><small>day score</small></div>
 
       <div class="ov meter on" id="meter" data-keep>Tokens left <span id="tok">100%</span><div class="track"><i id="tokbar"></i></div></div>
@@ -125,7 +125,7 @@ a { color: inherit; }
   </div>
 
   <div class="steps">
-    <div class="step" data-s="1" data-tok="100"><span class="n">1 / 6</span><h2>Meet Kevin.<br>Kevin vibe codes.</h2><p>Requirements? Kevin has a vibe. The agent will figure it out.</p></div>
+    <div class="step" data-s="1" data-tok="100"><span class="n">1 / 6</span><h2>Meet Kevin.<br>Kevin is a potato.<br>Kevin vibe codes.</h2><p>Requirements? Kevin has a vibe. The agent will figure it out.</p></div>
     <div class="step" data-s="2" data-tok="78"><span class="n">2 / 6</span><h2>4,218 lines.<br>Reviewed: zero.</h2><p>The agent was thorough. Kevin was <code>ok</code>.</p></div>
     <div class="step" data-s="3" data-tok="60" data-shake><span class="n">3 / 6</span><h2>Prod is on fire.</h2><p>No tests, a live API key on GitHub and a very active #incidents channel.</p></div>
     <div class="step" data-s="4" data-tok="18" data-shake><span class="n">4 / 6</span><h2>Advanced prompt engineering.</h2><p><code>fix it</code>. <code>FIX IT</code>. <code>FIX IT!!!</code> Each one burns more tokens and adds zero information.</p></div>
@@ -144,7 +144,7 @@ a { color: inherit; }
   </div>
   <a class="btn go" href="https://github.com/Fender2003/BigBerlinHack">Get Hindsight on GitHub</a>
   <a class="btn" href="../">Read the docs</a>
-  <div class="foot">Built at Big Berlin Hack 2026 · distil labs Going Offline track · Art: FLUX (Black Forest Labs) · No Kevins were harmed.</div>
+  <div class="foot">Built at Big Berlin Hack 2026 · distil labs Going Offline track · Art: FLUX (Black Forest Labs) · No potatoes were harmed.</div>
 </section>
 
 <script>
@@ -168,11 +168,17 @@ function show(s, step) {
   tokens(+step.dataset.tok);
   if (step.hasAttribute("data-shake")) { panel.classList.remove("shake"); void panel.offsetWidth; panel.classList.add("shake"); }
 }
-const io = new IntersectionObserver((es) => {
-  for (const e of es) if (e.isIntersecting) show(+e.target.dataset.s, e.target);
-}, { rootMargin: "-45% 0px -45% 0px" });
-steps.forEach(st => io.observe(st));
-current = 0; show(1, steps[0]);
+// Whichever step is closest to the middle of the screen drives the panel (robust to jumps, reloads, anchors).
+function pick() {
+  const mid = innerHeight / 2;
+  let best = steps[0], d = Infinity;
+  for (const st of steps) { const r = st.getBoundingClientRect(), c = Math.abs(r.top + r.height / 2 - mid); if (c < d) { d = c; best = st; } }
+  show(+best.dataset.s, best);
+}
+addEventListener("scroll", pick, { passive: true });   // 6 rectangles per scroll event: cheap
+addEventListener("resize", pick);
+addEventListener("load", pick);
+pick();
 </script>
 </body>
 </html>

@@ -11,6 +11,7 @@ Online version: **https://fender2003.github.io/Hindsight_docs/**
 |---|---|
 | [Getting started](getting-started.md) | install, get the models, your first review, the dashboard and VS Code, going offline |
 | [Features](features.md) | everything Hindsight does and how to use it |
+| [MCP server & skills](mcp-and-skills.md) | use Hindsight inside Claude Code, Codex or Cursor; the six skills |
 | [How reviews are judged](features.md#how-a-day-is-judged) | the five areas, the principles, day score |
 
 ## Reference

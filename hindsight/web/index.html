@@ -176,6 +176,8 @@ details { border-top: 1px solid var(--line); padding: 14px 0; } summary { cursor
 .focus + .focus { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
 .heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 13px); gap: 4px; overflow-x: auto; padding-bottom: 4px; }
 .heat i { width: 13px; height: 13px; border-radius: 3px; background: var(--chip); display: block; }
+.heat i.on { cursor: pointer; } .heat i.on:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
+.heatwrap { overflow-x: auto; } .heatmonths { display: grid; gap: 0; font-size: 11px; color: var(--muted); margin-bottom: 6px; height: 14px; }
 .heatlegend { display: flex; gap: 6px; align-items: center; color: var(--faint); font-size: 12px; margin-top: 12px; }
 .heatlegend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
 .dnav { display: flex; gap: 8px; align-items: center; }
@@ -490,20 +492,25 @@ function streak(reviews) {
   while (days.has(d.toISOString().slice(0, 10))) { n++; d.setDate(d.getDate() - 1); }
   return n;
 }
-function heatmap(reviews, weeks = 26) {
-  const best = new Map();
-  for (const r of reviews) { const s = dayScore(r); if (s != null) best.set(r.day, Math.max(best.get(r.day) ?? 0, s)); }
-  const end = new Date(); end.setHours(12);
-  const start = new Date(end); start.setDate(start.getDate() - (weeks * 7 - 1) - ((end.getDay() + 6) % 7 === 6 ? 0 : 0));
-  start.setDate(start.getDate() - ((start.getDay() + 6) % 7)); // start on a Monday
-  const col = (s) => s == null ? "" : s >= 75 ? "background:var(--good)" : s >= 55 ? "background:var(--orange)" : "background:var(--bad)";
-  let cells = "", active = 0;
+// Project performance calendar (GitHub-style): one square per day, green = good, red = bad,
+// opacity = how far the day score is from the middle (50). Ends on the project's last active day.
+function perfHeatmap(days, weeks = 26) {
+  const sc = new Map(); for (const r of days) { const v = dayScore(r); if (v != null) sc.set(r.day, { v, key: r.key }); }
+  const last = days.length ? new Date(days[days.length - 1].day + "T12:00:00") : new Date();
+  const end = new Date(last); end.setDate(end.getDate() + (6 - (end.getDay() + 6) % 7));        // to Sunday
+  const start = new Date(end); start.setDate(start.getDate() - weeks * 7 + 1);                     // a Monday
+  let cells = "", months = "", col = 0, lastMonth = -1, good = 0, bad = 0;
   for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-    const k = d.toISOString().slice(0, 10), s = best.get(k);
-    if (s != null) active++;
-    cells += `<i title="${k}${s != null ? `: day score ${s}` : ": no AI coding"}" style="${col(s)};${s != null ? `opacity:${0.45 + (s / 100) * 0.55}` : ""}"></i>`;
+    const k = d.toISOString().slice(0, 10), x = sc.get(k), dow = (d.getDay() + 6) % 7;
+    if (dow === 0) { if (d.getMonth() !== lastMonth) { months += `<span style="grid-column:${col + 1}">${d.toLocaleDateString(undefined, { month: "short" })}</span>`; lastMonth = d.getMonth(); } col++; }
+    if (!x) { cells += `<i title="${fmtDay(k)}: no reviewed work"></i>`; continue; }
+    const g = x.v >= 50, strength = Math.min(1, Math.abs(x.v - 50) / 50);
+    g ? good++ : bad++;
+    cells += `<i class="on" data-key="${esc(x.key)}" title="${fmtDay(k)}: day score ${x.v}" style="background:${g ? "var(--good)" : "var(--bad)"};opacity:${(0.25 + strength * 0.75).toFixed(2)}"></i>`;
   }
-  return { html: `<div class="heat">${cells}</div>`, active };
+  return `<div class="heatwrap"><div class="heatmonths" style="grid-template-columns:repeat(${col}, 17px)">${months}</div><div class="heat">${cells}</div></div>
+    <div class="heatlegend"><span>bad</span>${[1, .7, .45].map(o => `<i style="background:var(--bad);opacity:${o}"></i>`).join("")}<i></i>${[.45, .7, 1].map(o => `<i style="background:var(--good);opacity:${o}"></i>`).join("")}<span>good</span>
+    <span style="margin-left:auto">${good} good · ${bad} weak day(s) · colour strength = how far from 50</span></div>`;
 }
 function greeting() { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; }
 
@@ -539,6 +546,7 @@ function renderProjects() {
         ${areaChart(days.map(r => ({ label: fmtDay(r.day), short: r.day.slice(5), v: dayScore(r) ?? 0, key: r.key })))}</div>
       <div class="card"><h2>Skills <span class="tag">${observed}/5 scored</span></h2>${radar(avg)}</div>
     </div>
+    <div class="card"><h2>Performance <span class="tag">day score per day · last 26 weeks</span></h2>${perfHeatmap(days)}</div>
     <div class="card" style="margin-bottom:20px"><h2>Day reports</h2><ul class="days">${days.slice().reverse().map(r => {
       const s = dayScore(r);
       return `<li data-k="${esc(r.key)}"><span class="d">${fmtDay(r.day)}</span><span class="score ${band(s)}">${s ?? "–"}</span>
@@ -547,7 +555,7 @@ function renderProjects() {
     }).join("")}</ul></div>
     <div class="card" id="rulescard"><h2>Agent rules</h2><div class="empty" style="padding:12px">…</div></div>`;
   $("#projsel").onchange = (e) => { state.project = e.target.value; renderProjects(); };
-  document.querySelectorAll(".days li, circle[data-key], [data-open]").forEach(el => el.onclick = () => openDrawer(el.dataset.k || el.dataset.key || el.dataset.open));
+  document.querySelectorAll(".days li, circle[data-key], .heat i.on, [data-open]").forEach(el => el.onclick = () => openDrawer(el.dataset.k || el.dataset.key || el.dataset.open));
   $("#choose").onclick = openPicker;
   loadRules(p.name);
 }

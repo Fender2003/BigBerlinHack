@@ -24,6 +24,7 @@ PAGES = [
     ("docs/README.md", "index.html", "Overview"),
     ("docs/getting-started.md", "getting-started.html", "Getting started"),
     ("docs/features.md", "features.html", "Features"),
+    ("docs/mcp-and-skills.md", "mcp-and-skills.html", "MCP server & skills"),
     ("docs/architecture.md", "architecture.html", "Architecture"),
     ("docs/internals.md", "internals.html", "Engineering deep dive"),
     ("docs/model.md", "model.html", "Model & evaluation"),

@@ -8,6 +8,7 @@ Run as `.venv/bin/hindsight <command>` (or `hindsight` with the venv active). `-
 |---|---|
 | `days [--last N]` | list recent project-days found in your logs |
 | `review [--project P] [--day YYYY-MM-DD] [--last N] [--all] [--json] [--no-save] [--show-packet] [--base-url URL] [--model M]` | review with the local model (default `127.0.0.1:8080`) and save to the store |
+| `mcp` | run the MCP server over stdio for Claude Code / Codex / Cursor ([mcp-and-skills.md](mcp-and-skills.md)) |
 | `model [2b\|4b\|status] [--json]` | show the local reviewer or switch it: fine-tuned 4B (best) / 2B (lite), restarts `127.0.0.1:8080` |
 | `today [--project P]` | today's stored review for a project, as JSON (no model) |
 | `serve [--host 127.0.0.1] [--port 8765]` | the local dashboard and its API |
@@ -42,6 +43,8 @@ Run as `.venv/bin/hindsight <command>` (or `hindsight` with the venv active). `-
 | Script | What it does |
 |---|---|
 | `scripts/install_tuned.sh <slm-id> [name] [2b\|4b\|sql]` | download a distil SLM, convert its adapter for MLX, fetch its pinned base |
+| `scripts/install_mcp.sh [--print]` | register `hindsight mcp` with Claude Code and Codex (or print the config) |
+| `scripts/install_skills.sh [--project DIR] [--codex]` | install the six skills into `~/.claude/skills` (or a project, or Codex) |
 | `scripts/watch_local.sh` | live terminal view: Wi-Fi state, model servers on 127.0.0.1, every reviewer / SQL model call with the generated SQL |
 | `scripts/serve_local.sh sql` | the Ask-your-history SQL model on `:8082` (`hindsight serve` starts it; `--no-sql-model` to skip) |
 | `scripts/eval_sql.py --name N [--base-url URL]` | execution-match eval of a SQL model on the 30 held-out questions → `runs/sql/N.json` |

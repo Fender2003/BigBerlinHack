@@ -38,12 +38,15 @@ that the model only ever cites evidence that is really there.
   pasted keys, risky commands, no tests), an **automatic end-of-day review**, and an opt-in signal for whether you
   actually opened the files the agent changed. [More](docs/features.md#vs-code-extension)
 - **Dashboard** (local, `127.0.0.1`): project score and *why* (top mistakes and good habits), score over time, skills
-  radar, day reports, ClickHouse **Insights** with Ask, base-vs-fine-tuned evaluation. [More](docs/features.md#dashboard)
+  radar, a GitHub-style performance calendar (green good, red bad), day reports, ClickHouse **Insights** with Ask, base-vs-fine-tuned evaluation. [More](docs/features.md#dashboard)
 - **Agent rules**: turns your recurring mistakes into instructions in the project's `CLAUDE.md` / `AGENTS.md`, so the
   agent helps you keep the habit. [More](docs/features.md#agent-rules)
 - **Weekly report** (VS Code): where you are lacking, where you improved, one measurable goal. [More](docs/features.md#weekly-report)
 - **Ask your history**: speak or type any question ("which project did I break the most commands in?"); a fine-tuned
   0.8B model writes the ClickHouse query, it runs read-only on your history, and Gradium speaks the answer. [More](docs/features.md#ask-your-history)
+- **In your coding agent**: an MCP server (`hindsight mcp`) with six tools (check today's habits before finishing,
+  latest review, review now, ask your history, agent rules, principles) and six skills for Claude Code / Codex.
+  [More](docs/mcp-and-skills.md)
 - **2-step lock** for the dashboard with Vonage Verify (password + SMS code). [More](docs/features.md#2-step-lock)
 
 ## Results
@@ -152,9 +155,10 @@ and evaluation: [docs/model.md](docs/model.md).
 | `hindsight/agent_rules.py`, `digest.py`, `coach.py`, `editor.py` | agent rules, weekly report, coach answers, editor signals |
 | `hindsight/safe_io.py` | the one checked path for every file read/write |
 | `vscode-extension/` | VS Code panel, live nudges, editor signals, weekly report view |
+| `hindsight/mcp_server.py`, `skills/` | MCP server for coding agents, Agent Skills (`scripts/install_mcp.sh`, `install_skills.sh`) |
 | `distil/` | distil labs config, job description, run log |
 | `scripts/` | model install (`install_tuned.sh`, `peft_to_mlx.py`), serving, SQL seeds and eval, `watch_local.sh` |
-| `tests/` | 26 tests (`.venv/bin/python -m pytest -q`) + `vscode-extension/test` |
+| `tests/` | 28 tests (`.venv/bin/python -m pytest -q`) + `vscode-extension/test` |
 
 ## License
 

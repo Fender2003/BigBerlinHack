@@ -46,6 +46,8 @@ The full engineering walkthrough (every rule, threshold, formula, file and reque
 | Login | `hindsight/auth.py` | password (scrypt) + Vonage Verify SMS code; sessions survive restarts |
 | Agent rules / weekly | `agent_rules.py`, `digest.py` | CLAUDE.md / AGENTS.md rules; weekly report (VS Code) |
 | Safe I/O | `safe_io.py` | every file read/write: resolved path inside allowed folders |
+| MCP server | `hindsight/mcp_server.py` | `hindsight mcp`: stdio JSON-RPC tools for coding agents ([mcp-and-skills.md](mcp-and-skills.md)) |
+| Skills | `skills/*/SKILL.md` | Agent Skills for Claude Code / Codex, installed by `scripts/install_skills.sh` |
 | VS Code | `vscode-extension/` | panel with 2B/4B toggle, live coach (`live.js`), editor signals, weekly report view |
 
 ## The evidence packet

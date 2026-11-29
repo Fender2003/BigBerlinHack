@@ -22,6 +22,7 @@ follow along in the code.
 - [16. Login (Vonage)](#16-login-vonage)
 - [17. Security](#17-security)
 - [18. What runs where](#18-what-runs-where)
+- [19. MCP server and skills](#19-mcp-server-and-skills)
 
 ## 1. Reading the logs
 
@@ -234,7 +235,7 @@ rows (`scripts/eval_sql.py`). Base 0.8B 3.3% → fine-tuned **83.3%**; queries t
 
 `hindsight serve` → `127.0.0.1:8765`, a single page (`hindsight/web/index.html`, no framework, no external
 requests). Left sidebar (collapsible, with Docs and GitHub links): **Overview** (project dropdown, score, why this score, score over time, skills
-radar, day reports, agent rules), **Insights** (Ask, the five areas with weekly mini charts, recurring mistakes, days
+radar, performance calendar, day reports, agent rules), **Insights** (Ask, the five areas with weekly mini charts, recurring mistakes, days
 with tests, projects; each ClickHouse query viewable) and **Model evals** (both graders, the SQL model in its own
 section). JSON API: [api.md](api.md).
 
@@ -274,3 +275,17 @@ pip-audit clean; Aikido findings fixed.
 | Answer key and synthetic days | Nebius (DeepSeek) | build time only |
 | Training data and fine-tuning | distil labs (GLM-5.3) | build time only |
 | Downloading base weights and adapters | Hugging Face, distil labs | once |
+
+## 19. MCP server and skills
+
+`hindsight mcp` (`hindsight/mcp_server.py`) implements the Model Context Protocol over stdio with the standard library:
+newline-delimited JSON-RPC 2.0; `initialize` (protocol versions 2025-06-18, 2025-03-26, 2024-11-05; capability
+`tools`), `tools/list`, `tools/call`, `ping`; notifications get no reply; anything printed by Hindsight goes to stderr
+so stdout stays pure protocol. Tool failures are returned as results with `isError: true`, unknown tools / methods as
+JSON-RPC errors (−32602 / −32601), bad JSON as −32700.
+
+The project defaults to the agent's working folder (`HINDSIGHT_PROJECT` overrides). `hindsight_check` builds today's
+packet with the same rules as the reviewer but without a model; `hindsight_review` calls the local reviewer;
+`hindsight_ask` uses the SQL model on its own ClickHouse copy (`~/.hindsight/mcp.chdb`). Skills are plain
+`SKILL.md` files (frontmatter `name` + `description`, then steps); `tests/test_core.py` checks both the protocol and
+the skills. Details: [mcp-and-skills.md](mcp-and-skills.md).

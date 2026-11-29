@@ -79,11 +79,19 @@ Click the eye icon in the activity bar to open **Hindsight: Today**.
 Left sidebar (collapses to icons), with links to these docs and the GitHub repository:
 
 - **Overview**: pick a project; its score, *Why this score* (top mistakes and good habits from the rule findings, plus
-  one tip), score over time, skills radar, day reports (open in a side drawer, ← → keys), agent rules.
+  one tip), score over time, skills radar, a **performance calendar** (one square per day for the last 26 weeks, green
+  for day scores ≥ 50, red below, colour strength = distance from 50; click a square to open that day), day reports (open in a side drawer, ← → keys), agent rules.
 - **Insights**: *Ask your history* (typed or spoken), each area's average and direction, the per-area chart, recurring
   mistakes, days with tests, projects. ClickHouse queries, each with its SQL.
 - **Model evals**: base vs fine-tuned (distil labs judge and our offline check); the SQL model in its own section.
 - **Theme**: Auto / Light / Dark.
+
+## In your coding agent (MCP & skills)
+
+`hindsight mcp` is an MCP server for Claude Code, Codex, Cursor and other agents: `hindsight_check` (today's habits so
+far, instant), `hindsight_today`, `hindsight_review`, `hindsight_ask`, `hindsight_rules`, `hindsight_principles`.
+Six skills in `skills/` tell the agent when to use them (check before finishing, review, ask, rules) and two encode the
+habits themselves (*small-steps*, *debug-with-evidence*). Setup and details: [mcp-and-skills.md](mcp-and-skills.md).
 
 ## Agent rules
 

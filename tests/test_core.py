@@ -320,3 +320,39 @@ def test_login_survives_restart(tmp_path, monkeypatch):
     g2 = auth.Gate()
     g2.logout(session)
     assert not auth.Gate().valid(session)
+
+
+def test_mcp_protocol():
+    import io
+    import json
+    from hindsight import mcp_server
+    msgs = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}},
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+            {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "hindsight_principles", "arguments": {}}},
+            {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "nope", "arguments": {}}},
+            {"jsonrpc": "2.0", "id": 5, "method": "nope"}]
+    out = io.StringIO()
+    mcp_server.serve(io.StringIO("\n".join(json.dumps(m) for m in msgs) + "\nnot json\n"), out)
+    rs = [json.loads(line) for line in out.getvalue().splitlines()]
+    assert [r["id"] for r in rs] == [1, 2, 3, 4, 5, None]          # the notification gets no reply
+    assert rs[0]["result"]["protocolVersion"] == "2025-06-18" and "tools" in rs[0]["result"]["capabilities"]
+    names = {t["name"] for t in rs[1]["result"]["tools"]}
+    assert {"hindsight_check", "hindsight_today", "hindsight_ask", "hindsight_rules"} <= names
+    assert all("inputSchema" in t and "fn" not in t for t in rs[1]["result"]["tools"])
+    assert "Verification" in rs[2]["result"]["content"][0]["text"] and rs[2]["result"]["isError"] is False
+    assert rs[3]["error"]["code"] == -32602 and rs[4]["error"]["code"] == -32601 and rs[5]["error"]["code"] == -32700
+
+
+def test_skills_are_valid():
+    import re
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "skills"
+    names = sorted(p.name for p in root.iterdir() if p.is_dir())
+    assert len(names) >= 6
+    for n in names:
+        text = (root / n / "SKILL.md").read_text()
+        m = re.match(r"^---\nname: (.+)\ndescription: (.+)\n---\n", text)
+        assert m, n
+        assert m.group(1) == n and re.fullmatch(r"[a-z0-9-]{1,64}", n)
+        assert 40 < len(m.group(2)) <= 1024

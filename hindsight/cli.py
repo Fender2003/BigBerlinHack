@@ -366,6 +366,12 @@ def cmd_sql(a):
         sys.exit(str(exc))
 
 
+def cmd_mcp(a):
+    """Hindsight as an MCP server over stdio, for Claude Code, Codex, Cursor and other agents."""
+    from .mcp_server import serve as mcp_serve
+    mcp_serve()
+
+
 def cmd_serve(a):
     from . import local_models
     from .server import serve
@@ -497,6 +503,9 @@ def main(argv=None):
                                    "\"SELECT project, avg(day_score) FROM reviews GROUP BY project\"")
     s.add_argument("query")
     s.set_defaults(fn=cmd_sql)
+
+    s = sub.add_parser("mcp", help="run Hindsight as an MCP server (stdio) for your coding agent")
+    s.set_defaults(fn=cmd_mcp)
 
     s = sub.add_parser("serve", help="local dashboard: scores, trends, quotes, base-vs-tuned eval (offline)")
     s.add_argument("--host", default="127.0.0.1")

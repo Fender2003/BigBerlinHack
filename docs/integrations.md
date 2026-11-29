@@ -93,6 +93,12 @@ Aikido scanned the GitHub repository (SAST, dependencies, secrets, malware, lice
 Also checked locally with semgrep (python, javascript, secrets, security-audit), bandit and pip-audit: 0 findings.
 See [SECURITY.md](../SECURITY.md).
 
+## Model Context Protocol (MCP)
+
+`hindsight mcp` is an MCP server (stdio, JSON-RPC 2.0, standard library only) so coding agents can call Hindsight's
+tools; Agent Skills (`skills/*/SKILL.md`) tell Claude Code / Codex when to use them. No network. See
+[mcp-and-skills.md](mcp-and-skills.md).
+
 ## VS Code extension API
 
 `vscode-extension/` (plain JavaScript, no build step): a webview view (`hindsight.today`), view-title commands,

@@ -6,7 +6,8 @@ every score backed by a quote from the session. The judge is a small model fine-
 on your laptop; a second fine-tuned model answers questions about your history in SQL.
 
 Built at Big Berlin Hack 2026 (distil labs *Going Offline* track).
-**Docs:** https://fender2003.github.io/Hindsight_docs/ · engineering deep dive:
+**Docs:** https://fender2003.github.io/Hindsight_docs/ · **the story (animated):**
+https://fender2003.github.io/Hindsight_docs/landing/ · engineering deep dive:
 [docs/internals.md](docs/internals.md)
 
 ## Results

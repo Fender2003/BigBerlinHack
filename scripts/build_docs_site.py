@@ -102,7 +102,7 @@ def page(title: str, body: str, current: str) -> str:
 <title>{html.escape(title)} · Hindsight docs</title><meta name="description" content="Hindsight: a private, offline coach for how you work with AI coding agents.">
 <style>{CSS}</style></head><body>
 <aside class="side"><a class="brand" href="index.html"><span class="logo">{LOGO}</span>Hindsight</a>
-<nav>{nav}<div class="ext"><a href="{REPO}">GitHub repository ↗</a></div></nav></aside>
+<nav>{nav}<div class="ext"><a href="landing/">The story (animated) ↗</a><a href="{REPO}">GitHub repository ↗</a></div></nav></aside>
 <main><article>{body}
 <div class="foot">Hindsight · Big Berlin Hack 2026 · distil labs <i>Going Offline</i> track · <a href="{REPO}">source on GitHub</a></div>
 </article></main></body></html>"""
@@ -119,6 +119,9 @@ def main(out_dir: str) -> None:
         body = markdown.markdown(text, extensions=["tables", "fenced_code", "toc", "sane_lists"],
                                  extension_configs={"toc": {"permalink": False}})
         (out / dst).write_text(page(title, body, dst), encoding="utf-8")
+    # the animated landing page lives next to the docs: SITE + "landing/"
+    if (ROOT / "landing").is_dir():
+        shutil.copytree(ROOT / "landing", out / "landing", dirs_exist_ok=True)
     (out / ".nojekyll").write_text("")
     (out / "README.md").write_text(f"# Hindsight docs\n\nPublished at {SITE}. Generated from "
                                    f"[{REPO}]({REPO}) by `scripts/build_docs_site.py`; edit the Markdown there.\n")

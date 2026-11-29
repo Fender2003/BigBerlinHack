@@ -267,6 +267,13 @@ details.perday[open] > summary::before { transform: rotate(90deg); }
 .cmprow .track i { display: block; height: 100%; border-radius: 99px; }
 .cmprow b { font-size: 13px; font-weight: 600; text-align: right; color: var(--muted); } .cmprow b.best { color: var(--ink); }
 .pill .num, .btn .num { border-radius: 4px; }
+.projctl { display: flex; gap: 10px; align-items: center; margin-bottom: 40px; }
+.projsel { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.projsel select { font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 6px; padding: 7px 34px 7px 12px; cursor: pointer; appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; }
+.projsel select:hover { border-color: var(--faint); }
 </style>
 </head>
 <body>
@@ -510,8 +517,8 @@ function renderProjects() {
   const line = (f, sign) => `<div class="whyrow"><span class="sg ${sign}">${sign === "m" ? "−" : "+"}</span><span>${esc(f.kind)}</span><span class="dimtag">${esc(LABEL[f.dim] || f.dim)}</span><b>${f.n}×</b></div>`;
   $("#app").innerHTML = `
     <div class="titlerow"><div><h1>Overview</h1><div class="sub">How you work with AI agents, scored on 5 engineering principles</div></div>
-      <button class="btn" id="choose">Choose projects <span class="num">${names.length}/${total}</span></button></div>
-    <div class="pills">${ps.map(x => `<button class="pill ${x.name === p.name ? "on" : ""}" data-p="${esc(x.name)}">${esc(x.name)} <span class="num">${x.score}</span></button>`).join("")}</div>
+      <div class="projctl"><label class="projsel"><span>Project</span><select id="projsel">${ps.map(x => `<option value="${esc(x.name)}" ${x.name === p.name ? "selected" : ""}>${esc(x.name)} · ${x.score}</option>`).join("")}</select></label>
+      <button class="btn" id="choose">Choose projects <span class="num">${names.length}/${total}</span></button></div></div>
     <div class="grid g-top">
       <div class="card soft"><h2>Project score</h2><div class="ringwrap">${ring(p.score, 120)}
         <div><div class="today">Last day <b style="color:var(--ink)">${dayScore(last) ?? "–"}</b> · ${fmtDay(last.day)}</div>
@@ -534,7 +541,7 @@ function renderProjects() {
         <span class="mini">${DIMS.map((d, i) => { const v = score(r, d); return `<i title="${LABEL[d]}: ${v ?? "not scored"}" style="${v != null ? `background:${COLORS[i]};opacity:${0.2 + v * 0.14}` : ""}"></i>`; }).join("")}</span></li>`;
     }).join("")}</ul></div>
     <div class="card" id="rulescard"><h2>Agent rules</h2><div class="empty" style="padding:12px">…</div></div>`;
-  document.querySelectorAll(".pill").forEach(b => b.onclick = () => { state.project = b.dataset.p; renderProjects(); });
+  $("#projsel").onchange = (e) => { state.project = e.target.value; renderProjects(); };
   document.querySelectorAll(".days li, circle[data-key], [data-open]").forEach(el => el.onclick = () => openDrawer(el.dataset.k || el.dataset.key || el.dataset.open));
   $("#choose").onclick = openPicker;
   loadRules(p.name);

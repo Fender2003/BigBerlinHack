@@ -63,18 +63,46 @@ a { color: inherit; }
 .score b { display: block; font-size: clamp(24px, 3.4vw, 42px); line-height: 1; color: var(--good); } .score small { font-weight: 800; color: var(--muted); font-size: 12px; }
 
 /* after the story */
-.after { max-width: 1000px; margin: 0 auto; padding: 4vh 28px 10vh; text-align: center; }
-.after h2 { font-size: clamp(28px, 3.8vw, 46px); letter-spacing: -.035em; margin: 0 0 8px; }
-.after > p { color: var(--muted); margin: 0 auto 28px; max-width: 620px; }
-.nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 0 0 34px; }
-.num { background: var(--paper); border: 3px solid var(--ink); border-radius: 18px; padding: 16px; box-shadow: 5px 5px 0 var(--ink); }
-.num b { display: block; font-size: clamp(26px, 3.4vw, 40px); letter-spacing: -.03em; } .num span { color: var(--muted); font-size: 14px; }
 .foot { color: var(--muted); font-size: 13px; margin-top: 34px; }
 
+
+/* ---------- showcase after the story (Apple-like: big type, whitespace, real screenshots) ---------- */
+.showcase { max-width: 1120px; margin: 0 auto; padding: 8vh 28px 6vh; }
+.eyebrow { font-size: 14px; font-weight: 800; letter-spacing: .02em; color: var(--accent); margin: 0 0 10px; }
+.sc-intro { text-align: center; max-width: 820px; margin: 0 auto 7vh; }
+.sc-intro h2 { font-size: clamp(34px, 5.2vw, 64px); line-height: 1.04; letter-spacing: -.04em; margin: 0 0 18px; }
+.sc-intro h2 span { color: var(--muted); }
+.lead { font-size: clamp(17px, 1.6vw, 21px); color: var(--muted); margin: 0 auto; max-width: 640px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin: 0 0 12vh; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.stats div { padding: 30px 12px; text-align: center; }
+.stats b { display: block; font-size: clamp(30px, 3.8vw, 48px); letter-spacing: -.04em; line-height: 1.05; margin-bottom: 8px; }
+.stats span { color: var(--muted); font-size: 15px; }
+.feat { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 6vw; align-items: center; margin: 0 0 14vh; }
+.feat.flip .ft-text { order: 2; }
+.ft-text h3 { font-size: clamp(32px, 4vw, 52px); line-height: 1.04; letter-spacing: -.04em; margin: 0 0 16px; }
+.ft-text p:not(.eyebrow) { font-size: 18px; color: var(--muted); margin: 0; max-width: 420px; }
+.shot { margin: 0; border-radius: 22px; overflow: hidden; background: #fff; box-shadow: 0 30px 60px -28px rgba(60,40,20,.35), 0 0 0 1px rgba(43,37,34,.06); }
+.shot img { display: block; width: 100%; height: auto; }
+.shot.tall { max-width: 460px; justify-self: center; }
+.shot.dark { background: #000; }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 0 0 12vh; }
+.card { margin: 0; background: var(--paper); border-radius: 22px; overflow: hidden; box-shadow: 0 0 0 1px rgba(43,37,34,.06); }
+.card img { display: block; width: 100%; border-bottom: 1px solid var(--line); }
+.card figcaption { padding: 18px 22px 22px; color: var(--muted); font-size: 16px; } .card figcaption b { color: var(--ink); }
+.trust { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 28px; color: var(--muted); font-size: 15px; margin: 0 0 12vh; }
+.trust b { color: var(--ink); }
+.sc-cta { text-align: center; }
+.sc-cta h2 { font-size: clamp(32px, 4.6vw, 58px); letter-spacing: -.04em; margin: 0 0 24px; }
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.7,.2,1); }
+.reveal.in { opacity: 1; transform: none; }
+@media (max-width: 860px) {
+  .feat { grid-template-columns: 1fr; gap: 26px; margin-bottom: 10vh; } .feat.flip .ft-text { order: 0; }
+  .stats, .duo { grid-template-columns: 1fr; } .shot.tall { max-width: 100%; }
+}
 @media (max-width: 860px) {
   .story { grid-template-columns: 1fr; gap: 0; padding: 0 16px; }
   .pin { top: 0; height: auto; padding: 10px 0; background: var(--bg); z-index: 5; }
-  .step { min-height: 55vh; } .nums { grid-template-columns: 1fr; } .top { padding: 12px 16px; }
+  .step { min-height: 55vh; } .top { padding: 12px 16px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 </style>
@@ -134,17 +162,67 @@ a { color: inherit; }
   </div>
 </section>
 
-<section class="after">
-  <h2>Hindsight reviews how you work with AI agents</h2>
-  <p>A small model fine-tuned with distil labs reads your Claude Code and Codex sessions on your own machine, scores five habits with a quote for each, and nudges you (and your agent) while you work. Wi-Fi off.</p>
-  <div class="nums">
-    <div class="num"><b>3.6% → 71.4%</b><span>distil labs judge, base vs fine-tuned 4B. Beats its cloud teacher (51.8%).</span></div>
-    <div class="num"><b>87%</b><span>of the answer key's scores reproduced and grounded, on 56 held-out days.</span></div>
-    <div class="num"><b>3.3% → 83.3%</b><span>history questions answered right by the fine-tuned 0.8B SQL model.</span></div>
+<section class="showcase">
+  <header class="sc-intro reveal">
+    <p class="eyebrow">Meet Hindsight</p>
+    <h2>Every conversation with your agent,<br>reviewed. <span>On your laptop.</span></h2>
+    <p class="lead">Hindsight reads your Claude Code and Codex sessions, checks them against real engineering habits, and shows you where your tokens go. No cloud. Wi-Fi off.</p>
+  </header>
+
+  <div class="stats reveal">
+    <div><b>3.6% → 71.4%</b><span>distil labs judge, fine-tuned 4B.<br>Beats its own cloud teacher.</span></div>
+    <div><b>22 + 22</b><span>rule checks, plus principles<br>judged by a fine-tuned model.</span></div>
+    <div><b>0</b><span>tokens sent to the cloud<br>to review your work.</span></div>
   </div>
-  <a class="btn go" href="https://github.com/Fender2003/BigBerlinHack">Get Hindsight on GitHub</a>
-  <a class="btn" href="../">Read the docs</a>
-  <div class="foot">Built at Big Berlin Hack 2026 · distil labs Going Offline track · No potatoes were harmed.</div>
+
+  <article class="feat reveal">
+    <div class="ft-text"><p class="eyebrow">Dashboard</p><h3>Your score.<br>And why.</h3>
+      <p>Five areas: prompt craft, design, debugging, verification, security. The mistakes holding you back, the habits going well, and one next step.</p></div>
+    <figure class="shot"><img src="shots/overview.webp" alt="Dashboard: project score and why this score" loading="lazy"></figure>
+  </article>
+
+  <article class="feat flip reveal">
+    <div class="ft-text"><p class="eyebrow">Evidence</p><h3>Not vibes.<br>Quotes.</h3>
+      <p>Rules measure the facts: tests, exit codes, edit sizes, secrets. A fine-tuned model judges the principles and must quote your own words, or the score is dropped.</p></div>
+    <figure class="shot tall"><img src="shots/day-report.webp" alt="Day report with principles and quotes" loading="lazy"></figure>
+  </article>
+
+  <article class="feat reveal">
+    <div class="ft-text"><p class="eyebrow">Live in VS Code</p><h3>Caught before<br>it ships.</h3>
+      <p>Nudges while you work: a pasted API key, a 400-line edit, a third "fix it". Today's review sits in the side panel.</p></div>
+    <figure class="shot tall"><img src="shots/vscode-nudge.webp" alt="No secrets nudge in VS Code" loading="lazy"></figure>
+  </article>
+
+  <article class="feat flip reveal">
+    <div class="ft-text"><p class="eyebrow">Ask your history</p><h3>Just ask.<br>Out loud.</h3>
+      <p>A second fine-tuned model, only 0.8B, turns questions into ClickHouse SQL over your own history. Speak with Gradium voice. 3.3% → 83.3% correct.</p></div>
+    <figure class="shot tall"><img src="shots/ask.webp" alt="Ask your history answer" loading="lazy"></figure>
+  </article>
+
+  <article class="feat reveal">
+    <div class="ft-text"><p class="eyebrow">Private by design</p><h3>Wi-Fi off.<br>Still works.</h3>
+      <p>Both models and the dashboard listen on 127.0.0.1 only. Your prompts and code never leave the machine.</p></div>
+    <figure class="shot dark"><img src="shots/ask-terminal.webp" alt="Terminal: Wi-Fi off, local model calls" loading="lazy"></figure>
+  </article>
+
+  <div class="duo reveal">
+    <figure class="card"><img src="shots/mcp.webp" alt="Claude Code calling hindsight_check" loading="lazy">
+      <figcaption><b>Inside your agent.</b> MCP server and skills: Claude checks your habits before "done", then runs the tests.</figcaption></figure>
+    <figure class="card"><img src="shots/agent-rules.webp" alt="Agent rules" loading="lazy">
+      <figcaption><b>Mistakes become rules.</b> Recurring problems turn into CLAUDE.md and AGENTS.md instructions.</figcaption></figure>
+  </div>
+
+  <div class="trust reveal">
+    <span>Trained with <b>distil labs</b></span><span>Data on <b>ClickHouse</b></span><span>Voice by <b>Gradium</b></span>
+    <span>2FA by <b>Vonage</b></span><span>Secured with <b>Aikido</b></span><span>Runs on <b>MLX</b></span>
+  </div>
+
+  <div class="sc-cta reveal">
+    <h2>Stop coding like a potato.</h2>
+    <a class="btn go" href="https://github.com/Fender2003/BigBerlinHack">Get Hindsight on GitHub</a>
+    <a class="btn" href="../">Read the docs</a>
+    <div class="foot">Built at Big Berlin Hack 2026 · distil labs Going Offline track · No potatoes were harmed.</div>
+  </div>
 </section>
 
 <script>
@@ -179,6 +257,10 @@ addEventListener("scroll", pick, { passive: true });   // 6 rectangles per scrol
 addEventListener("resize", pick);
 addEventListener("load", pick);
 pick();
+
+// Fade the showcase in as it scrolls into view.
+const rv = new IntersectionObserver((es) => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); rv.unobserve(e.target); } }), { threshold: 0.15 });
+document.querySelectorAll(".reveal").forEach(el => rv.observe(el));
 </script>
 </body>
 </html>

@@ -58,6 +58,43 @@ code --install-extension vscode-extension/hindsight-review-0.9.0.vsix
 scripts/install_mcp.sh && scripts/install_skills.sh # optional: MCP server + skills for Claude Code / Codex
 ```
 
+## What it looks like
+
+Screens from a running setup, so you don't have to clone to see it. All local: the dashboard on 127.0.0.1, the models
+on this Mac.
+
+**Dashboard: score and why.** Project score, *Why this score* (top mistakes and good habits from the rule findings,
+plus one next step), score over time and the five skills.
+
+<img src="docs/img/overview.jpg" alt="Dashboard overview: project score, why this score, score over time, skills radar">
+
+<table>
+<tr>
+<td width="50%"><b>Day report.</b> Each finding with its principle and a quote from the session.<br><br><img src="docs/img/day-report.jpg" alt="Day report with principles and quotes"></td>
+<td width="50%"><b>Performance calendar and day reports.</b> One square per day, green good, red weak.<br><br><img src="docs/img/calendar.jpg" alt="Performance calendar and day reports"></td>
+</tr>
+<tr>
+<td><b>Model evals.</b> distil labs judge 3.6% → 71.4% (4B), our code check, base vs fine-tuned.<br><br><img src="docs/img/evals.jpg" alt="Model evals: useful score rate and distil labs judge"></td>
+<td><b>Offline check and the SQL model.</b> Per-metric bars; the 0.8B SQL model 3.3% → 83.3%.<br><br><img src="docs/img/evals-sql.jpg" alt="Offline check bars and SQL model evals"></td>
+</tr>
+<tr>
+<td><b>Ask your history.</b> Spoken or typed; a fine-tuned 0.8B writes ClickHouse SQL, answered from your own data.<br><br><img src="docs/img/ask.jpg" alt="Ask your history answer with the SQL model badge"></td>
+<td><b>Everything on 127.0.0.1, Wi-Fi off.</b> <code>scripts/watch_local.sh</code> showing the reviewer and SQL model calls.<br><br><img src="docs/img/ask-terminal.jpg" alt="Terminal: Wi-Fi off, local model servers and calls"></td>
+</tr>
+<tr>
+<td><b>VS Code panel, offline.</b> Today's review for the open project next to the local model calls.<br><br><img src="docs/img/vscode-offline.jpg" alt="VS Code panel with the local terminal"></td>
+<td><b>Live nudge.</b> A pasted API key is flagged while you work.<br><br><img src="docs/img/vscode-nudge.jpg" alt="No secrets nudge in VS Code"></td>
+</tr>
+<tr>
+<td><b>Panel settings and "Use in your agent".</b> 2B / 4B toggle, nudges, auto review, MCP and skills status.<br><br><img src="docs/img/vscode-agent.jpg" alt="VS Code panel settings and agent integration" width="70%"></td>
+<td><b>In your agent (MCP).</b> Claude runs <code>hindsight_check</code> before finishing, then runs the tests.<br><br><img src="docs/img/mcp.jpg" alt="Claude Code calling hindsight_check"><br><br><b>Agent rules.</b> Recurring mistakes become rules in CLAUDE.md.<br><br><img src="docs/img/agent-rules.jpg" alt="Agent rules from recurring mistakes"></td>
+</tr>
+<tr>
+<td><b>2-step login.</b> Password, then an SMS code by Vonage Verify.<br><br><img src="docs/img/login.jpg" alt="Login with Vonage 2-step verification" width="70%"></td>
+<td><b>Security.</b> Issues found by Aikido, all resolved.<br><br><img src="docs/img/aikido.jpg" alt="Aikido issues list, resolved"></td>
+</tr>
+</table>
+
 ## Reproduce the results
 
 ### 1. Check our models on the public test days

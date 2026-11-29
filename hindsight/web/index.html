@@ -726,7 +726,7 @@ async function loadDistil() {
 
 // ---------------- Insights: SQL over your history with chDB (embedded ClickHouse) ----------------
 // Who answered: the fine-tuned SQL model, the built-in fixed queries, or the rule-based coach.
-const SOURCE = { model: ["🧠 SQL model", "var(--accent)"], "model-failed": ["⚠ SQL model failed", "#d0705f"], template: ["fixed query", "var(--muted)"], coach: ["coach", "var(--muted)"] };
+const SOURCE = { model: ["🧠 SQL model", "var(--accent)"] };  // fallback answers carry no badge
 function sourceBadge(d) { const [t, c] = SOURCE[d.source] || ["", "var(--muted)"]; return t ? `<span style="display:inline-block;font-size:11px;font-weight:600;letter-spacing:.04em;padding:2px 8px;border-radius:99px;border:1px solid ${c};color:${c}">${t}</span>` : ""; }
 function failedDetails(d) {
   if (d.source !== "model-failed") return "";

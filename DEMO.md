@@ -2,7 +2,8 @@
 
 1. **Problem (15 s).** Everyone codes with agents now; nobody reviews *how* they work with them. Your prompts and code
    can't leave the laptop. Hindsight reviews your own Claude Code / Codex sessions, offline.
-2. **Live, Wi-Fi off (40 s).** Turn Wi-Fi off. In VS Code, the Hindsight panel: today's score, the five areas with the
+2. **Live, Wi-Fi off (40 s).** Keep a terminal with `scripts/watch_local.sh` visible (Wi-Fi state, servers on
+   127.0.0.1 only, every model call as it happens). Turn Wi-Fi off. In VS Code, the Hindsight panel: today's score, the five areas with the
    principle and the verbatim quote behind each. Click ✨ (review now): the fine-tuned 4B on the Mac reviews today.
    Status bar `4B` → switch to the 2B lite model. Paste a fake `API_KEY=` into the agent and show the live nudge fire.
 3. **The numbers (30 s).** Dashboard → *Base vs fine-tuned*: distil labs judge 4B 3.6% -> 71.4%, above its own GLM-5.3

@@ -12,7 +12,9 @@
 | `HINDSIGHT_TEACHER_MODEL` | `deepseek-ai/DeepSeek-V4-Pro-0813` | answer-key teacher |
 | `HINDSIGHT_SYNTH_MODEL` | `deepseek-ai/DeepSeek-V4.1-Flash-1017-fast` | fictional day generator |
 | `HINDSIGHT_TEACHER_BASE_URL` | Nebius Token Factory | any OpenAI-compatible endpoint |
+| `HINDSIGHT_SQL_BASE_URL`, `HINDSIGHT_SQL_MODEL` | `http://127.0.0.1:8082/v1`, `default_model` | the Ask-your-history SQL model |
 | `GRADIUM_API_KEY`, `HINDSIGHT_VOICE_ID` | –, Marlowe (en-US) | voice (optional) |
+| `GRADIUM_STREAM_URL` | `wss://api.gradium.ai/api/speech/asr` | streaming speech-to-text for live voice questions |
 | `VONAGE_API_KEY`, `VONAGE_API_SECRET` | – | 2-step lock (optional) |
 | `HINDSIGHT_ALLOWED_DIRS` | – | extra folders Hindsight may read/write (path-separated) |
 | `HINDSIGHT_EDITOR_DIR` | `~/.hindsight/editor` | editor signals location |
@@ -36,4 +38,8 @@ validator, mutators), tuning, judge. `distil/job_description.json` is generated 
 
 ## Files and folders
 
-See [architecture.md](architecture.md#storage). Models live in `models/` (`base-mlx`, `*-adapter`, `*-download`).
+See [architecture.md](architecture.md#storage). Models live in `models/`: bases `base-mlx` (2B), `base-mlx-4b`,
+`base-mlx-0.8b`; adapters `hindsight-4b-adapter`, `hindsight-2b-adapter`, `sql-0.8b-adapter` (`*-download` are the
+raw distil labs downloads). The chosen reviewer (2b / 4b) is stored in `data/settings.json`; login sessions in
+`data/sessions.json`; every Ask in `logs/ask.jsonl`; model server output in `logs/tuned-server.log` and
+`logs/sql-server.log` (what `scripts/watch_local.sh` follows).

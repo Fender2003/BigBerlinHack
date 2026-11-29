@@ -3,6 +3,8 @@
 Hindsight is a private, offline coach for developers who work with AI coding agents. It reviews your Claude Code and
 Codex sessions with a small fine-tuned model that runs on your own machine.
 
+Online version: **https://fender2003.github.io/Hindsight_docs/**
+
 ## Start here
 
 | | |
@@ -15,7 +17,8 @@ Codex sessions with a small fine-tuned model that runs on your own machine.
 
 | | |
 |---|---|
-| [Architecture](architecture.md) | data flow, components, the evidence packet, the contract check, storage |
+| [Architecture](architecture.md) | data flow, components, the evidence packet, the contract check, Ask, storage |
+| [Engineering deep dive](internals.md) | every rule and threshold, scoring, both models' training, local serving, the SQL guard, voice, login, security |
 | [Model & evaluation](model.md) | the training pipeline with distil labs, local inference, how we measure quality, results |
 | [CLI reference](cli.md) | every `hindsight` command |
 | [HTTP API](api.md) | the local dashboard server's endpoints |

@@ -12,7 +12,7 @@ Built at **Big Berlin Hack 2026** for the distil labs *Going Offline* track.
 
 | | |
 |---|---|
-| 📖 **Docs** | [docs/](docs/README.md): getting started, features, architecture, model, API reference, integrations |
+| 📖 **Docs** | **[https://fender2003.github.io/Hindsight_docs/](https://fender2003.github.io/Hindsight_docs/)** (same content as [docs/](docs/README.md)), incl. the [engineering deep dive](docs/internals.md) |
 | 🎬 **Demo script** | [DEMO.md](DEMO.md) |
 | 🔐 **Security** | [SECURITY.md](SECURITY.md) |
 | 🧪 **Training runs** | [distil/RUNS.md](distil/RUNS.md) |
@@ -95,6 +95,7 @@ Get the models (one time, needs internet), then everything runs offline:
 # fine-tuned adapters from distil labs (needs `distil auth`), converted for MLX; also fetches the pinned 4-bit base
 scripts/install_tuned.sh 349c992f-4302-416d-9401-bc18f86ad8cc hindsight-4b 4b
 scripts/install_tuned.sh 7167b0c2-8ec4-4f2a-9111-e0187700fd8e hindsight-2b 2b   # optional lite model
+scripts/install_tuned.sh 0a6c96cc-6f56-42df-922c-17e53e9a7a3c sql-0.8b sql      # SQL model for Ask your history
 ```
 
 ```bash
@@ -121,7 +122,8 @@ Full walkthrough: [docs/getting-started.md](docs/getting-started.md).
         review store ──► VS Code panel · dashboard · ClickHouse Insights · agent rules · weekly report · Ask
 ```
 
-Details: [docs/architecture.md](docs/architecture.md). Training and evaluation: [docs/model.md](docs/model.md).
+Details: [docs/architecture.md](docs/architecture.md) and the [engineering deep dive](docs/internals.md). Training
+and evaluation: [docs/model.md](docs/model.md).
 
 ## Built with
 
@@ -145,14 +147,14 @@ Details: [docs/architecture.md](docs/architecture.md). Training and evaluation: 
 | `hindsight/schema.py` | the rubric (system prompt), JSON schema, contract check |
 | `hindsight/llm.py`, `evaluate.py`, `dataset.py` | model clients, held-out metrics, data generation and distil export |
 | `hindsight/server.py`, `web/` | local dashboard and its JSON API |
-| `hindsight/analytics.py`, `history_qa.py` | ClickHouse (chDB) store, Insights, Ask your history |
-| `hindsight/voice.py`, `auth.py` | Gradium voice, Vonage 2-step lock |
+| `hindsight/analytics.py`, `nl2sql.py`, `history_qa.py` | ClickHouse (chDB) store, Insights, the SQL model's guard, Ask fallbacks |
+| `hindsight/voice.py`, `auth.py`, `local_models.py` | Gradium voice (live STT relay), Vonage 2-step lock, 2B/4B switch |
 | `hindsight/agent_rules.py`, `digest.py`, `coach.py`, `editor.py` | agent rules, weekly report, coach answers, editor signals |
 | `hindsight/safe_io.py` | the one checked path for every file read/write |
 | `vscode-extension/` | VS Code panel, live nudges, editor signals, weekly report view |
 | `distil/` | distil labs config, job description, run log |
-| `scripts/` | local model install (`install_tuned.sh`, `peft_to_mlx.py`), serving, merging |
-| `tests/` | 21 tests (`.venv/bin/python -m pytest -q`) + `vscode-extension/test` |
+| `scripts/` | model install (`install_tuned.sh`, `peft_to_mlx.py`), serving, SQL seeds and eval, `watch_local.sh` |
+| `tests/` | 26 tests (`.venv/bin/python -m pytest -q`) + `vscode-extension/test` |
 
 ## License
 

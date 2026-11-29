@@ -1,42 +1,52 @@
 # Architecture
 
 ```
-            ┌──────────────── on your Mac (offline) ─────────────────────────────────────────────────┐
- Claude Code│ ~/.claude/projects/*.jsonl ┐                                                           │
- Codex      │ ~/.codex/sessions/**.jsonl ┴► ingest ► (project, day) ► signals ► packet ► local model  │
-            │                                   │                    findings  ≤9k chars  (MLX, :8080)│
-            │                                   │                                           │        │
-            │                                   │                          contract check ◄─┘        │
-            │                                   ▼                                 │                  │
-            │                        VS Code live nudges              review store (data/*.jsonl)   │
-            │                                                                     │                  │
-            │        ┌──────────────┬───────────────┬─────────────┬───────────────┼───────────┐      │
-            │        ▼              ▼               ▼             ▼               ▼           ▼      │
-            │   VS Code panel   dashboard     ClickHouse (chDB) agent rules  weekly report   coach    │
-            │                  (127.0.0.1)   Insights / Ask   → CLAUDE.md                            │
-            └──────────────────────┬──────────────────┬──────────────────────────────────────────────┘
-                                   │ opt-in, redacted │
-                         Gradium (voice)       Vonage (SMS login)
- build time only: Nebius (teacher labels) · distil labs (synthetic data + fine-tuning) · Hugging Face (base weights)
+            ┌──────────────────────────── on your Mac (works with Wi-Fi off) ─────────────────────────────────┐
+ Claude Code│ ~/.claude/projects/*.jsonl ┐                                                                     │
+ Codex      │ ~/.codex/sessions/**.jsonl ┴► ingest ► (project, day) ► rule findings ► packet ► reviewer model   │
+            │                                │                         + editor signals  ≤9k chars  4B or 2B  │
+            │                                │                                                   MLX :8080  │
+            │                                ▼                                     contract check ◄─┘          │
+            │                     VS Code live nudges                    review store (data/reviews.jsonl)   │
+            │                                                                       │                         │
+            │      ┌───────────────┬────────────────┬──────────────────┬────────────┴──────┐                 │
+            │      ▼               ▼                ▼                  ▼                   ▼                 │
+            │ VS Code panel   dashboard      ClickHouse (chDB) ◄── SQL model 0.8B     agent rules           │
+            │ (2B/4B toggle)  127.0.0.1:8765  Insights · Ask       MLX :8082           → CLAUDE.md          │
+            └──────────────────────┬───────────────────┬────────────────────────────────────────────────────┘
+                                   │ opt-in, redacted  │
+                     Gradium (voice, streamed)    Vonage (SMS login, once per 12 h)
+ build time only: Nebius (DeepSeek answer key) · distil labs (synthetic data + fine-tuning) · Hugging Face (base weights)
 ```
+
+Three local processes: the **reviewer** (`mlx_lm.server`, fine-tuned Qwen3.5-4B or -2B, `127.0.0.1:8080`), the **SQL
+model** (fine-tuned Qwen3.5-0.8B, `127.0.0.1:8082`) and the **dashboard server** (`hindsight serve`,
+`127.0.0.1:8765`). The VS Code extension talks to the dashboard server or, if it is not running, to the CLI.
+Everything listens on 127.0.0.1 only. `scripts/watch_local.sh` shows the listeners and every model call live.
+
+The full engineering walkthrough (every rule, threshold, formula, file and request) is in
+[internals.md](internals.md).
 
 ## Components
 
 | Component | Module | Role |
 |---|---|---|
-| Ingest | `hindsight/ingest/claude_code.py`, `codex.py`, `__init__.py` | parse each agent's JSONL log into chats → turns (prompt, agent reply, commands with exit codes, edits with added lines, tools used, images); split by local day and group by project (= working folder name) |
-| Signals | `hindsight/signals.py` | deterministic findings and which areas apply (`SCORE ONLY`) |
-| Editor signals | `hindsight/editor.py` + `vscode-extension/editor.js` | opt-in view/edit/diagnostics events joined with agent edits |
-| Packet | `hindsight/packet.py`, `redact.py` | the model input: stats line, findings, the 12 most important turns, code excerpts; secrets, emails and home paths masked; ≤ 9,000 chars |
-| Contract | `hindsight/schema.py` | the rubric (system prompt), JSON schema, `verify()` drops scores outside SCORE ONLY or with non-verbatim quotes |
-| Model clients | `hindsight/llm.py` | OpenAI-compatible client for the local model and the teacher |
-| Store | `hindsight/store.py` | `data/reviews.jsonl` (append-only, latest per key wins), settings, eval runs |
-| Server | `hindsight/server.py`, `web/` | stdlib HTTP server on 127.0.0.1, JSON API + single-page dashboard |
-| Analytics | `hindsight/analytics.py`, `history_qa.py` | chDB tables, Insights queries, question → query |
-| Coach / digest / rules | `coach.py`, `digest.py`, `agent_rules.py` | rule-based answers, weekly report, CLAUDE.md rules |
-| Voice / auth | `voice.py`, `auth.py` | Gradium TTS/STT, Vonage Verify 2-step lock |
-| Safe I/O | `safe_io.py` | every file read/write: resolved path inside allowed folders, expected type |
-| VS Code | `vscode-extension/` | panel, live coach (`live.js`), editor signals, weekly report view |
+| Ingest | `hindsight/ingest/claude_code.py`, `codex.py`, `__init__.py` | parse each agent's JSONL log into chats → turns (prompt, agent reply, commands with exit codes, edits with added lines, tools, images); split by local day; project = working-folder name |
+| Rule findings | `hindsight/signals.py` | deterministic findings (+ good habit / − mistake) and which areas may be scored (`SCORE ONLY`) |
+| Editor signals | `hindsight/editor.py` + `vscode-extension/editor.js` | opt-in: files you opened, edited by hand, editor errors → extra findings |
+| Packet | `hindsight/packet.py`, `redact.py` | the reviewer's input: stats line, findings, top 12 turns, code excerpts; secrets, emails, home path masked; ≤ 9,000 chars |
+| Contract | `hindsight/schema.py` | the rubric (system prompt), JSON schema, `verify()` drops scores outside SCORE ONLY or without a verbatim quote |
+| Model clients | `hindsight/llm.py` | OpenAI-compatible client for the local reviewer and the build-time teachers |
+| Model switch | `hindsight/local_models.py` | 2B / 4B profiles, which one is serving, restart on switch, starts the SQL model |
+| Store | `hindsight/store.py` | `data/reviews.jsonl` (latest per key wins; records which model wrote it), settings, eval runs |
+| Server | `hindsight/server.py`, `web/` | stdlib HTTP server, JSON API, single-page dashboard, login |
+| Analytics | `hindsight/analytics.py` | chDB tables, Insights queries, read-only runner for model-written SQL |
+| Ask | `hindsight/nl2sql.py`, `history_qa.py`, `coach.py` | SQL model → guard → ClickHouse; fallback fixed queries; then rule-based coach |
+| Voice | `hindsight/voice.py` | Gradium TTS and streaming STT relayed by the server |
+| Login | `hindsight/auth.py` | password (scrypt) + Vonage Verify SMS code; sessions survive restarts |
+| Agent rules / weekly | `agent_rules.py`, `digest.py` | CLAUDE.md / AGENTS.md rules; weekly report (VS Code) |
+| Safe I/O | `safe_io.py` | every file read/write: resolved path inside allowed folders |
+| VS Code | `vscode-extension/` | panel with 2B/4B toggle, live coach (`live.js`), editor signals, weekly report view |
 
 ## The evidence packet
 
@@ -73,31 +83,35 @@ Turns are ranked by size of change, failures, tests, flagged findings and prompt
 `verify()` keeps a score only if the area is in SCORE ONLY and the quote (≥ 12 characters, normalised for case,
 whitespace and quote marks) appears in the packet. Dropped scores are counted (`stats`) and reported.
 
+## Ask your history
+
+```
+question ─► SQL model (0.8B, :8082) ─► guard ─► ClickHouse, read-only ─► sentence + table + SQL
+                 │ off / refused / query error
+                 └─► fixed template query (history_qa.py) ─► else rule-based coach
+```
+
+The model gets the schema, the finding kinds and the date conventions as its instructions, plus today's date, your
+project names and the question. Its SQL only runs if `nl2sql.guard()` accepts it (one SELECT over `reviews` /
+`findings`; no writes, other tables, table functions or SETTINGS) and ClickHouse runs it with `readonly = 2`, 200 rows,
+5 s. Every step is logged to `logs/ask.jsonl`. Voice: the page streams 250 ms PCM chunks to the server, which relays
+them to Gradium's streaming speech-to-text and returns the words so far.
+
 ## Storage
 
 | File | Content |
 |---|---|
-| `data/reviews.jsonl` | local-model reviews (key, project, day, model, judgment, stats, findings, day_stats) |
-| `data/labeled.jsonl` | teacher labels for your own days (shown until the local model has reviewed them) |
+| `data/reviews.jsonl` | reviews (key, project, day, model e.g. `hindsight-4b`, judgment, stats, findings, day_stats) |
+| `data/labeled.jsonl` | answer-key labels for your own days (shown until the local model has reviewed them) |
 | `data/hindsight.chdb/` | ClickHouse tables `reviews` and `findings`, mirrored from the store |
-| `data/settings.json` | chosen projects (shared by dashboard and VS Code) |
+| `data/settings.json` | chosen projects, chosen reviewer (2b / 4b) |
 | `data/auth.json` | 2-step lock: scrypt password hash, phone, on/off (mode 600) |
-| `runs/*.json` | evaluation runs; `runs/distil.json` distil labs judge scores |
+| `data/sessions.json` | SHA-256 of live login tokens + expiry (mode 600) |
+| `runs/*.json`, `runs/sql/*.json` | evaluation runs; `distil.json` files hold distil labs judge scores |
+| `logs/ask.jsonl` | every Ask: question, model SQL, guard verdict, rows, error, seconds |
 | `~/.hindsight/editor/` | opt-in editor signals |
 
 Everything under `data/`, `runs/`, `models/` and `logs/` is git-ignored.
-
-## Ask your history
-
-`history_qa.py` is template-based question answering (no model writes SQL):
-
-1. **Intent** from keywords: mistakes, strengths, projects, testing, trend, areas, weekday (else → coach).
-2. **Time window**: today, yesterday, this/last week, this/last month, last N days, overall; default 30 days.
-3. **Area** if named (prompt, design, debug, verification, security).
-4. One of six fixed SQL statements runs in chDB with typed parameters `{start:Date}`, `{end:Date}`,
-   `{projects:String}`; nothing from the question becomes SQL text. Trends run the query for the window and the one
-   before it and compare.
-5. Rows → a spoken-style sentence; the SQL is returned for display.
 
 ## Live nudges
 

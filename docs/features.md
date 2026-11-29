@@ -76,7 +76,7 @@ Click the eye icon in the activity bar to open **Hindsight: Today**.
 
 `hindsight serve`, then http://127.0.0.1:8765 (local only; optional 2-step lock).
 
-Left sidebar (collapses to icons):
+Left sidebar (collapses to icons), with links to these docs and the GitHub repository:
 
 - **Overview**: pick a project; its score, *Why this score* (top mistakes and good habits from the rule findings, plus
   one tip), score over time, skills radar, day reports (open in a side drawer, ← → keys), agent rules.

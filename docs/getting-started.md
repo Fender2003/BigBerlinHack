@@ -27,6 +27,7 @@ the fine-tuned adapter. Pinned versions are in `requirements.txt` and `requireme
 distil auth                                                                       # sign in to distil labs (browser)
 scripts/install_tuned.sh 349c992f-4302-416d-9401-bc18f86ad8cc hindsight-4b 4b     # best, ~3 GB RAM
 scripts/install_tuned.sh 7167b0c2-8ec4-4f2a-9111-e0187700fd8e hindsight-2b 2b     # lite, ~1 GB RAM
+scripts/install_tuned.sh 0a6c96cc-6f56-42df-922c-17e53e9a7a3c sql-0.8b sql      # Ask your history SQL model, ~1 GB
 ```
 
 The adapter is applied on top of the 4-bit base at load time, so no full-size merge is needed (see
@@ -47,7 +48,7 @@ Reviews are saved to `data/reviews.jsonl` and appear in the dashboard and VS Cod
 ## 4. Open the dashboard
 
 ```bash
-.venv/bin/hindsight serve      # http://127.0.0.1:8765
+.venv/bin/hindsight serve      # http://127.0.0.1:8765 (also starts the SQL model on :8082)
 ```
 
 Use **☰ Choose projects** to pick which projects you see. Tabs: *Projects*, *Trends* (with the weekly report),

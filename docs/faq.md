@@ -36,3 +36,19 @@ checked as commands. Re-review the day to refresh old findings.
 endpoint): set `HINDSIGHT_LOCAL_BASE_URL` and `HINDSIGHT_LOCAL_MODEL`.
 
 **How do I run the tests?** `.venv/bin/python -m pytest -q` and `cd vscode-extension && npm test`.
+
+**Do I have to log in again after a restart?** No. Logins last 12 hours and survive dashboard restarts (only a hash of
+the token is stored in `data/sessions.json`). Only the first login of each 12 hours needs internet for the SMS code.
+
+**Can I ask by voice offline?** Typing works offline and answers stay local. Speaking a question uses Gradium's
+streaming speech-to-text, so it needs the internet; the answer is still read aloud offline by the Mac's voice.
+
+**Why did Ask give a general answer to my question?** The SQL model handles one-table questions well (scores, a
+project, a habit, an activity, a time range, a ranking). Questions that need a join or a subquery fall back to the
+built-in queries. `logs/ask.jsonl` shows what the model wrote and why it fell back.
+
+**Why are some old projects missing?** Claude Code deletes session logs older than 30 days by default
+(`cleanupPeriodDays` in `~/.claude/settings.json`); Hindsight can only review logs that are still on disk.
+
+**How do I prove it runs locally?** Run `scripts/watch_local.sh`: it shows the Wi-Fi state, the model servers
+listening on 127.0.0.1 only, and every model call as it happens.

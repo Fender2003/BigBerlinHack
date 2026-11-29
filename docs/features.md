@@ -108,21 +108,18 @@ Opens as a page in VS Code (📅), on the dashboard's Trends tab, or `hindsight 
 
 ## Ask your history
 
-Dashboard → **🎙 Ask your history**. Speak (Gradium speech-to-text) or type a question about your days; the answer
-comes from ClickHouse queries over your stored reviews and is spoken back (Gradium text-to-speech), with the SQL shown.
+Dashboard → **🎙 Ask your history** (or `hindsight ask "..."`). Speak (Gradium speech-to-text) or type any question
+about your days. A fine-tuned **Qwen3.5-0.8B** on this Mac (`127.0.0.1:8082`) writes one ClickHouse query; it runs
+read-only over your history; you get a one-line answer (spoken by Gradium), a small result table and the SQL.
 
-| Ask about | Example |
-|---|---|
-| mistakes / strengths | "my most common mistake this month?", "what am I good at overall?" |
-| projects | "which project am I best at?" |
-| testing | "how often did I run tests last week?" |
-| trends | "is my security getting better?" (this window vs the one before) |
-| areas / score | "how is my design this week?", "how did I do today?" |
-| weekdays | "which day of the week am I best?" |
+Examples: "which project did I break the most commands in?", "how many lines did I change in BigBerlinHack?",
+"when did I last run a risky command?", "avg security per month", "days I changed code but ran no tests",
+"which weekday do I score worst on?", "top 3 mistakes".
 
-Time windows: today, yesterday, this/last week, this/last month, last N days, overall (default: last 30 days).
-Questions outside these types (e.g. "what should I focus on?") are answered by the rule-based coach.
-How it maps a question to SQL: [architecture.md](architecture.md#ask-your-history).
+Safety: the query must be a single SELECT over `reviews` / `findings` (no writes, no other tables, no file/url
+functions, no SETTINGS); ClickHouse runs it read-only with a 200-row, 5-second cap. If the model is off, or its query
+is refused or fails, Ask falls back to fixed template queries, then to the rule-based coach.
+Model and evaluation: [model.md](model.md#ask-your-history-the-sql-model).
 
 ## Insights
 

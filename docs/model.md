@@ -104,6 +104,24 @@ Shipped: 4B `349c992f…` and 2B `7167b0c2…`. A second 2B run with the same co
 check but only 30.4% on distil's judge, so we kept `7167b0c2`. Earlier first-rubric model: distil judge 1.9% -> 64.2%
 on that rubric's test set. All runs: [distil/RUNS.md](../distil/RUNS.md).
 
+### Ask your history: the SQL model
+
+A second, separate student: **Qwen3.5-0.8B** fine-tuned by distil labs to turn a question into one ClickHouse query
+over your history (`hindsight/nl2sql.py`). 45 hand-written seed pairs and 30 held-out test pairs, every target query
+executed against the real history before upload (`scripts/sql_seeds.py`); GLM-5.3 generated ~1,000 more
+(validator + topic / time / phrasing mutators). Config: `distil/sql/`. SLM `0a6c96cc…`.
+
+| 30 held-out questions | Base 0.8B | **Fine-tuned 0.8B** |
+|---|---|---|
+| answered correctly (query run on your history returns the reference rows) | 3.3% | **83.3%** |
+| query runs at all | 43% | **100%** |
+| distil labs judge (GLM-5.3) | 3.3% | **80.0%** (reference-free 93.3%) |
+| seconds per question, M1 8 GB | 2.2 | **1.1** |
+
+It runs on `127.0.0.1:8082` (~1 GB, started by `hindsight serve`). Model-written SQL only runs if it is a single SELECT
+over `reviews` / `findings` (no writes, other tables, file/url functions or SETTINGS), in a read-only session capped
+at 200 rows and 5 s; otherwise Ask falls back to fixed queries.
+
 ### Two graders, two views
 
 Our check gives partial credit score by score, and code already does part of the job (the rules decide which areas may

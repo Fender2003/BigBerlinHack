@@ -687,10 +687,31 @@ function renderEval() {
         <div class="legend">${runs.map(r => `<span><i style="background:${color(r.name)}"></i>${esc(runLabel(r.name))}</span>`).join("")}</div></div>
     </div>
     <div class="card" id="distilcard" style="margin-bottom:28px"><h2>distil labs judge <span class="tag">LLM-AS-A-JUDGE · GLM-5.3</span></h2><div class="today">Loading…</div></div>
+    <div class="card" id="sqlcard" style="margin-bottom:28px"></div>
     <div class="card" style="margin-bottom:28px"><h2>Our offline check <span class="tag">CODE · NO AI JUDGE</span></h2><table><thead><tr><th>metric</th>${runs.map(r => `<th>${esc(runLabel(r.name))}<br><span class="quote" style="font-style:normal">${esc(r.name)}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>
       <details style="margin-top:10px"><summary style="font-size:13px;color:var(--muted)">All metrics</summary><table><tbody>${moreRows}</tbody></table></details></div>
     ${examples ? `<div class="card"><h2>Per day: base vs fine-tuned</h2>${examples}</div>` : ""}`;
-  loadDistil();
+  loadDistil(); loadSqlEval();
+}
+
+// Ask your history: the 0.8B SQL model, base vs fine-tuned, on 30 held-out questions run against your own history.
+async function loadSqlEval() {
+  let d; try { d = await (await fetch("/api/sqleval")).json(); } catch { return; }
+  const card = $("#sqlcard"); if (!card) return;
+  const base = d.runs["sql-base-0.8b"], tuned = d.runs["sql-tuned-0.8b"], dj = d.distil;
+  if (!tuned && !dj) { card.remove(); return; }
+  const pc = (v) => v == null ? "–" : Math.round(v * 1000) / 10 + "%";
+  const row = (label, b, t) => `<div class="hbar"><span>${label}</span><span class="track"><i style="width:${Math.max(2, (t || 0) * 100)}%;background:var(--accent)"></i></span><b>${pc(b)} → ${pc(t)}</b></div>`;
+  card.innerHTML = `<h2>Ask your history: SQL model <span class="tag">QWEN3.5-0.8B · ${d.live ? "RUNNING" : "OFF"}</span></h2>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 14px">
+      <div class="card" style="flex:1;min-width:180px;padding:14px"><div class="today">questions answered correctly (query run on your history)</div>
+        <div style="font-size:26px;font-weight:700">${pc(base?.execution_match)} <span style="color:var(--muted);font-weight:400">→</span> <span style="color:var(--accent)">${pc(tuned?.execution_match)}</span></div>
+        <div class="today">every query runs: ${pc(tuned?.runs)} · ${tuned?.median_seconds ?? "–"} s per question</div></div>
+      ${dj ? `<div class="card" style="flex:1;min-width:180px;padding:14px"><div class="today">distil labs judge (GLM-5.3)</div>
+        <div style="font-size:26px;font-weight:700">${pc(dj.base["llm-as-a-judge"])} <span style="color:var(--muted);font-weight:400">→</span> <span style="color:var(--accent)">${pc(dj.tuned["llm-as-a-judge"])}</span></div>
+        <div class="today">reference-free ${pc(dj.tuned["llm-as-a-judge-reference-free"])}</div></div>` : ""}
+    </div>
+    <div class="today">Base vs fine-tuned 0.8B on 30 held-out questions. A question counts only if the model's query runs on your history and returns the same rows as the reference query. Base queries ran in ${pc(base?.runs)} of cases.</div>`;
 }
 
 // distil labs' own scores: a GLM-5.3 judge marks each held-out answer good / bad against DeepSeek's answer key.

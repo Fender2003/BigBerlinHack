@@ -147,8 +147,9 @@ def describe(rows: List[Dict[str, Any]]) -> str:
         r = rows[0]
         if len(r) == 1:
             k, v = next(iter(r.items()))
-            return f"{label(k).capitalize()}: {_fmt(v)}."
-        return "; ".join(f"{label(k)} {_fmt(v)}" for k, v in r.items()).capitalize() + "."
+            return f"{label(k)[:1].upper()}{label(k)[1:]}: {_fmt(v)}."
+        text = "; ".join(f"{label(k)} {_fmt(v)}" for k, v in r.items())
+        return text[:1].upper() + text[1:] + "."
     keys = list(rows[0])
     name, rest = keys[0], keys[1:2]
     parts = [f"{_fmt(r[name])}" + (f" ({_fmt(r[rest[0]])})" if rest else "") for r in rows[:3]]

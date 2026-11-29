@@ -188,7 +188,7 @@ class Handler(BaseHTTPRequestHandler):
                 if analytics.available():
                     from . import history_qa, nl2sql
                     try:
-                        nl = nl2sql.ask(question, reviews)
+                        nl = nl2sql.ask(question, store.load_reviews(self.reviews_path, self.labeled_path))  # all history
                     except Exception:  # noqa: BLE001 - analytics DB busy -> templates / coach below
                         nl = None
                     if nl and "answer" in nl:
@@ -313,6 +313,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(json.loads(safe_io.read_text(self.runs_path / "distil.json")))
             except (OSError, ValueError):
                 return self._json({"entries": []})
+        if url.path == "/api/sqleval":
+            out: Dict[str, Any] = {"runs": {}, "distil": None}
+            d = self.runs_path / "sql"
+            for f in sorted(d.glob("*.json")) if d.exists() else []:
+                try:
+                    data = json.loads(safe_io.read_text(f))
+                except (OSError, ValueError):
+                    continue
+                if f.name == "distil.json":
+                    out["distil"] = data
+                elif "metrics" in data:
+                    out["runs"][data.get("name", f.stem)] = data["metrics"]
+            out["live"] = __import__("hindsight.nl2sql", fromlist=["available"]).available()
+            return self._json(out)
         if url.path == "/api/runs":
             return self._json(store.load_runs(self.runs_path))
         return self._json({"error": "not found"}, 404)

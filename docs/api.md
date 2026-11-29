@@ -17,6 +17,7 @@ endpoint except the login ones needs the `hs_session` cookie (401 for `/api/*`, 
 | `/api/reviews[?project=P]` | all reviews (latest per project-day) |
 | `/api/summary` | per-project averages per area |
 | `/api/today[?project=P]` | one project's latest review, its 14-day history, the chosen projects |
+| `/api/sqleval` | SQL model evals (`runs/sql/`), distil judge, whether the model is running |
 | `/api/model` | local reviewer: `{active, chosen, options: {2b, 4b}}` |
 | `/api/settings` | chosen projects (`explicit`: set by the user) |
 | `/api/runs` | evaluation runs from `runs/*.json` (raw model outputs stripped) |

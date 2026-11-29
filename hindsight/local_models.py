@@ -83,3 +83,16 @@ def switch(size: str, wait: float = 120.0) -> Dict[str, Any]:
             pass
         time.sleep(2)
     return status()
+
+
+def ensure_sql_model() -> bool:
+    """Start the Ask-your-history SQL model (0.8B, ~1 GB) on :8082 if it is installed and not running."""
+    from . import nl2sql
+    if nl2sql.available():
+        return True
+    if not ((ROOT / "models" / "sql-0.8b-adapter").is_dir() and (ROOT / "models" / "base-mlx-0.8b").is_dir()):
+        return False
+    log = open(ROOT / "logs" / "sql-server.log", "w")  # noqa: SIM115 - handed to the detached server
+    subprocess.Popen([str(ROOT / "scripts" / "serve_local.sh"), "sql"], cwd=ROOT,  # nosec B603
+                     stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    return True

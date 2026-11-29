@@ -42,6 +42,8 @@ Run as `.venv/bin/hindsight <command>` (or `hindsight` with the venv active). `-
 | Script | What it does |
 |---|---|
 | `scripts/install_tuned.sh <slm-id> [name] [2b\|4b]` | download a distil SLM, convert its adapter for MLX |
+| `scripts/serve_local.sh sql` | the Ask-your-history SQL model on `:8082` (`hindsight serve` starts it; `--no-sql-model` to skip) |
+| `scripts/eval_sql.py --name N [--base-url URL]` | execution-match eval of a SQL model on the 30 held-out questions → `runs/sql/N.json` |
 | `scripts/serve_local.sh base\|tuned` | serve the base (`:8081`) or fine-tuned (`:8080`, `ADAPTER=`/`MODEL=`/`PORT=`) model |
 | `scripts/peft_to_mlx.py ADAPTER_DIR OUT_DIR` | PEFT LoRA → MLX adapter |
 | `scripts/merge_adapter.py --base --adapter --out` | full merge (needs more RAM) |

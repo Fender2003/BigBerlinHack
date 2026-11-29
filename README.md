@@ -42,8 +42,8 @@ that the model only ever cites evidence that is really there.
 - **Agent rules**: turns your recurring mistakes into instructions in the project's `CLAUDE.md` / `AGENTS.md`, so the
   agent helps you keep the habit. [More](docs/features.md#agent-rules)
 - **Weekly report**: where you are lacking, where you improved, one measurable goal. [More](docs/features.md#weekly-report)
-- **Ask your history**: speak or type "is my security getting better?"; answered with ClickHouse queries, spoken back
-  by Gradium. [More](docs/features.md#ask-your-history)
+- **Ask your history**: speak or type any question ("which project did I break the most commands in?"); a fine-tuned
+  0.8B model writes the ClickHouse query, it runs read-only on your history, and Gradium speaks the answer. [More](docs/features.md#ask-your-history)
 - **2-step lock** for the dashboard with Vonage Verify (password + SMS code). [More](docs/features.md#2-step-lock)
 
 ## Results
@@ -71,6 +71,10 @@ verbatim in the day, and the score is within 1 point):
 
 Both students are installed; switch with `hindsight model 2b|4b`, the dashboard header or the VS Code status bar.
 The 4B (~3 GB RAM) is the default; the 2B (~1 GB, twice as fast) is the lite option.
+
+**Ask your history** has its own fine-tuned model: Qwen3.5-0.8B writes a ClickHouse query for any question about
+your days. 30 held-out questions, answered correctly (the query runs and returns the right rows): **3.3% → 83.3%**;
+distil labs judge 3.3% → 80%; ~1 s per question. [Details](docs/model.md#ask-your-history-the-sql-model)
 
 Runs and IDs: [distil/RUNS.md](distil/RUNS.md).
 
@@ -123,9 +127,9 @@ Details: [docs/architecture.md](docs/architecture.md). Training and evaluation: 
 
 | Partner / tool | Used for | Docs |
 |---|---|---|
-| **distil labs** | synthetic training data (GLM-5.3 teacher, validator, mutators) and fine-tuning Qwen3.5-4B and -2B | [integrations](docs/integrations.md#distil-labs) |
+| **distil labs** | synthetic training data (GLM-5.3 teacher, validator, mutators) and fine-tuning Qwen3.5-4B / -2B (reviewer) and -0.8B (SQL) | [integrations](docs/integrations.md#distil-labs) |
 | **Gradium** | voice for *Ask your history*: speech-to-text and text-to-speech | [integrations](docs/integrations.md#gradium) |
-| **ClickHouse** (chDB, embedded) | Insights, `hindsight sql`, and spoken history questions, offline | [integrations](docs/integrations.md#clickhouse-chdb) |
+| **ClickHouse** (chDB, embedded) | Insights, `hindsight sql`, and the SQL model's queries for Ask, offline | [integrations](docs/integrations.md#clickhouse-chdb) |
 | **Vonage** Verify v2 | 2-step dashboard login (password + SMS code) | [integrations](docs/integrations.md#vonage-verify) |
 | **Aikido** | security scanning of the repo; findings fixed | [integrations](docs/integrations.md#aikido) |
 | Nebius Token Factory | DeepSeek-V4-Pro as the labelling teacher (answer key), build time only | [integrations](docs/integrations.md#nebius-token-factory) |

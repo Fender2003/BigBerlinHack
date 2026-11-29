@@ -280,7 +280,8 @@ def cmd_speak(a):
 
 
 def cmd_ask(a):
-    """Answer a question about your history: ClickHouse (chDB) queries, else the rule-based coach. Offline."""
+    """Answer a question about your history: the fine-tuned SQL model (if running), else fixed ClickHouse queries,
+    else the rule-based coach. Offline."""
     from . import analytics, coach
     from .server import selected_projects
     reviews = store.load_reviews()
@@ -288,7 +289,17 @@ def cmd_ask(a):
     pool = [r for r in reviews if r["project"] in set(chosen)] or reviews
     out = None
     if analytics.available():
-        from . import history_qa
+        from . import history_qa, nl2sql
+        try:
+            nl = nl2sql.ask(a.question, reviews)  # the fine-tuned SQL model on :8082, over all your history
+        except Exception:  # noqa: BLE001 - analytics DB busy -> templates / coach
+            nl = None
+        if nl and "answer" in nl:
+            out = {**nl, "engine": "fine-tuned SQL model + ClickHouse"}
+            if not a.json and nl["rows"] and len(nl["rows"]) > 1:
+                out["answer"] += "\n" + "\n".join("  " + " | ".join(str(v) for v in r.values()) for r in nl["rows"][:15])
+            print(json.dumps(out) if a.json else out["answer"] + f"\n\nSQL: {out['sql']}")
+            return
         try:
             hit = history_qa.answer(a.question, pool, chosen)
         except Exception:  # noqa: BLE001 - analytics DB busy -> coach answer
@@ -344,7 +355,10 @@ def cmd_sql(a):
 
 
 def cmd_serve(a):
+    from . import local_models
     from .server import serve
+    if not a.no_sql_model and local_models.ensure_sql_model():
+        print("Ask-your-history SQL model on 127.0.0.1:8082")
     serve(a.host, a.port)
 
 
@@ -475,6 +489,7 @@ def main(argv=None):
     s = sub.add_parser("serve", help="local dashboard: scores, trends, quotes, base-vs-tuned eval (offline)")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8765)
+    s.add_argument("--no-sql-model", action="store_true", help="do not start the 0.8B SQL model for Ask (saves ~1 GB)")
     s.set_defaults(fn=cmd_serve)
 
     args = p.parse_args(argv)

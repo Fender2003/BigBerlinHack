@@ -193,14 +193,22 @@ class Handler(BaseHTTPRequestHandler):
                         nl2sql.log({"question": question, "step": "ask crashed", "error": repr(exc)[:300]})
                         nl = None
                     if nl and "answer" in nl:
-                        return self._json({**nl, "sql": " ".join(nl["sql"].split()), "engine": "fine-tuned SQL model + ClickHouse"})
+                        return self._json({**nl, "sql": " ".join(nl["sql"].split()), "source": "model",
+                                           "engine": "fine-tuned SQL model (Qwen3.5-0.8B) + ClickHouse"})
                     try:
                         hit = history_qa.answer(question, reviews, sorted(names))
                     except Exception:  # noqa: BLE001 - analytics DB busy/unavailable -> fall back to the coach
                         hit = None
+                    if nl and "refused" in nl:  # the model answered, but its query was refused or failed: say so
+                        return self._json({
+                            "source": "model-failed", "answer": "The model could not answer this one. Try rephrasing it more simply.",
+                            "model_sql": " ".join(nl["sql"].split()), "model_error": nl["refused"],
+                            "fallback": hit["answer"] if hit else None, "sql": " ".join(hit["sql"].split()) if hit else None,
+                            "engine": "fine-tuned SQL model (query failed)"})
                     if hit:
-                        return self._json({"answer": hit["answer"], "sql": " ".join(hit["sql"].split()), "engine": "ClickHouse (chDB)"})
-                return self._json({"answer": coach.answer(question, reviews)})
+                        return self._json({"answer": hit["answer"], "sql": " ".join(hit["sql"].split()), "source": "template",
+                                           "engine": "built-in fixed query (SQL model not running) + ClickHouse"})
+                return self._json({"answer": coach.answer(question, reviews), "source": "coach", "engine": "rule-based coach"})
             if path == "/api/speak":
                 if not voice.enabled():
                     return self._json({"error": "voice not configured"}, 503)

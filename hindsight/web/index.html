@@ -745,6 +745,14 @@ async function loadDistil() {
 
 
 // ---------------- Insights: SQL over your history with chDB (embedded ClickHouse) ----------------
+// Who answered: the fine-tuned SQL model, the built-in fixed queries, or the rule-based coach.
+const SOURCE = { model: ["🧠 SQL model", "var(--accent)"], "model-failed": ["⚠ SQL model failed", "#d0705f"], template: ["fixed query", "var(--muted)"], coach: ["coach", "var(--muted)"] };
+function sourceBadge(d) { const [t, c] = SOURCE[d.source] || ["", "var(--muted)"]; return t ? `<span style="display:inline-block;font-size:11px;font-weight:600;letter-spacing:.04em;padding:2px 8px;border-radius:99px;border:1px solid ${c};color:${c}">${t}</span>` : ""; }
+function failedDetails(d) {
+  if (d.source !== "model-failed") return "";
+  return `<details style="margin-top:8px"><summary style="font-size:13px;color:var(--muted)">what the model wrote</summary><pre class="sql">${esc(d.model_sql || "")}</pre><div class="quote">${esc(d.model_error || "")}</div></details>`
+    + (d.fallback ? `<div class="today" style="margin-top:8px">Closest built-in answer (not the same question): ${esc(d.fallback)}</div>` : "");
+}
 // Inline Ask on the Insights tab (same /api/ask as the floating panel, without voice).
 async function askInline(question) {
   question = (question || "").trim(); if (!question) return;
@@ -754,8 +762,8 @@ async function askInline(question) {
   const cell = (v) => esc(typeof v === "number" && !Number.isInteger(v) ? v.toFixed(1) : String(v ?? "–"));
   const table = d.rows && d.rows.length > 1 && d.columns?.length ? `<div style="overflow-x:auto;margin-top:10px"><table><thead><tr>${d.columns.map(c => `<th>${esc(c.replace(/_/g, " "))}</th>`).join("")}</tr></thead>
     <tbody>${d.rows.slice(0, 20).map(r => `<tr>${d.columns.map(c => `<td>${cell(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : "";
-  out.innerHTML = `<div style="margin-top:14px;font-size:17px">${esc(d.answer || "")}</div>${table}
-    ${d.sql ? `<details style="margin-top:8px"><summary style="font-size:13px;color:var(--muted)">SQL · ${esc(d.engine || "")}</summary><pre class="sql">${esc(d.sql)}</pre></details>` : ""}`;
+  out.innerHTML = `<div style="margin-top:14px">${sourceBadge(d)}</div><div style="margin-top:6px;font-size:17px">${esc(d.answer || "")}</div>${table}
+    ${d.source === "model-failed" ? failedDetails(d) : d.sql ? `<details style="margin-top:8px"><summary style="font-size:13px;color:var(--muted)">SQL · ${esc(d.engine || "")}</summary><pre class="sql">${esc(d.sql)}</pre></details>` : ""}`;
 }
 async function renderInsights() {
   $("#app").innerHTML = `<div class="empty">Running ClickHouse queries…</div>`;
@@ -853,7 +861,9 @@ async function ask(question) {
   bubble("me", question); $("#askq").value = "";
   try {
     const r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, projects: selectedNames() }) });
-    const { answer, sql, engine, rows, columns } = await r.json(); bubble("hs", answer); say({ text: answer });
+    const res = await r.json(), { answer, engine, rows, columns } = res, sql = res.source === "model-failed" ? null : res.sql;
+    bubble("hs", answer); say({ text: answer });
+    { const b = document.createElement("div"); b.className = "bub hs"; b.style.padding = "4px 10px"; b.innerHTML = sourceBadge(res) + failedDetails(res); $("#asklog").appendChild(b); }
     if (rows && rows.length > 1 && columns?.length) { const t = document.createElement("div"); t.className = "bub hs asktable";
       const cell = (v) => esc(typeof v === "number" && !Number.isInteger(v) ? v.toFixed(1) : String(v ?? "–"));
       t.innerHTML = `<table><thead><tr>${columns.map(c => `<th>${esc(c.replace(/_/g, " "))}</th>`).join("")}</tr></thead><tbody>${rows.slice(0, 12).map(r => `<tr>${columns.map(c => `<td>${cell(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table>${rows.length > 12 ? `<div class="quote">+ ${rows.length - 12} more</div>` : ""}`;

@@ -38,7 +38,7 @@ header { display: flex; align-items: center; gap: 12px; padding: 18px 40px; back
 .whyrow { display: grid; grid-template-columns: 14px 1fr auto auto; gap: 8px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .whyrow b { font-weight: 600; color: var(--muted); font-size: 13px; }
 .focusline { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; }
-main { max-width: 1120px; padding: 40px 44px 80px; }
+main { padding: 40px 44px 80px; }
 .side { position: fixed; inset: 0 auto 0 0; width: 216px; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 16px 12px; z-index: 6; transition: width .18s ease; }
 .sidehead { display: flex; align-items: center; gap: 10px; padding: 2px 4px 18px; }
 .sidehead .brand { flex: 1; white-space: nowrap; overflow: hidden; }
@@ -188,7 +188,7 @@ details { border-top: 1px solid var(--line); padding: 14px 0; } summary { cursor
 .vbtn { border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; font-weight: 560; padding: 8px 14px; border-radius: 10px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
 .vbtn:hover { background: var(--tile); }
 .vbtn.live { border-color: var(--bad); color: var(--bad); }
-.askfab { position: fixed; right: 24px; bottom: 24px; z-index: 9; border: 0; border-radius: 6px; padding: 12px 18px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 6px 20px rgba(30,32,36,.12); }
+.askfab { position: fixed; right: 24px; bottom: 24px; z-index: 9; border: 0; border-radius: 50%; width: 52px; height: 52px; padding: 0; display: grid; place-items: center; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 6px 20px rgba(30,32,36,.12); }
 .askpanel { position: fixed; right: 24px; bottom: 84px; z-index: 9; width: min(440px, calc(100vw - 32px)); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 48px rgba(30,32,36,.10); display: none; flex-direction: column; }
 .askpanel.open { display: flex; }
 .askhead { padding: 16px 18px 8px; font-weight: 620; display: flex; justify-content: space-between; align-items: center; }
@@ -241,6 +241,14 @@ h1 { font-size: 44px; font-weight: 700; letter-spacing: -.03em; margin: 0 0 6px;
 .whyrow { border-top: 0; padding: 5px 0; }
 .focusline { border-top: 1px solid var(--line); }
 .ring-n { font-weight: 700; }
+.ico { width: 18px; height: 18px; display: block; } .askfab .ico { width: 22px; height: 22px; }
+.vbtn .ico { width: 16px; height: 16px; }
+.spark { display: block; width: 100%; height: 56px; margin-top: 12px; } .spark.empty { height: auto; font-size: 12px; color: var(--faint); padding-top: 20px; }
+details.perday > summary { cursor: pointer; list-style: none; padding: 8px 0; border-top: 1px solid var(--line); }
+details.perday > summary::-webkit-details-marker { display: none; }
+details.perday > summary::before { content: "›"; display: inline-block; width: 18px; color: var(--muted); transition: transform .15s; }
+details.perday[open] > summary::before { transform: rotate(90deg); }
+.sparkcap { font-size: 12px; color: var(--muted); margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -261,11 +269,11 @@ h1 { font-size: 44px; font-weight: 700; letter-spacing: -.03em; margin: 0 0 6px;
   <div id="app"><div class="empty">Loading…</div></div>
 </main>
 <div class="picker" id="picker"></div>
-<button class="askfab" id="askfab" title="Ask Hindsight about your days">🎙 Ask your history</button>
+<button class="askfab" id="askfab" title="Ask your history" aria-label="Ask your history"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
 <div class="askpanel" id="askpanel"><div class="askhead">Ask your history <small id="voicemode"></small></div>
   <div class="hints"><button>How did I do today?</button><button>My most common mistake this month?</button><button>Is my security getting better?</button><button>Which project am I best at?</button><button>How often did I run tests last week?</button></div>
   <div class="asklog" id="asklog"></div>
-  <div class="askrow"><button class="vbtn" id="mic" title="Hold a question (click to start / stop)">🎙</button><input id="askq" placeholder="Type or speak a question…" autocomplete="off"><button class="vbtn" id="asksend">Ask</button></div></div><div class="toast" id="toast"></div>
+  <div class="askrow"><button class="vbtn" id="mic" title="Speak a question (click to start / stop)" aria-label="Speak a question"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><input id="askq" placeholder="Type or speak a question…" autocomplete="off"><button class="vbtn" id="asksend">Ask</button></div></div><div class="toast" id="toast"></div>
 <div id="layer"><div class="scrim" id="scrim"></div><aside class="drawer" id="drawer"></aside></div>
 <script>
 // Sidebar: collapse to icons, remembered in this browser.
@@ -617,37 +625,36 @@ function copyMarkdown(r) {
 }
 function fallbackCopy(text, done) { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); done(); } catch {} t.remove(); }
 
-function lineChart(rows) {
-  const W = 760, H = 220, L = 30, R = 10, T = 10, B = 24;
-  const xs = (i) => L + (rows.length === 1 ? (W - L - R) / 2 : i * (W - L - R) / (rows.length - 1));
-  const ys = (v) => T + (5 - v) * (H - T - B) / 4;
-  let g = "";
-  for (let v = 1; v <= 5; v++) g += `<line x1="${L}" x2="${W - R}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${L - 8}" y="${ys(v) + 4}" text-anchor="end">${v}</text>`;
-  DIMS.forEach((d, i) => {
-    const pts = rows.map((r, j) => [xs(j), r[d]]).filter(p => p[1] != null);
-    if (pts.length > 1) g += `<polyline fill="none" stroke="${COLORS[i]}" stroke-width="1.8" points="${pts.map(p => `${p[0]},${ys(p[1])}`).join(" ")}"/>`;
-  });
-  const step = Math.max(1, Math.ceil(rows.length / 9));
-  rows.forEach((r, i) => { if (i % step === 0) g += `<text x="${xs(i)}" y="${H - 6}" text-anchor="middle">${r.day.slice(5)}</text>`; });
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg><div class="legend">${DIMS.map((d, i) => `<span><i style="background:${COLORS[i]}"></i>${LABEL[d]}</span>`).join("")}</div>`;
-}
 
-// Per-area averages, trend (recent half vs earlier half) and a rolling 7-active-day line.
+// Per area: average, change (recent half vs earlier half) and a small chart of its weekly average (1-5).
 function trendParts(vis) {
-  const byDay = new Map();
-  for (const r of vis) { const a = byDay.get(r.day) || []; a.push(r); byDay.set(r.day, a); }
-  const daily = [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([day, rs]) => {
-    const o = { day }; for (const d of DIMS) o[d] = mean(rs.map(r => score(r, d)).filter(x => x != null)); return o; });
-  const smooth = daily.map((r, i) => { const w = daily.slice(Math.max(0, i - 6), i + 1), o = { day: r.day };
-    for (const d of DIMS) o[d] = mean(w.map(x => x[d]).filter(x => x != null)); return o; });
-  const half = Math.floor(daily.length / 2);
+  const weekOf = (day) => { const d = new Date(day + "T12:00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+  const weeks = [...new Set(vis.map(r => weekOf(r.day)))].sort();
+  const spark = (vals, color) => {
+    const known = vals.filter(v => v != null);
+    if (!known.length) return `<div class="spark empty">not scored yet</div>`;
+    let lo = Math.max(1, Math.min(...known) - 0.4), hi = Math.min(5, Math.max(...known) + 0.4);
+    if (hi - lo < 1) { const c = (hi + lo) / 2; lo = Math.max(1, c - 0.5); hi = Math.min(5, lo + 1); }
+    const y = (v) => 52 - (v - lo) / (hi - lo) * 44;
+    const pts = vals.map((v, i) => v == null ? null : [vals.length === 1 ? 100 : 6 + i * 188 / (vals.length - 1), y(v)]).filter(Boolean);
+    const path = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+    const last = pts[pts.length - 1];
+    return `<svg class="spark" viewBox="0 0 200 60" preserveAspectRatio="none">
+      <line x1="0" x2="200" y1="57" y2="57" stroke="var(--line)"/>
+      <path d="${path}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      ${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="2.2" fill="${color}"/>`).join("")}
+      <circle cx="${last[0]}" cy="${last[1]}" r="4" fill="${color}"/></svg>
+      <div class="sparkcap">${known.length > 1 ? `${known[0].toFixed(1)} → ${known[known.length - 1].toFixed(1)} over ${known.length} weeks` : `${known[0].toFixed(1)} in 1 week`}</div>`;
+  };
+  const span = weeks.length ? `${fmtDay(weeks[0])} → ${fmtDay(weeks[weeks.length - 1])}` : "";
   const kpi = DIMS.map((d, i) => {
+    const per = weeks.map(w => mean(vis.filter(r => weekOf(r.day) === w).map(r => score(r, d)).filter(x => x != null)));
+    const known = per.filter(x => x != null), half = Math.floor(known.length / 2);
     const all = mean(vis.map(r => score(r, d)).filter(x => x != null));
-    const a = mean(daily.slice(0, half).map(x => x[d]).filter(x => x != null)), b = mean(daily.slice(half).map(x => x[d]).filter(x => x != null));
-    const dl = a != null && b != null ? b - a : null;
+    const dl = known.length >= 2 ? mean(known.slice(half)) - mean(known.slice(0, half)) : null;
     return `<div class="tile"><span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${COLORS[i]}"></i> ${LABEL[d]}</span><b>${all == null ? "–" : all.toFixed(1)}</b>
-      <span>${dl == null ? "&nbsp;" : `<span class="${dl >= 0 ? "up" : "down"}">${dl >= 0 ? "▲" : "▼"} ${Math.abs(dl).toFixed(1)}</span>`}</span></div>`; }).join("");
-  return { kpi, smooth };
+      <span>${dl == null ? "&nbsp;" : `<span class="${dl >= 0 ? "up" : "down"}">${dl >= 0 ? "▲" : "▼"} ${Math.abs(dl).toFixed(1)}</span> recent`}</span>${spark(per, COLORS[i])}</div>`; }).join("");
+  return { kpi, span, weeks: weeks.length };
 }
 
 // Headline rows for the judges; the rest sit behind "All metrics".
@@ -711,8 +718,8 @@ function renderEval() {
     <div class="card" id="distilcard" style="margin-bottom:28px"><h2>distil labs judge <span class="tag">LLM-AS-A-JUDGE · GLM-5.3</span></h2><div class="today">Loading…</div></div>
     <div class="card" style="margin-bottom:28px"><h2>Our offline check <span class="tag">CODE · NO AI JUDGE</span></h2><table><thead><tr><th>metric</th>${runs.map(r => `<th>${esc(runLabel(r.name))}<br><span class="quote" style="font-style:normal">${esc(r.name)}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>
       <details style="margin-top:10px"><summary style="font-size:13px;color:var(--muted)">All metrics</summary><table><tbody>${moreRows}</tbody></table></details></div>
-    ${examples ? `<div class="card"><h2>Per day: base vs fine-tuned</h2>${examples}</div>` : ""}
-    <div id="sqlsection"></div>`;
+    <div id="sqlsection"></div>
+    ${examples ? `<details class="card perday"><summary><h2 style="display:inline">Per day: base vs fine-tuned</h2> <span class="tag">${base.predictions.slice(0, 40).length} days · click to expand</span></summary>${examples}</details>` : ""}`;
   loadDistil(); loadSqlEval();
 }
 
@@ -801,11 +808,10 @@ async function renderInsights() {
       <button class="btn" id="choose">Choose projects</button></div>
     <div class="card soft"><h2>Ask your history</h2>
       <form id="qaform" style="display:flex;gap:8px"><input id="qa" placeholder="e.g. which project did I break the most commands in?" autocomplete="off"
-        style="flex:1;font:inherit;padding:9px 12px;border-radius:6px;border:1px solid var(--line);background:var(--tile);color:var(--ink)"><button type="button" class="vbtn" id="qamic" title="Speak your question (Gradium)">🎙</button><button class="btn">Ask</button></form>
+        style="flex:1;font:inherit;padding:9px 12px;border-radius:6px;border:1px solid var(--line);background:var(--tile);color:var(--ink)"><button type="button" class="vbtn" id="qamic" title="Speak your question (Gradium)" aria-label="Speak your question"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="btn">Ask</button></form>
       <div class="hints" style="padding:10px 0 0">${["top 3 mistakes", "avg security per month", "days I changed code but ran no tests"].map(h => `<button type="button">${h}</button>`).join("")}</div>
       <div id="qaout"></div></div>
-    <div class="kpis">${t.kpi}</div>
-    <div class="card" style="margin-bottom:20px"><h2>Each area over time <span class="tag">rolling 7 days</span></h2>${lineChart(t.smooth)}</div>
+    <div class="card"><h2>Your five areas <span class="tag">score 1–5 · weekly average${t.span ? " · " + t.span : ""}</span></h2><div class="kpis">${t.kpi}</div></div>
     <div class="grid g-mid">
       <div class="card"><h2>Recurring mistakes</h2>
         ${bars(d.recurring.slice(0, 5), r => esc(r.kind), r => r.times, maxT, v => v + "×")}${sql("recurring")}</div>
@@ -876,7 +882,7 @@ async function liveMic(input, btn, onFinal) {
   const ctx = new AudioContext({ sampleRate: 24000 }), src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(2048, 1, 1);
   let pending = [], chain = Promise.resolve(), heard = false, quietSince = 0, stopped = false;
   const old = input.value, ph = input.placeholder; input.value = ""; input.placeholder = "Listening… speak now";
-  btn.classList.add("live"); btn.textContent = "■";
+  btn.classList.add("live"); btn.innerHTML = '<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>';
   const send = () => {
     if (!pending.length) return chain;
     const n = pending.reduce((a, c) => a + c.length, 0), pcm = new Int16Array(n); let o = 0;
@@ -898,7 +904,7 @@ async function liveMic(input, btn, onFinal) {
   voiceState.rec = { stop: async () => {
     if (stopped) return; stopped = true; voiceState.rec = null;
     clearInterval(tick); clearTimeout(cap); proc.disconnect(); src.disconnect(); stream.getTracks().forEach(t => t.stop()); ctx.close();
-    btn.classList.remove("live"); btn.textContent = "🎙"; input.placeholder = "Finishing…";
+    btn.classList.remove("live"); btn.innerHTML = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'; input.placeholder = "Finishing…";
     await send();
     let text = input.value;
     try { const r = await fetch("/api/listen/stop?sid=" + encodeURIComponent(sid), { method: "POST" }); const d = await r.json(); if (d.text) text = d.text; } catch {}

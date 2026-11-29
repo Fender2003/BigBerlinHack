@@ -249,6 +249,17 @@ details.perday > summary::-webkit-details-marker { display: none; }
 details.perday > summary::before { content: "›"; display: inline-block; width: 18px; color: var(--muted); transition: transform .15s; }
 details.perday[open] > summary::before { transform: rotate(90deg); }
 .sparkcap { font-size: 12px; color: var(--muted); margin-top: 4px; }
+/* Why this score: two coloured columns, the finding in ink, area and count quieter */
+.whycols h4 { font-size: 15px; font-weight: 650; letter-spacing: -.01em; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+.whycols h4::before { content: ""; width: 8px; height: 8px; border-radius: 50%; }
+.whyneg h4 { color: var(--bad); } .whyneg h4::before { background: var(--bad); }
+.whypos h4 { color: var(--good); } .whypos h4::before { background: var(--good); }
+.whyrow { font-size: 15px; color: var(--ink); padding: 7px 0; }
+.whyrow .sg { font-weight: 700; } .whyneg .whyrow .sg { color: var(--bad); } .whypos .whyrow .sg { color: var(--good); }
+.whyrow .dimtag { font-size: 11px; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 99px; padding: 1px 8px; }
+.whyrow b { font-size: 14px; font-weight: 700; } .whyneg .whyrow b { color: var(--bad); } .whypos .whyrow b { color: var(--good); }
+.focusline { font-size: 15px; font-weight: 500; color: var(--ink); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.focusline .fl { font-size: 12px; font-weight: 650; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
 </style>
 </head>
 <body>
@@ -500,9 +511,9 @@ function renderProjects() {
         <div class="today">${days.length} day(s) · ${tot("turns")} prompts</div>
         <div class="today">${tot("test_runs")} test runs · ${tot("lines_changed")} lines</div></div></div></div>
       <div class="card soft"><h2>Why this score</h2>
-        <div class="whycols"><div><h4>Holding it back</h4>${why.minus.slice(0, 3).map(f => line(f, "m")).join("") || `<div class="today">nothing flagged</div>`}</div>
-        <div><h4>Going well</h4>${why.plus.slice(0, 3).map(f => line(f, "p")).join("") || `<div class="today">nothing yet</div>`}</div></div>
-        ${hp.fix ? `<div class="focusline"><span class="ptag">${esc(hp.fix.principle)}</span>${esc(hp.fix.tip)}</div>` : ""}</div>
+        <div class="whycols"><div class="whyneg"><h4>Holding it back</h4>${why.minus.slice(0, 3).map(f => line(f, "m")).join("") || `<div class="today">nothing flagged</div>`}</div>
+        <div class="whypos"><h4>Going well</h4>${why.plus.slice(0, 3).map(f => line(f, "p")).join("") || `<div class="today">nothing yet</div>`}</div></div>
+        ${hp.fix ? `<div class="focusline"><span class="fl">Next step</span><span class="ptag">${esc(hp.fix.principle)}</span>${esc(hp.fix.tip)}</div>` : ""}</div>
     </div>
     <div class="grid g-mid">
       <div class="card"><h2>Score over time</h2>

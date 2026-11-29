@@ -79,7 +79,7 @@ Click the eye icon in the activity bar to open **Hindsight: Today**.
 Left sidebar (collapses to icons), with links to these docs and the GitHub repository:
 
 - **Overview**: pick a project; its score, *Why this score* (top mistakes and good habits from the rule findings, plus
-  one tip), score over time, skills radar, a **performance calendar** (one square per day for the last 26 weeks, green
+  one tip), score over time, skills radar, a **performance calendar** (one square per day for the last year (GitHub-style), green
   for day scores ≥ 50, red below, colour strength = distance from 50; click a square to open that day), day reports (open in a side drawer, ← → keys), agent rules.
 - **Insights**: *Ask your history* (typed or spoken), each area's average and direction, the per-area chart, recurring
   mistakes, days with tests, projects. ClickHouse queries, each with its SQL.

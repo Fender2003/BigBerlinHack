@@ -277,6 +277,14 @@ details.perday[open] > summary::before { transform: rotate(90deg); }
   background-repeat: no-repeat; background-position: right 12px center; }
 .projsel select:hover { border-color: var(--faint); }
 .sidelinks { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.gh { display: grid; grid-template-columns: 30px 1fr; column-gap: 6px; row-gap: 4px; }
+.ghmonths { display: grid; grid-template-columns: repeat(var(--weeks), 1fr); font-size: 11px; color: var(--muted); }
+.ghdays { display: grid; grid-template-rows: repeat(7, 1fr); gap: 3px; font-size: 10px; color: var(--muted); }
+.ghdays span { display: flex; align-items: center; }
+.ghgrid.heat { display: grid; grid-auto-flow: column; grid-template-columns: repeat(var(--weeks), 1fr); grid-template-rows: repeat(7, auto); gap: 3px; overflow: visible; padding: 0; }
+.ghgrid.heat i { width: auto; height: auto; aspect-ratio: 1; border-radius: 2px; }
+.ghfoot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.ghlegend { display: inline-flex; gap: 3px; align-items: center; } .ghlegend i { width: 11px; height: 11px; border-radius: 2px; background: var(--chip); display: inline-block; }
 </style>
 </head>
 <body>
@@ -492,25 +500,29 @@ function streak(reviews) {
   while (days.has(d.toISOString().slice(0, 10))) { n++; d.setDate(d.getDate() - 1); }
   return n;
 }
-// Project performance calendar (GitHub-style): one square per day, green = good, red = bad,
-// opacity = how far the day score is from the middle (50). Ends on the project's last active day.
-function perfHeatmap(days, weeks = 26) {
+// Project performance calendar, laid out like GitHub's contribution graph: 53 weeks ending on the project's last
+// active day, one square per day (Mon on top), green = good (score >= 50), red = bad, opacity = distance from 50.
+function perfHeatmap(days, weeks = 53) {
   const sc = new Map(); for (const r of days) { const v = dayScore(r); if (v != null) sc.set(r.day, { v, key: r.key }); }
   const last = days.length ? new Date(days[days.length - 1].day + "T12:00:00") : new Date();
   const end = new Date(last); end.setDate(end.getDate() + (6 - (end.getDay() + 6) % 7));        // to Sunday
   const start = new Date(end); start.setDate(start.getDate() - weeks * 7 + 1);                     // a Monday
-  let cells = "", months = "", col = 0, lastMonth = -1, good = 0, bad = 0;
+  let cells = "", months = "", col = 0, lastCol = -9, lastMonth = (start.getMonth() + 11) % 12, good = 0, bad = 0;
   for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
     const k = d.toISOString().slice(0, 10), x = sc.get(k), dow = (d.getDay() + 6) % 7;
-    if (dow === 0) { if (d.getMonth() !== lastMonth) { months += `<span style="grid-column:${col + 1}">${d.toLocaleDateString(undefined, { month: "short" })}</span>`; lastMonth = d.getMonth(); } col++; }
+    if (dow === 0) { col++; if (d.getMonth() !== lastMonth) { if (col - lastCol >= 3 && col < weeks - 1) { months += `<span style="grid-column:${col} / span 3">${d.toLocaleDateString(undefined, { month: "short" })}</span>`; lastCol = col; } lastMonth = d.getMonth(); } }
     if (!x) { cells += `<i title="${fmtDay(k)}: no reviewed work"></i>`; continue; }
     const g = x.v >= 50, strength = Math.min(1, Math.abs(x.v - 50) / 50);
     g ? good++ : bad++;
-    cells += `<i class="on" data-key="${esc(x.key)}" title="${fmtDay(k)}: day score ${x.v}" style="background:${g ? "var(--good)" : "var(--bad)"};opacity:${(0.25 + strength * 0.75).toFixed(2)}"></i>`;
+    cells += `<i class="on" data-key="${esc(x.key)}" title="${fmtDay(k)}: day score ${x.v}" style="background:${g ? "var(--good)" : "var(--bad)"};opacity:${(0.3 + strength * 0.7).toFixed(2)}"></i>`;
   }
-  return `<div class="heatwrap"><div class="heatmonths" style="grid-template-columns:repeat(${col}, 17px)">${months}</div><div class="heat">${cells}</div></div>
-    <div class="heatlegend"><span>bad</span>${[1, .7, .45].map(o => `<i style="background:var(--bad);opacity:${o}"></i>`).join("")}<i></i>${[.45, .7, 1].map(o => `<i style="background:var(--good);opacity:${o}"></i>`).join("")}<span>good</span>
-    <span style="margin-left:auto">${good} good · ${bad} weak day(s) · colour strength = how far from 50</span></div>`;
+  const sw = (c, o) => `<i style="background:${c};opacity:${o}"></i>`;
+  return `<div class="gh" style="--weeks:${weeks}">
+      <div></div><div class="ghmonths">${months}</div>
+      <div class="ghdays"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span></div>
+      <div class="ghgrid heat">${cells}</div></div>
+    <div class="ghfoot"><span>${good} good · ${bad} weak day(s) in the last year</span>
+      <span class="ghlegend">Bad ${sw("var(--bad)", 1)}${sw("var(--bad)", .5)}<i></i>${sw("var(--good)", .5)}${sw("var(--good)", 1)} Good</span></div>`;
 }
 function greeting() { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; }
 
@@ -546,7 +558,7 @@ function renderProjects() {
         ${areaChart(days.map(r => ({ label: fmtDay(r.day), short: r.day.slice(5), v: dayScore(r) ?? 0, key: r.key })))}</div>
       <div class="card"><h2>Skills <span class="tag">${observed}/5 scored</span></h2>${radar(avg)}</div>
     </div>
-    <div class="card"><h2>Performance <span class="tag">day score per day · last 26 weeks</span></h2>${perfHeatmap(days)}</div>
+    <div class="card"><h2>Performance <span class="tag">one square per day · green good, red weak</span></h2>${perfHeatmap(days)}</div>
     <div class="card" style="margin-bottom:20px"><h2>Day reports</h2><ul class="days">${days.slice().reverse().map(r => {
       const s = dayScore(r);
       return `<li data-k="${esc(r.key)}"><span class="d">${fmtDay(r.day)}</span><span class="score ${band(s)}">${s ?? "–"}</span>

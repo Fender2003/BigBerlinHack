@@ -285,18 +285,21 @@ details.perday[open] > summary::before { transform: rotate(90deg); }
 .ghgrid.heat i { width: auto; height: auto; aspect-ratio: 1; border-radius: 2px; }
 .ghfoot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; color: var(--muted); }
 .ghlegend { display: inline-flex; gap: 3px; align-items: center; } .ghlegend i { width: 11px; height: 11px; border-radius: 2px; background: var(--chip); display: inline-block; }
+.sidehead .home { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; color: inherit; text-decoration: none; border-radius: 8px; }
+.sidehead .home:hover .brand { color: var(--accent); }
 </style>
 </head>
 <body>
 <aside class="side" id="side">
   <div class="sidehead">
-    <div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
-    <div class="brand">Hindsight</div>
+    <a class="home" href="https://fender2003.github.io/Hindsight_docs/landing/" target="_blank" rel="noopener noreferrer" title="Hindsight">
+      <div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
+      <div class="brand">Hindsight</div>
+    </a>
     <button class="collapse" id="collapse" title="Collapse sidebar" aria-label="Collapse sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
   </div>
   <nav class="sidenav"><a href="#/" id="nav-days" title="Overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h4v8H3zM10 9h4v12h-4zM17 4h4v17h-4z"/></svg><span>Overview</span></a><a href="#/insights" id="nav-insights" title="Insights"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 4 8-9"/><path d="M14 6h6v6"/></svg><span>Insights</span></a><a href="#/eval" id="nav-eval" title="Model evals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Model evals</span></a></nav>
   <nav class="sidenav sidelinks">
-    <a href="https://fender2003.github.io/Hindsight_docs/landing/" target="_blank" rel="noopener noreferrer" title="Watch the story"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z" fill="currentColor"/></svg><span>The story ↗</span></a>
     <a href="https://fender2003.github.io/Hindsight_docs/" target="_blank" rel="noopener noreferrer" title="Documentation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6M8 14h8M8 17h6"/></svg><span>Docs ↗</span></a>
     <a href="https://github.com/Fender2003/BigBerlinHack" target="_blank" rel="noopener noreferrer" title="Source on GitHub"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.1-1.46-1.1-1.46-.9-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg><span>GitHub ↗</span></a>
   </nav>

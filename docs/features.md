@@ -76,7 +76,7 @@ Click the eye icon in the activity bar to open **Hindsight: Today**.
 
 `hindsight serve`, then http://127.0.0.1:8765 (local only; optional 2-step lock).
 
-Left sidebar (collapses to icons), with links to the animated story ([landing page](https://fender2003.github.io/Hindsight_docs/landing/)), these docs and the GitHub repository:
+Left sidebar (collapses to icons); the Hindsight logo opens the [landing page](https://fender2003.github.io/Hindsight_docs/landing/), and there are links to these docs and the GitHub repository:
 
 - **Overview**: pick a project; its score, *Why this score* (top mistakes and good habits from the rule findings, plus
   one tip), score over time, skills radar, a **performance calendar** (one square per day for the last year (GitHub-style), green

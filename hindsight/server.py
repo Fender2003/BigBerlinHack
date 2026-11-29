@@ -189,7 +189,8 @@ class Handler(BaseHTTPRequestHandler):
                     from . import history_qa, nl2sql
                     try:
                         nl = nl2sql.ask(question, store.load_reviews(self.reviews_path, self.labeled_path))  # all history
-                    except Exception:  # noqa: BLE001 - analytics DB busy -> templates / coach below
+                    except Exception as exc:  # noqa: BLE001 - analytics DB busy -> templates / coach below
+                        nl2sql.log({"question": question, "step": "ask crashed", "error": repr(exc)[:300]})
                         nl = None
                     if nl and "answer" in nl:
                         return self._json({**nl, "sql": " ".join(nl["sql"].split()), "engine": "fine-tuned SQL model + ClickHouse"})

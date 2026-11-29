@@ -240,3 +240,27 @@ def test_nl2sql_guard():
         assert nl2sql.guard(s) is not None, s
     assert nl2sql.clean("```sql\nSELECT 1;\n```") == "SELECT 1"
     assert nl2sql.describe([{"days": 3}]) == "Days: 3."
+
+
+def test_vonage_conflict_cancels_stale_request(monkeypatch):
+    import httpx
+    from hindsight import auth
+    calls = []
+
+    class R:
+        def __init__(self, code, body):
+            self.status_code, self._b, self.text = code, body, str(body)
+
+        def json(self):
+            return self._b
+
+    def post(url, **kw):
+        calls.append(("post", url))
+        return R(409, {"title": "Conflict", "request_id": "aaaaaaaa-1111-2222-3333-444444444444"}) if len(calls) == 1 \
+            else R(202, {"request_id": "bbbbbbbb-1111-2222-3333-444444444444"})
+
+    monkeypatch.setattr(httpx, "post", post)
+    monkeypatch.setattr(httpx, "delete", lambda url, **kw: calls.append(("delete", url)) or R(204, {}))
+    monkeypatch.setattr(auth, "_vonage_auth", lambda: ("k", "s"))
+    assert auth.start_verification("+491234567890").startswith("bbbbbbbb")
+    assert calls[1] == ("delete", auth.VERIFY_URL + "/aaaaaaaa-1111-2222-3333-444444444444")

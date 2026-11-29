@@ -157,22 +157,42 @@ def describe(rows: List[Dict[str, Any]]) -> str:
     return f"{len(rows)} results: " + "; ".join(parts) + more + "."
 
 
+def log(event: Dict[str, Any]) -> None:
+    """Append one Ask event to logs/ask.jsonl (question, model SQL, guard verdict, rows, errors, timing). Local only."""
+    import json
+    import time as _t
+    from . import safe_io
+    from .store import ROOT
+    try:
+        safe_io.append_line(ROOT / "logs" / "ask.jsonl", json.dumps({"ts": _t.strftime("%Y-%m-%d %H:%M:%S"), **event}, default=str))
+    except (OSError, ValueError):
+        pass
+
+
 def ask(question: str, reviews: List[Dict[str, Any]], today: Optional[str] = None) -> Optional[Dict[str, Any]]:
     """Question -> model-written SQL -> guarded read-only run -> answer. None when the model is not running or its
     SQL is refused / fails (the caller falls back to the fixed templates)."""
+    import time as _t
     from . import analytics
+    t0 = _t.time()
     if not available():
+        log({"question": question, "step": "model not running on :8082"})
         return None
     projects = sorted({r["project"] for r in reviews})
     try:
         sql = generate(question, today, projects)
-    except httpx.HTTPError:
+    except httpx.HTTPError as exc:
+        log({"question": question, "step": "model request failed", "error": repr(exc)})
         return None
     why = guard(sql)
     if why:
+        log({"question": question, "sql": sql, "step": "refused by guard", "error": why})
         return {"refused": why, "sql": sql}
     try:
         rows = analytics.run_select(reviews, sql)
     except Exception as exc:  # noqa: BLE001 - invalid SQL from the model -> fall back
+        log({"question": question, "sql": sql, "step": "query failed", "error": str(exc).splitlines()[0][:300]})
         return {"refused": f"query failed: {str(exc).splitlines()[0][:120]}", "sql": sql}
+    log({"question": question, "sql": sql, "step": "answered", "rows": len(rows), "seconds": round(_t.time() - t0, 2),
+         "answer": describe(rows)})
     return {"answer": describe(rows), "sql": sql, "rows": rows[:50], "columns": list(rows[0]) if rows else []}

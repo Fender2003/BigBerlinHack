@@ -91,16 +91,34 @@ def _vonage_auth() -> Tuple[str, str]:
     return key, secret
 
 
-def start_verification(phone: str, brand: str = "Hindsight", timeout: float = 15.0) -> str:
+def start_verification(phone: str, brand: str = "Hindsight", timeout: float = 15.0, _retry: bool = True) -> str:
     """Delivery step: Vonage sends a one-time code by SMS. Returns the request_id."""
     body = {"brand": brand, "code_length": 6, "channel_timeout": 300, "workflow": [{"channel": "sms", "to": phone}]}
     try:
         r = httpx.post(VERIFY_URL, json=body, auth=_vonage_auth(), timeout=timeout)
     except httpx.HTTPError as exc:
         raise VerifyError(f"could not reach Vonage ({exc.__class__.__name__})") from exc
+    if r.status_code == 409 and _retry:
+        # A code to this number is still pending (e.g. the server restarted and forgot it). Vonage names that request
+        # in the conflict body: cancel it and send a fresh code once.
+        stale = (_json(r) or {}).get("request_id")
+        if stale and re.fullmatch(r"[0-9a-fA-F-]{8,64}", str(stale)):
+            try:
+                httpx.delete(f"{VERIFY_URL}/{stale}", auth=_vonage_auth(), timeout=timeout)
+            except httpx.HTTPError:
+                pass
+            return start_verification(phone, brand, timeout, _retry=False)
+        raise VerifyError("a code was sent less than 5 minutes ago; use that one or wait a few minutes")
     if r.status_code >= 400:
         raise VerifyError(_problem(r, "could not send the code"))
     return r.json()["request_id"]
+
+
+def _json(r: httpx.Response) -> Optional[Dict[str, Any]]:
+    try:
+        return r.json()
+    except ValueError:
+        return None
 
 
 def check_code(request_id: str, code: str, timeout: float = 15.0) -> str:

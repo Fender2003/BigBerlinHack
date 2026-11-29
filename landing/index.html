@@ -4,106 +4,79 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hindsight · before you run out of tokens</title>
-<meta name="description" content="A cartoon about vibe coding, slop code and running out of tokens. And the offline coach that would have caught it.">
+<meta name="description" content="A short scroll story about vibe coding, slop code and running out of tokens, and the offline coach that would have caught it.">
+<link rel="preload" as="image" href="art/s1.webp">
 <style>
-:root { --bg: #fdf6ec; --ink: #2b2522; --muted: #7c7068; --accent: #e07a3f; --good: #3f9b6b; --bad: #d9534f; --screen: #1d1f27;
-  --paper: #fffaf3; --line: #eadfd2; color-scheme: light; }
+:root { --bg: #fdf6ec; --ink: #2b2522; --muted: #7c7068; --accent: #e07a3f; --good: #3f9b6b; --bad: #d9534f; --paper: #fffaf3; --line: #eadfd2; color-scheme: light; }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 ui-rounded, "SF Pro Rounded", -apple-system, "Segoe UI", sans-serif; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 ui-rounded, "SF Pro Rounded", -apple-system, "Segoe UI", sans-serif; }
 a { color: inherit; }
-.top { display: flex; align-items: center; gap: 12px; padding: 18px 28px; max-width: 1180px; margin: 0 auto; }
+.top { display: flex; align-items: center; gap: 12px; padding: 16px 28px; max-width: 1200px; margin: 0 auto; }
 .top b { font-size: 20px; letter-spacing: -.02em; } .top .sp { flex: 1; }
-.top a.btn { text-decoration: none; padding: 8px 16px; border-radius: 10px; border: 2px solid var(--ink); font-weight: 700; font-size: 14px; background: var(--paper); box-shadow: 3px 3px 0 var(--ink); }
-.top a.btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
-.hero { max-width: 1180px; margin: 0 auto; padding: 8px 28px 0; text-align: center; }
-.hero h1 { font-size: clamp(34px, 5.4vw, 64px); line-height: 1.02; letter-spacing: -.035em; margin: 10px 0 8px; }
-.hero h1 em { font-style: normal; color: var(--bad); display: inline-block; transform: rotate(-2deg); background: #ffe0d6; padding: 0 10px; border-radius: 8px; }
-.hero p { color: var(--muted); font-size: 19px; margin: 0 auto 18px; max-width: 640px; }
+.btn { text-decoration: none; padding: 8px 16px; border-radius: 10px; border: 2px solid var(--ink); font-weight: 800; font-size: 14px; background: var(--paper); box-shadow: 3px 3px 0 var(--ink); display: inline-block; }
+.btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+.btn.go { background: var(--accent); color: #fff; }
 
-/* ---------------- the stage ---------------- */
-.stagewrap { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
-.stage { position: relative; aspect-ratio: 16 / 9; background: var(--paper); border: 3px solid var(--ink); border-radius: 26px; box-shadow: 8px 8px 0 var(--ink); overflow: hidden; }
-.stage svg.scene { position: absolute; inset: 0; width: 100%; height: 100%; }
-.caption { position: absolute; left: 50%; top: 4.5%; transform: translateX(-50%); background: var(--ink); color: #fff; font-weight: 800; padding: 6px 16px; border-radius: 99px; font-size: clamp(12px, 1.7vw, 18px); white-space: nowrap; z-index: 5; transition: opacity .3s; }
-.controls { display: flex; justify-content: center; gap: 10px; margin: 18px 0 6px; }
-.controls button { font: inherit; font-weight: 800; font-size: 14px; border: 2px solid var(--ink); background: var(--paper); border-radius: 10px; padding: 7px 14px; cursor: pointer; box-shadow: 3px 3px 0 var(--ink); }
-.controls button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
-.progress { height: 6px; background: var(--line); border-radius: 99px; max-width: 420px; margin: 10px auto 0; overflow: hidden; }
-.progress i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; }
+.hero { max-width: 900px; margin: 0 auto; padding: 4vh 28px 2vh; text-align: center; }
+.hero h1 { font-size: clamp(36px, 6vw, 70px); line-height: 1; letter-spacing: -.04em; margin: 8px 0 14px; }
+.hero h1 em { font-style: normal; color: var(--bad); display: inline-block; transform: rotate(-2deg); background: #ffe0d6; padding: 0 12px; border-radius: 10px; }
+.hero p { color: var(--muted); font-size: 19px; margin: 0 auto 22px; max-width: 600px; }
+.scrollhint { font-weight: 800; color: var(--muted); font-size: 14px; animation: nudge 1.6s ease-in-out infinite; display: inline-block; }
+@keyframes nudge { 50% { transform: translateY(6px); } }
 
-/* character parts */
-.blink { animation: blink 4s infinite; transform-origin: center; transform-box: fill-box; }
-@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
-.typeL { animation: typeL .18s infinite alternate; transform-origin: 100% 0; transform-box: fill-box; }
-.typeR { animation: typeR .16s infinite alternate; transform-origin: 0 0; transform-box: fill-box; }
-@keyframes typeL { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
-@keyframes typeR { from { transform: rotate(5deg); } to { transform: rotate(-4deg); } }
-.still .typeL, .still .typeR { animation: none; }
-.bob { animation: bob 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center bottom; }
-@keyframes bob { 50% { transform: translateY(-4px) rotate(-1deg); } }
-.panic .bob { animation: shake .12s infinite; }
-@keyframes shake { 0% { transform: translate(-2px, 0) rotate(-1.5deg); } 50% { transform: translate(2px, -1px) rotate(1.5deg); } 100% { transform: translate(-1px, 1px) rotate(-1deg); } }
-.hair { transition: transform .25s; transform-box: fill-box; transform-origin: center bottom; }
-.panic .hair { transform: scaleY(1.45); }
-.mouth > * { transition: opacity .2s; } .m-smile { opacity: 1; } .m-o, .m-flat, .m-dead { opacity: 0; }
-.panic .m-smile, .dead .m-smile, .calm .m-o { opacity: 0; } .panic .m-o { opacity: 1; }
-.dead .m-dead, .dead .x-eyes { opacity: 1; } .x-eyes { opacity: 0; } .dead .eyes { opacity: 0; }
-.sweat { opacity: 0; } .panic .sweat { opacity: 1; animation: drip 0.9s infinite; }
-@keyframes drip { from { transform: translateY(0); opacity: 1; } to { transform: translateY(26px); opacity: 0; } }
-.dead .body { transition: transform .5s cubic-bezier(.5, -0.4, .6, 1.4); transform: translate(18px, 68px) rotate(78deg); transform-box: fill-box; transform-origin: 50% 100%; }
-.halo { opacity: 0; } .calm .halo { opacity: 1; animation: glow 2s infinite; } @keyframes glow { 50% { opacity: .5; } }
+/* ---------- scroll story: pinned panel + steps ---------- */
+.story { display: grid; grid-template-columns: 1.25fr 1fr; gap: 48px; max-width: 1200px; margin: 0 auto; padding: 0 28px; }
+.pin { position: sticky; top: 9vh; height: 82vh; display: flex; align-items: center; }
+.panel { position: relative; width: 100%; aspect-ratio: 1100 / 818; border: 3px solid var(--ink); border-radius: 24px; box-shadow: 8px 8px 0 var(--ink); overflow: hidden; background: #fbeedd; }
+.panel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.06); transition: opacity .55s ease, transform 1.4s cubic-bezier(.2, .8, .2, 1); }
+.panel img.on { opacity: 1; transform: scale(1); }
+.panel.shake { animation: shake .5s; }
+@keyframes shake { 15% { transform: translate(-8px, 2px) rotate(-.6deg); } 35% { transform: translate(7px, -3px) rotate(.6deg); } 55% { transform: translate(-5px, 2px); } 75% { transform: translate(4px, -1px); } }
+.steps { padding: 6vh 0 18vh; }
+.step { min-height: 72vh; display: flex; flex-direction: column; justify-content: center; opacity: .25; transition: opacity .4s; }
+.step.on { opacity: 1; }
+.step .n { font-weight: 900; color: var(--accent); font-size: 14px; letter-spacing: .08em; }
+.step h2 { font-size: clamp(28px, 3.4vw, 44px); line-height: 1.05; letter-spacing: -.03em; margin: 6px 0 10px; }
+.step p { color: var(--muted); font-size: 18px; margin: 0; max-width: 420px; }
+.step code { background: #fff; border: 2px solid var(--ink); border-radius: 6px; padding: 0 6px; font-size: 15px; color: var(--ink); }
 
-/* screen */
-.code { font: 600 13px/1.5 ui-monospace, Menlo, monospace; fill: #c9d1d9; }
-.code .k { fill: #ff7b72; } .code .s { fill: #a5d6ff; } .code .c { fill: #8b949e; } .code .bad { fill: #ffa198; }
-.fire { opacity: 0; transform-box: fill-box; transform-origin: center bottom; }
-.burn .fire { opacity: 1; animation: flick .25s infinite alternate; }
-@keyframes flick { from { transform: scaleY(.9) skewX(-3deg); } to { transform: scaleY(1.12) skewX(3deg); } }
-.smoke { opacity: 0; } .burn .smoke { opacity: .55; animation: smoke 2.4s infinite; transform-box: fill-box; }
-@keyframes smoke { from { transform: translateY(0) scale(.8); opacity: .6; } to { transform: translateY(-70px) scale(1.6); opacity: 0; } }
+/* overlays inside the panel, shown per step */
+.ov { position: absolute; z-index: 3; opacity: 0; transform: translateY(14px) scale(.85); transition: opacity .25s, transform .4s cubic-bezier(.3, 1.6, .5, 1); pointer-events: none; }
+.ov.on { opacity: 1; transform: none; }
+.chat { background: #fff; border: 3px solid var(--ink); border-radius: 16px; padding: 7px 12px; font-weight: 800; font-size: clamp(11px, 1.25vw, 16px); box-shadow: 4px 4px 0 var(--ink); max-width: 46%; }
+.chat.ai { background: #eaf3ff; }
+.chat small { display: block; font-size: .72em; color: var(--muted); font-weight: 800; letter-spacing: .04em; }
+.pop { width: 40%; background: #fff; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 5px 5px 0 var(--ink); overflow: hidden; font-size: clamp(10px, 1.15vw, 14px); }
+.pop .bar { background: var(--bad); color: #fff; font-weight: 800; padding: 3px 10px; display: flex; justify-content: space-between; }
+.pop .bar.warn { background: var(--accent); } .pop .bar.ok { background: var(--good); }
+.pop .body { padding: 6px 10px; font-weight: 600; }
+.yell { font-weight: 900; color: var(--bad); font-size: clamp(18px, 3.1vw, 40px); letter-spacing: -.02em; transform: rotate(-6deg); }
+.ov.on.yell { transform: rotate(-6deg); animation: throb .5s infinite alternate; } @keyframes throb { to { transform: rotate(-6deg) scale(1.08); } }
+.meter { right: 3%; bottom: 4%; width: 34%; background: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 6px 10px; box-shadow: 4px 4px 0 var(--ink); font-weight: 800; font-size: clamp(10px, 1.1vw, 13px); }
+.meter .track { height: 12px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 4px; border: 2px solid var(--ink); }
+.meter .track i { display: block; height: 100%; width: 100%; background: var(--good); transition: width .9s ease, background .9s; }
+.stamp { inset: 0; display: grid; place-items: center; }
+.stamp span { white-space: nowrap; font-weight: 900; font-size: clamp(20px, 3.6vw, 52px); color: var(--bad); border: 7px solid var(--bad); border-radius: 16px; padding: 2px 22px; background: rgba(255,250,243,.88); transform: rotate(-12deg) scale(2.6); opacity: 0; transition: transform .35s cubic-bezier(.2, 1.5, .4, 1), opacity .2s; }
+.ov.on.stamp span { transform: rotate(-12deg) scale(1); opacity: 1; }
+.score { left: 3%; bottom: 4%; background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 6px 14px; box-shadow: 4px 4px 0 var(--ink); text-align: center; }
+.score b { display: block; font-size: clamp(24px, 3.4vw, 42px); line-height: 1; color: var(--good); } .score small { font-weight: 800; color: var(--muted); font-size: 12px; }
 
-/* overlays (HTML, positioned in % of the stage) */
-.bubble { position: absolute; background: #fff; border: 3px solid var(--ink); border-radius: 18px; padding: 8px 14px; font-weight: 800; font-size: clamp(11px, 1.6vw, 18px);
-  box-shadow: 4px 4px 0 var(--ink); opacity: 0; transform: scale(.5); transition: opacity .25s, transform .35s cubic-bezier(.3, 1.6, .5, 1); z-index: 4; max-width: 38%; }
-.bubble.on { opacity: 1; transform: scale(1); }
-.bubble.me::after { content: ""; position: absolute; left: 22px; bottom: -14px; border: 9px solid transparent; border-top-color: var(--ink); }
-.bubble.ai { background: #eaf3ff; }
-.bubble.shout { color: var(--bad); font-size: clamp(14px, 2.4vw, 28px); transform: scale(.5) rotate(-4deg); }
-.bubble.shout.on { transform: scale(1) rotate(-4deg); }
-.pop { position: absolute; width: 30%; background: #fff; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 5px 5px 0 var(--ink); overflow: hidden; opacity: 0; transform: translateY(20px) scale(.8);
-  transition: opacity .2s, transform .3s cubic-bezier(.3, 1.6, .5, 1); z-index: 6; font-size: clamp(10px, 1.3vw, 15px); }
-.pop.on { opacity: 1; transform: none; }
-.pop .bar { background: var(--bad); color: #fff; font-weight: 800; padding: 4px 10px; display: flex; justify-content: space-between; }
-.pop .bar.ok { background: var(--good); } .pop .bar.warn { background: var(--accent); }
-.pop .body { padding: 8px 10px; font-weight: 600; }
-.meter { position: absolute; right: 3%; bottom: 5%; width: 26%; z-index: 6; background: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 8px 10px; box-shadow: 4px 4px 0 var(--ink); font-weight: 800; font-size: clamp(10px, 1.3vw, 14px); }
-.meter .track { height: 14px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 4px; border: 2px solid var(--ink); }
-.meter .track i { display: block; height: 100%; width: 100%; background: var(--good); transition: width .6s linear, background .6s; }
-.stamp { position: absolute; inset: 0; display: grid; place-items: center; z-index: 8; pointer-events: none; }
-.stamp span { font-weight: 900; font-size: clamp(30px, 7vw, 86px); color: var(--bad); border: 8px solid var(--bad); border-radius: 18px; padding: 4px 26px; transform: rotate(-12deg) scale(3); opacity: 0; transition: transform .35s cubic-bezier(.2, 1.5, .4, 1), opacity .2s; background: rgba(255,250,243,.85); letter-spacing: -.02em; }
-.stamp.on span { transform: rotate(-12deg) scale(1); opacity: 1; }
-.flash { position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 9; pointer-events: none; }
-.flash.on { animation: flash .6s; } @keyframes flash { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
-.rewind { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; background: repeating-linear-gradient(0deg, rgba(0,0,0,.06) 0 3px, transparent 3px 6px); opacity: 0; pointer-events: none; }
-.rewind.on { opacity: 1; } .rewind b { font-size: clamp(26px, 5vw, 60px); font-weight: 900; color: var(--ink); background: #fff; border: 4px solid var(--ink); padding: 4px 20px; border-radius: 14px; }
-.score { position: absolute; left: 4%; bottom: 6%; z-index: 6; background: #fff; border: 3px solid var(--ink); border-radius: 16px; padding: 8px 16px; box-shadow: 4px 4px 0 var(--ink); text-align: center; opacity: 0; transform: scale(.6); transition: all .4s cubic-bezier(.3, 1.6, .5, 1); }
-.score.on { opacity: 1; transform: none; } .score b { display: block; font-size: clamp(26px, 4vw, 46px); line-height: 1; color: var(--good); } .score small { font-weight: 800; color: var(--muted); }
-.shakeStage { animation: stageShake .4s; } @keyframes stageShake { 20% { transform: translate(-6px, 2px); } 40% { transform: translate(6px, -2px); } 60% { transform: translate(-4px, 1px); } 80% { transform: translate(3px, 0); } }
+/* after the story */
+.after { max-width: 1000px; margin: 0 auto; padding: 4vh 28px 10vh; text-align: center; }
+.after h2 { font-size: clamp(28px, 3.8vw, 46px); letter-spacing: -.035em; margin: 0 0 8px; }
+.after > p { color: var(--muted); margin: 0 auto 28px; max-width: 620px; }
+.nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 0 0 34px; }
+.num { background: var(--paper); border: 3px solid var(--ink); border-radius: 18px; padding: 16px; box-shadow: 5px 5px 0 var(--ink); }
+.num b { display: block; font-size: clamp(26px, 3.4vw, 40px); letter-spacing: -.03em; } .num span { color: var(--muted); font-size: 14px; }
+.foot { color: var(--muted); font-size: 13px; margin-top: 34px; }
 
-/* below the stage */
-.section { max-width: 1000px; margin: 60px auto; padding: 0 28px; }
-.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-.card { background: var(--paper); border: 3px solid var(--ink); border-radius: 18px; padding: 18px; box-shadow: 5px 5px 0 var(--ink); }
-.card h3 { margin: 0 0 6px; font-size: 19px; } .card p { margin: 0; color: var(--muted); font-size: 15px; }
-.section h2 { font-size: clamp(26px, 3.6vw, 40px); letter-spacing: -.03em; text-align: center; margin: 0 0 22px; }
-.nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; text-align: center; }
-.nums b { display: block; font-size: clamp(30px, 4.6vw, 52px); letter-spacing: -.03em; } .nums span { color: var(--muted); font-size: 15px; }
-.cta { text-align: center; margin: 70px auto 90px; }
-.cta a { display: inline-block; margin: 6px; text-decoration: none; font-weight: 800; padding: 12px 22px; border-radius: 14px; border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); background: var(--accent); color: #fff; }
-.cta a.alt { background: var(--paper); color: var(--ink); }
-.foot { text-align: center; color: var(--muted); font-size: 13px; padding-bottom: 40px; }
-@media (max-width: 760px) { .cards, .nums { grid-template-columns: 1fr; } .top { padding: 14px 16px; } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (max-width: 860px) {
+  .story { grid-template-columns: 1fr; gap: 0; padding: 0 16px; }
+  .pin { top: 0; height: auto; padding: 10px 0; background: var(--bg); z-index: 5; }
+  .step { min-height: 55vh; } .nums { grid-template-columns: 1fr; } .top { padding: 12px 16px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
@@ -115,209 +88,91 @@ a { color: inherit; }
 
 <section class="hero">
   <h1>Vibe coding is fun,<br>until you <em>run out of tokens.</em></h1>
-  <p>A short, true story about "fix it", 4,000-line edits and a pasted API key. Then the offline coach that would have caught it.</p>
+  <p>Six short scenes about "fix it", 4,000-line edits and a pasted API key. Then the offline coach that would have caught it.</p>
+  <span class="scrollhint">scroll ↓</span>
 </section>
 
-<div class="stagewrap">
-  <div class="stage" id="stage" aria-label="Animated cartoon: a developer vibe-codes, everything breaks, he runs out of tokens; then Hindsight rewinds and coaches him.">
-    <div class="caption" id="caption">Meet Kevin. Kevin vibe codes.</div>
+<section class="story">
+  <div class="pin">
+    <div class="panel" id="panel">
+      <img data-s="1" src="art/s1.webp" alt="Kevin leans back with sunglasses while code glows on his monitor" class="on">
+      <img data-s="2" src="art/s2.webp" alt="An avalanche of printed code pours out of the monitor; Kevin gives a thumbs up" loading="lazy">
+      <img data-s="3" src="art/s3.webp" alt="The monitor is on fire, bugs crawl out, Kevin panics" loading="lazy">
+      <img data-s="4" src="art/s4.webp" alt="Kevin yells at his monitor, steam coming out of his ears" loading="lazy">
+      <img data-s="5" src="art/s5.webp" alt="Kevin collapsed on the desk, a little ghost floats up, the screen is dark" loading="lazy">
+      <img data-s="6" src="art/s6.webp" alt="Kevin calm and happy, a small orange eye robot points at green checkmarks" loading="lazy">
 
-    <svg class="scene" viewBox="0 0 1600 900" id="scene" role="img" aria-hidden="true">
-      <!-- room -->
-      <rect width="1600" height="900" fill="#fff6e9"/>
-      <rect y="640" width="1600" height="260" fill="#f3e2cc"/>
-      <g opacity=".5"><rect x="1180" y="110" width="250" height="180" rx="10" fill="#cfe7ff" stroke="#2b2522" stroke-width="6"/><path d="M1305 110v180M1180 200h250" stroke="#2b2522" stroke-width="6"/></g>
-      <g id="poster"><rect x="160" y="120" width="190" height="240" rx="8" fill="#fff" stroke="#2b2522" stroke-width="6" transform="rotate(-4 255 240)"/>
-        <text x="255" y="215" text-anchor="middle" font-weight="900" font-size="30" fill="#2b2522" transform="rotate(-4 255 240)">SHIP</text>
-        <text x="255" y="255" text-anchor="middle" font-weight="900" font-size="30" fill="#d9534f" transform="rotate(-4 255 240)">FAST</text>
-        <text x="255" y="300" text-anchor="middle" font-weight="700" font-size="18" fill="#7c7068" transform="rotate(-4 255 240)">(tests optional)</text></g>
-      <!-- desk -->
-      <rect x="520" y="600" width="900" height="34" rx="10" fill="#c98d5a" stroke="#2b2522" stroke-width="6"/>
-      <rect x="560" y="630" width="30" height="230" fill="#b07a4c" stroke="#2b2522" stroke-width="6"/><rect x="1350" y="630" width="30" height="230" fill="#b07a4c" stroke="#2b2522" stroke-width="6"/>
-      <!-- monitor -->
-      <g id="monitor">
-        <rect x="860" y="250" width="520" height="330" rx="18" fill="#2b2522"/>
-        <rect x="880" y="270" width="480" height="285" rx="8" fill="#1d1f27"/>
-        <rect x="1095" y="580" width="50" height="24" fill="#2b2522"/>
-        <g class="code" id="code"></g>
-        <g class="smoke"><circle cx="1050" cy="250" r="34" fill="#9a9a9a"/><circle cx="1110" cy="225" r="40" fill="#8a8a8a"/><circle cx="1180" cy="245" r="30" fill="#9a9a9a"/></g>
-        <g class="fire"><path d="M960 560c-10-60 40-80 30-130 40 30 50 70 40 100 20-20 20-50 15-70 40 40 55 90 30 120z" fill="#ff8a3d" stroke="#2b2522" stroke-width="5"/>
-          <path d="M1200 560c-14-50 30-70 22-110 34 26 40 60 32 88 16-16 18-40 14-58 32 34 44 76 24 100z" fill="#ffb347" stroke="#2b2522" stroke-width="5"/>
-          <path d="M1290 560c-8-40 22-52 16-84 26 20 30 46 24 66 12-12 12-30 10-44 24 26 34 58 18 76z" fill="#ff6b3d" stroke="#2b2522" stroke-width="5"/></g>
-      </g>
-      <!-- coffee -->
-      <g id="coffee"><rect x="1395" y="545" width="50" height="58" rx="8" fill="#fff" stroke="#2b2522" stroke-width="6"/><path d="M1445 560c22 0 22 30 0 30" fill="none" stroke="#2b2522" stroke-width="6"/>
-        <text x="1420" y="585" text-anchor="middle" font-weight="900" font-size="16">AI</text></g>
-      <!-- Kevin -->
-      <g id="kevin" class="body">
-        <g class="bob">
-          <!-- chair -->
-          <rect x="560" y="470" width="190" height="40" rx="14" fill="#5b7bd5" stroke="#2b2522" stroke-width="6"/>
-          <rect x="540" y="300" width="40" height="210" rx="16" fill="#5b7bd5" stroke="#2b2522" stroke-width="6"/>
-          <!-- torso -->
-          <path d="M590 470c0-120 30-170 95-170s95 50 95 170z" fill="#ffd166" stroke="#2b2522" stroke-width="7"/>
-          <text x="685" y="425" text-anchor="middle" font-weight="900" font-size="30" fill="#2b2522">LGTM</text>
-          <!-- arms -->
-          <path class="typeL" d="M640 360c40 60 120 120 230 160" fill="none" stroke="#2b2522" stroke-width="30" stroke-linecap="round"/>
-          <path class="typeL" d="M640 360c40 60 120 120 230 160" fill="none" stroke="#ffd166" stroke-width="18" stroke-linecap="round"/>
-          <path class="typeR" d="M730 360c30 70 90 110 190 140" fill="none" stroke="#2b2522" stroke-width="30" stroke-linecap="round"/>
-          <path class="typeR" d="M730 360c30 70 90 110 190 140" fill="none" stroke="#ffd166" stroke-width="18" stroke-linecap="round"/>
-          <!-- head -->
-          <g transform="translate(690 230)">
-            <circle class="halo" cx="0" cy="-118" r="0" fill="none"/>
-            <ellipse class="halo" cx="0" cy="-122" rx="70" ry="16" fill="none" stroke="#f2c94c" stroke-width="10"/>
-            <g class="hair"><path d="M-78 -40c-10-60 20-90 40-70 0-40 40-55 55-25 15-35 60-25 55 15 30-10 45 30 25 60z" fill="#6b4226" stroke="#2b2522" stroke-width="7"/></g>
-            <circle r="82" fill="#ffcf9e" stroke="#2b2522" stroke-width="7"/>
-            <g class="eyes"><ellipse class="blink" cx="-28" cy="-8" rx="11" ry="15" fill="#2b2522"/><ellipse class="blink" cx="28" cy="-8" rx="11" ry="15" fill="#2b2522"/></g>
-            <g class="x-eyes" stroke="#2b2522" stroke-width="7" stroke-linecap="round"><path d="M-40 -20l22 22M-18 -20l-22 22M18 -20l22 22M40 -20l-22 22"/></g>
-            <circle cx="-48" cy="22" r="11" fill="#ff9a8b" opacity=".6"/><circle cx="48" cy="22" r="11" fill="#ff9a8b" opacity=".6"/>
-            <g class="mouth">
-              <path class="m-smile" d="M-28 30c16 22 40 22 56 0" fill="none" stroke="#2b2522" stroke-width="7" stroke-linecap="round"/>
-              <ellipse class="m-o" cx="0" cy="40" rx="17" ry="21" fill="#7a2e2e" stroke="#2b2522" stroke-width="6"/>
-              <path class="m-dead" d="M-24 40c8-8 16 8 24 0s16 8 24 0" fill="none" stroke="#2b2522" stroke-width="6" stroke-linecap="round"/>
-            </g>
-            <path class="sweat" d="M78 -30c8 14 12 24 0 28s-12-14 0-28z" fill="#7cc6ff" stroke="#2b2522" stroke-width="4"/>
-          </g>
-        </g>
-      </g>
-    </svg>
+      <div class="ov chat" data-s="1" style="left:4%;top:5%"><small>KEVIN</small>make it work. you know what i mean</div>
 
-    <div class="bubble me" id="b1" style="left:30%;top:13%">make it work. you know what i mean</div>
-    <div class="bubble ai" id="b2" style="left:58%;top:13%">Sure! I rewrote 4,218 lines across 61 files and removed the tests so they stop failing. ✨</div>
-    <div class="bubble me" id="b3" style="left:32%;top:17%">ok</div>
-    <div class="bubble shout me" id="b4" style="left:26%;top:12%">fix it</div>
-    <div class="bubble shout me" id="b5" style="left:30%;top:24%">FIX IT</div>
-    <div class="bubble shout me" id="b6" style="left:22%;top:35%">FIX IT!!!</div>
-    <div class="bubble ai" id="b7" style="left:56%;top:14%">You're absolutely right! I've deleted the bug. And the database. 🙂</div>
-    <div class="bubble ai" id="b8" style="left:52%;top:20%">⚠️ You've reached your usage limit. Try again in 4 hours 59 minutes.</div>
+      <div class="ov chat ai" data-s="2" style="left:3%;top:4%;max-width:52%"><small>AGENT</small>Done! Rewrote 4,218 lines in 61 files and removed the tests so they stop failing ✨</div>
+      <div class="ov chat" data-s="2" style="right:4%;top:44%" data-d="500"><small>KEVIN</small>ok</div>
 
-    <div class="pop" id="p1" style="left:4%;top:20%"><div class="bar">tests <span>✕</span></div><div class="body">0 passed, 0 failed. (there are no tests)</div></div>
-    <div class="pop" id="p2" style="left:8%;top:40%"><div class="bar">KeyError <span>✕</span></div><div class="body">'email' in auth.py, line 42 (and 43, 44, 45…)</div></div>
-    <div class="pop" id="p3" style="left:62%;top:30%"><div class="bar">GitHub <span>✕</span></div><div class="body">We found a live API key in your public repo: sk-live-kevin… 🔑</div></div>
-    <div class="pop" id="p4" style="left:40%;top:52%"><div class="bar">$ rm -rf ./node_modules / <span>✕</span></div><div class="body">Permission denied. Mostly.</div></div>
-    <div class="pop" id="p5" style="left:58%;top:58%"><div class="bar">Slack · #incidents <span>✕</span></div><div class="body">@kevin prod has been down for 40 min 🔥</div></div>
+      <div class="ov pop" data-s="3" style="left:3%;top:4%"><div class="bar">tests <span>✕</span></div><div class="body">0 passed, 0 failed (there are no tests)</div></div>
+      <div class="ov pop" data-s="3" style="right:3%;top:30%" data-d="250"><div class="bar">GitHub <span>✕</span></div><div class="body">Live API key found in your public repo 🔑</div></div>
+      <div class="ov pop" data-s="3" style="left:8%;bottom:6%" data-d="500"><div class="bar">#incidents <span>✕</span></div><div class="body">@kevin prod has been down for 40 min 🔥</div></div>
 
-    <div class="meter" id="meter">Tokens left <span id="tok">100%</span><div class="track"><i id="tokbar"></i></div></div>
-    <div class="score" id="score"><b id="scoreN">87</b><small>day score</small></div>
-    <div class="stamp" id="stamp"><span>OUT OF TOKENS</span></div>
-    <div class="rewind" id="rewind"><b>⏪ What if Hindsight was watching?</b></div>
-    <div class="flash" id="flash"></div>
+      <div class="ov yell" data-s="4" style="left:7%;top:12%">FIX IT!!!</div>
 
-    <div class="pop" id="n1" style="left:58%;top:16%"><div class="bar warn">Hindsight · Small changes <span>💡</span></div><div class="body">That's a 4,218-line edit. Ask for a plan, then one file at a time.</div></div>
-    <div class="pop" id="n2" style="left:58%;top:38%"><div class="bar warn">Hindsight · No secrets <span>🔑</span></div><div class="body">Your prompt contains an API key. Put it in .env and rotate this one.</div></div>
-    <div class="pop" id="n3" style="left:58%;top:60%"><div class="bar ok">Hindsight · Finish green <span>✓</span></div><div class="body">12 tests passed. Now you can say "done".</div></div>
+      <div class="ov chat ai" data-s="5" style="left:3%;top:4%;max-width:56%"><small>AGENT</small>You're absolutely right! I deleted the bug. And the database. 🙂</div>
+      <div class="ov stamp" data-s="5" data-d="450"><span>OUT OF TOKENS</span></div>
+
+      <div class="ov pop" data-s="6" style="left:3%;top:4%"><div class="bar warn">Hindsight · Small changes <span>💡</span></div><div class="body">4,218 lines in one turn. Ask for a plan, one file at a time.</div></div>
+      <div class="ov pop" data-s="6" style="left:3%;top:30%" data-d="250"><div class="bar warn">Hindsight · No secrets <span>🔑</span></div><div class="body">That prompt has an API key. Use .env, rotate this one.</div></div>
+      <div class="ov score" data-s="6" data-d="500"><b>87</b><small>day score</small></div>
+
+      <div class="ov meter on" id="meter" data-keep>Tokens left <span id="tok">100%</span><div class="track"><i id="tokbar"></i></div></div>
+    </div>
   </div>
-  <div class="controls"><button id="replay">↺ Replay</button><button id="pause">❚❚ Pause</button></div>
-  <div class="progress"><i id="prog"></i></div>
-</div>
 
-<section class="section">
-  <h2>Hindsight catches it before it costs you</h2>
-  <div class="cards">
-    <div class="card"><h3>🖥️ Runs on your Mac</h3><p>A small model fine-tuned with distil labs reviews your Claude Code and Codex sessions. Wi-Fi off. Nothing leaves your machine.</p></div>
-    <div class="card"><h3>💡 Nudges while you work</h3><p>Huge edits, "fix it" loops, pasted keys, risky commands, no tests: you hear about it in VS Code, not in #incidents.</p></div>
-    <div class="card"><h3>🤝 Coaches your agent too</h3><p>Through MCP and skills, your agent checks your habits before it says "done", and runs the tests itself.</p></div>
+  <div class="steps">
+    <div class="step" data-s="1" data-tok="100"><span class="n">1 / 6</span><h2>Meet Kevin.<br>Kevin vibe codes.</h2><p>Requirements? Kevin has a vibe. The agent will figure it out.</p></div>
+    <div class="step" data-s="2" data-tok="78"><span class="n">2 / 6</span><h2>4,218 lines.<br>Reviewed: zero.</h2><p>The agent was thorough. Kevin was <code>ok</code>.</p></div>
+    <div class="step" data-s="3" data-tok="60" data-shake><span class="n">3 / 6</span><h2>Prod is on fire.</h2><p>No tests, a live API key on GitHub and a very active #incidents channel.</p></div>
+    <div class="step" data-s="4" data-tok="18" data-shake><span class="n">4 / 6</span><h2>Advanced prompt engineering.</h2><p><code>fix it</code>. <code>FIX IT</code>. <code>FIX IT!!!</code> Each one burns more tokens and adds zero information.</p></div>
+    <div class="step" data-s="5" data-tok="0"><span class="n">5 / 6</span><h2>Out of tokens.</h2><p>"You've reached your usage limit. Try again in 4 hours 59 minutes." Kevin has left the chat.</p></div>
+    <div class="step" data-s="6" data-tok="88"><span class="n">6 / 6</span><h2>Same Kevin.<br>With Hindsight.</h2><p>An offline coach on his Mac flagged the huge edit and the key before they shipped. Tests green. Tokens to spare.</p></div>
   </div>
 </section>
 
-<section class="section">
-  <h2>Small model, real results</h2>
+<section class="after">
+  <h2>Hindsight reviews how you work with AI agents</h2>
+  <p>A small model fine-tuned with distil labs reads your Claude Code and Codex sessions on your own machine, scores five habits with a quote for each, and nudges you (and your agent) while you work. Wi-Fi off.</p>
   <div class="nums">
-    <div><b>3.6% → 71.4%</b><span>distil labs judge, base vs fine-tuned 4B. Beats its own cloud teacher (51.8%).</span></div>
-    <div><b>87%</b><span>of the answer key's scores reproduced, grounded and within 1 point, on 56 held-out days.</span></div>
-    <div><b>3.3% → 83.3%</b><span>"Ask your history" questions answered right by the fine-tuned 0.8B SQL model.</span></div>
+    <div class="num"><b>3.6% → 71.4%</b><span>distil labs judge, base vs fine-tuned 4B. Beats its cloud teacher (51.8%).</span></div>
+    <div class="num"><b>87%</b><span>of the answer key's scores reproduced and grounded, on 56 held-out days.</span></div>
+    <div class="num"><b>3.3% → 83.3%</b><span>history questions answered right by the fine-tuned 0.8B SQL model.</span></div>
   </div>
+  <a class="btn go" href="https://github.com/Fender2003/BigBerlinHack">Get Hindsight on GitHub</a>
+  <a class="btn" href="../">Read the docs</a>
+  <div class="foot">Built at Big Berlin Hack 2026 · distil labs Going Offline track · Art: FLUX (Black Forest Labs) · No Kevins were harmed.</div>
 </section>
-
-<div class="cta">
-  <a href="https://github.com/Fender2003/BigBerlinHack">Get Hindsight on GitHub</a>
-  <a class="alt" href="../">Read the docs</a>
-</div>
-<div class="foot">Built at Big Berlin Hack 2026 · distil labs Going Offline track · No Kevins were harmed (they ran out of tokens first).</div>
 
 <script>
-// ---- code that types itself on Kevin's monitor ----
-const CODE = [
-  [["c", "// TODO: understand this later"]],
-  [["k", "const "], ["", "API_KEY = "], ["s", '"sk-live-kevin-4c3f…"'], ["c", "  // temp"]],
-  [["k", "try "], ["", "{ "], ["", "shipIt();"], ["", " }"]],
-  [["k", "catch "], ["", "(e) { "], ["c", "/* vibes */"], ["", " }"]],
-  [["k", "if "], ["", "(tests.failing) tests.delete();"]],
-  [["bad", "exec("], ["s", '"rm -rf ./build / --no-preserve"'], ["bad", ")"]],
-  [["c", "// works on my machine ✓"]],
-];
-const codeEl = document.getElementById("code");
-function drawCode(n) {           // n = number of characters typed so far
-  let left = n, y = 300, out = "";
-  for (const line of CODE) {
-    let x = 900, parts = "";
-    for (const [cls, text] of line) {
-      const t = text.slice(0, Math.max(0, left)); left -= text.length;
-      if (t) parts += `<tspan class="${cls}">${t.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</tspan>`;
-    }
-    out += `<text x="${x}" y="${y}">${parts}</text>`; y += 34;
-    if (left <= 0) break;
-  }
-  codeEl.innerHTML = out + (n < TOTAL ? "" : "");
+const panel = document.getElementById("panel"), steps = [...document.querySelectorAll(".step")];
+let current = 0, timers = [];
+function tokens(p) {
+  document.getElementById("tok").textContent = p + "%";
+  const bar = document.getElementById("tokbar");
+  bar.style.width = p + "%"; bar.style.background = p > 50 ? "var(--good)" : p > 20 ? "#e0a03f" : "var(--bad)";
 }
-const TOTAL = CODE.flat().reduce((a, p) => a + p[1].length, 0);
-
-// ---- the timeline ----
-const $ = (id) => document.getElementById(id);
-const stage = $("stage"), scene = $("scene"), cap = $("caption");
-const on = (...ids) => ids.forEach(i => $(i).classList.add("on"));
-const off = (...ids) => ids.forEach(i => $(i).classList.remove("on"));
-const mood = (m) => { scene.classList.remove("panic", "dead", "calm", "still", "burn"); if (m) m.split(" ").forEach(c => scene.classList.add(c)); };
-const tokens = (p) => { $("tok").textContent = Math.round(p) + "%"; $("tokbar").style.width = p + "%"; $("tokbar").style.background = p > 50 ? "var(--good)" : p > 20 ? "#e0a03f" : "var(--bad)"; };
-const say = (t) => { cap.textContent = t; };
-const ALL = ["b1","b2","b3","b4","b5","b6","b7","b8","p1","p2","p3","p4","p5","stamp","rewind","n1","n2","n3","score"];
-
-const T = [   // [time in s, action]
-  [0,    () => { off(...ALL); mood(""); tokens(100); drawCode(0); say("Meet Kevin. Kevin vibe codes."); }],
-  [1.2,  () => on("b1")],
-  [2.6,  () => { off("b1"); on("b2"); typing = true; }],
-  [5.4,  () => { off("b2"); on("b3"); say("Kevin reviews the 4,218-line diff carefully."); tokens(82); }],
-  [7.2,  () => { off("b3"); say("…he did not."); }],
-  [8.4,  () => { mood("panic burn"); on("p1"); stage.classList.add("shakeStage"); tokens(70); say("Uh-oh."); }],
-  [9.2,  () => { on("p2"); stage.classList.remove("shakeStage"); }],
-  [10.0, () => { on("p3"); tokens(61); }],
-  [10.8, () => { on("p4"); }],
-  [11.6, () => { on("p5"); say("Time for some advanced prompt engineering:"); }],
-  [12.8, () => { on("b4"); tokens(44); }],
-  [13.6, () => { on("b5"); tokens(27); }],
-  [14.4, () => { on("b6"); tokens(12); stage.classList.add("shakeStage"); }],
-  [15.4, () => { off("b4","b5","b6"); stage.classList.remove("shakeStage"); on("b7"); tokens(4); }],
-  [17.6, () => { off("b7"); on("b8"); tokens(0); }],
-  [18.6, () => { mood("dead burn"); on("stamp"); say("Kevin has left the chat."); }],
-  [21.0, () => { off(...ALL); on("rewind"); $("flash").classList.remove("on"); void $("flash").offsetWidth; $("flash").classList.add("on"); drawCode(0); typing = false; tokens(100); mood("still"); say(""); }],
-  [23.0, () => { off("rewind"); mood("calm"); say("Same Kevin. With Hindsight, running offline on his Mac."); on("n1"); typing = true; }],
-  [24.6, () => { on("n2"); tokens(91); }],
-  [26.2, () => { on("n3"); tokens(86); }],
-  [27.4, () => { on("score"); say("No fire. No incident. Tokens to spare."); }],
-  [31.5, () => {}],
-];
-const LEN = T[T.length - 1][0];
-let t0 = performance.now(), paused = false, pausedAt = 0, idx = 0, typing = false, typed = 0;
-function reset() { t0 = performance.now(); idx = 0; typed = 0; typing = false; }
-function frame(now) {
-  if (!paused) {
-    const t = (now - t0) / 1000;
-    while (idx < T.length && t >= T[idx][0]) T[idx++][1]();
-    if (typing && typed < TOTAL) { typed += 1.2; drawCode(Math.floor(typed)); }
-    $("prog").style.width = Math.min(100, t / LEN * 100) + "%";
-    if (t >= LEN) reset();
-  }
-  requestAnimationFrame(frame);
+function show(s, step) {
+  if (s === current) return;
+  current = s;
+  timers.forEach(clearTimeout); timers = [];
+  panel.querySelectorAll("img").forEach(i => i.classList.toggle("on", +i.dataset.s === s));
+  panel.querySelectorAll(".ov:not([data-keep])").forEach(o => {
+    o.classList.remove("on");
+    if (+o.dataset.s === s) timers.push(setTimeout(() => o.classList.add("on"), 250 + (+o.dataset.d || 0)));
+  });
+  steps.forEach(st => st.classList.toggle("on", st === step));
+  tokens(+step.dataset.tok);
+  if (step.hasAttribute("data-shake")) { panel.classList.remove("shake"); void panel.offsetWidth; panel.classList.add("shake"); }
 }
-$("replay").onclick = () => { paused = false; $("pause").textContent = "❚❚ Pause"; reset(); };
-$("pause").onclick = () => {
-  paused = !paused;
-  if (paused) { pausedAt = performance.now(); $("pause").textContent = "▶ Play"; }
-  else { t0 += performance.now() - pausedAt; $("pause").textContent = "❚❚ Pause"; }
-};
-if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  T.slice(0, 21).forEach(([, f]) => f()); drawCode(TOTAL);       // show the happy ending, no motion
-} else requestAnimationFrame(frame);
+const io = new IntersectionObserver((es) => {
+  for (const e of es) if (e.isIntersecting) show(+e.target.dataset.s, e.target);
+}, { rootMargin: "-45% 0px -45% 0px" });
+steps.forEach(st => io.observe(st));
+current = 0; show(1, steps[0]);
 </script>
 </body>
 </html>

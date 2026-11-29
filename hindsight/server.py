@@ -186,7 +186,13 @@ class Handler(BaseHTTPRequestHandler):
                 question = str(data.get("question", ""))[:300]
                 hit = None
                 if analytics.available():
-                    from . import history_qa
+                    from . import history_qa, nl2sql
+                    try:
+                        nl = nl2sql.ask(question, reviews)
+                    except Exception:  # noqa: BLE001 - analytics DB busy -> templates / coach below
+                        nl = None
+                    if nl and "answer" in nl:
+                        return self._json({**nl, "sql": " ".join(nl["sql"].split()), "engine": "fine-tuned SQL model + ClickHouse"})
                     try:
                         hit = history_qa.answer(question, reviews, sorted(names))
                     except Exception:  # noqa: BLE001 - analytics DB busy/unavailable -> fall back to the coach

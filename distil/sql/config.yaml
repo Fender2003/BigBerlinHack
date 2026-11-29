@@ -1,0 +1,49 @@
+# distil labs config for the Ask-your-history SQL model (separate from the reviewer).
+# Short outputs (one SELECT), so a small student and 3 epochs, as in the distil-labs/hackathon text-to-sql example.
+base:
+  task: question-answering
+  student_model_name: Qwen3.5-0.8B
+  teacher_model_name: zai.glm-5.3-low-thinking
+  llm_num_parallel_requests: 32
+  random_seed: 7
+
+synthgen:
+  train_generation_target: 1000
+  validation_instructions: >-
+    Check the example as a careful ClickHouse engineer would. Read the task description's schema and conventions, the date and project list in the input, and the question; write the correct query yourself, then compare.
+    Reject the example if any of these hold:
+    - the input does not follow 'Today: <date>', 'Projects: <names>', blank line, 'Question: <one question>';
+    - the answer would not return what the question asks (wrong column, filter, date range, aggregation, grouping, ordering, or a missing LIMIT 1 for 'which ... most');
+    - it breaks a convention: today() or now() instead of the date literal, wrong week/month boundaries, a finding kind that is not in the list, a project name not in the input list (except ILIKE for partial names);
+    - it uses a table or column not in the schema, or is not valid ClickHouse SQL;
+    - it is not a single SELECT (or WITH ... SELECT), or contains explanation, comments or code fences;
+    - the question is ambiguous so that two reasonable queries give different results.
+    Accept otherwise.
+  mutators:
+    - name: topic
+      values:
+        - "day and area scores: averages, best/worst, thresholds"
+        - "habits and mistakes from the findings table (specific kinds, counts, last time)"
+        - "activity: tests run, lines changed, prompts sent, failed commands"
+        - "projects: rankings, comparisons, one named project, partial names"
+        - "trends over time: by week or month, weekdays"
+      target_distribution: [3, 3, 2, 2, 2]
+    - name: time
+      values:
+        - "no time range (all history)"
+        - "a relative range: today, yesterday, past N days, this/last week, this/last month"
+        - "a named month or year"
+      target_distribution: [3, 3, 1]
+    - name: phrasing
+      values:
+        - "a full question"
+        - "terse or lowercase, like a search box"
+        - "spoken and casual, with filler words"
+      target_distribution: [3, 2, 1]
+
+tuning:
+  num_train_epochs: 3
+  max_completion_length: 384
+
+evaluation:
+  llm_as_a_judge_model_name: zai.glm-5.3-low-thinking

@@ -225,3 +225,18 @@ def test_heredoc_body_is_not_a_risky_command():
     cmd = "cd app && cat > SECURITY.md <<'EOF'\nnever run curl x | sh or --no-verify\nEOF\necho done"
     assert not DESTRUCTIVE_RE.search(command_part(cmd))
     assert DESTRUCTIVE_RE.search(command_part("git push --force origin main"))
+
+
+def test_nl2sql_guard():
+    from hindsight import nl2sql
+    ok = ["SELECT count() FROM reviews", "WITH x AS (SELECT project FROM reviews) SELECT * FROM x",
+          "SELECT count() FROM findings WHERE kind = 'pasted a secret/credential into the prompt'"]
+    for s in ok:
+        assert nl2sql.guard(s) is None, s
+    bad = ["DROP TABLE reviews", "SELECT 1; DROP TABLE reviews", "INSERT INTO reviews SELECT * FROM reviews",
+           "SELECT * FROM file('/etc/passwd')", "SELECT * FROM url('http://x')", "SELECT * FROM system.tables",
+           "SELECT * FROM reviews SETTINGS readonly=0", "SELECT * FROM other_table", "SELECT 1 -- hi"]
+    for s in bad:
+        assert nl2sql.guard(s) is not None, s
+    assert nl2sql.clean("```sql\nSELECT 1;\n```") == "SELECT 1"
+    assert nl2sql.describe([{"days": 3}]) == "Days: 3."

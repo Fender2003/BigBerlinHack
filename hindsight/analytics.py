@@ -162,6 +162,15 @@ def run_sql(sql: str, reviews: List[Dict[str, Any]], fmt: str = "PrettyCompactMo
     return res.bytes().decode() if hasattr(res, "bytes") else str(res)
 
 
+def run_select(reviews: List[Dict[str, Any]], sql: str) -> List[Dict[str, Any]]:
+    """Run a model-written SELECT (already accepted by nl2sql.guard) in read-only mode with row and time caps."""
+    sync(reviews)
+    capped = sql.strip().rstrip(";") + ("\nSETTINGS readonly = 2, max_result_rows = 200, result_overflow_mode = 'break', "
+                                        "max_execution_time = 5")
+    with _LOCK:
+        return _q(capped)
+
+
 def query(reviews: List[Dict[str, Any]], sql: str, params: Dict[str, str]) -> List[Dict[str, Any]]:
     """Run one of our fixed, parameterised statements (values only ever travel as parameters)."""
     sync(reviews)

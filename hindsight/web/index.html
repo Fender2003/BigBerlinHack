@@ -162,11 +162,12 @@ details { border-top: 1px solid var(--line); padding: 14px 0; } summary { cursor
 .vbtn:hover { background: var(--tile); }
 .vbtn.live { border-color: var(--bad); color: var(--bad); }
 .askfab { position: fixed; right: 24px; bottom: 24px; z-index: 9; border: 0; border-radius: 99px; padding: 12px 18px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 6px 20px rgba(30,32,36,.12); }
-.askpanel { position: fixed; right: 24px; bottom: 84px; z-index: 9; width: min(380px, calc(100vw - 32px)); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 48px rgba(30,32,36,.10); display: none; flex-direction: column; }
+.askpanel { position: fixed; right: 24px; bottom: 84px; z-index: 9; width: min(440px, calc(100vw - 32px)); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 48px rgba(30,32,36,.10); display: none; flex-direction: column; }
 .askpanel.open { display: flex; }
 .askhead { padding: 16px 18px 8px; font-weight: 620; display: flex; justify-content: space-between; align-items: center; }
 .askhead small { color: var(--faint); font-weight: 500; }
-.asklog { padding: 4px 18px; max-height: 300px; overflow-y: auto; }
+.asklog { padding: 4px 18px; max-height: 360px; overflow-y: auto; }
+.asktable { overflow-x: auto; padding: 6px 8px !important; } .asktable table { font-size: 12px; } .asktable th, .asktable td { padding: 3px 6px; white-space: nowrap; }
 .bub { padding: 10px 12px; border-radius: 12px; margin: 8px 0; font-size: 14px; line-height: 1.5; }
 .bub.me { background: var(--accent-soft); margin-left: 40px; }
 .bub.hs { background: var(--tile); margin-right: 20px; }
@@ -809,7 +810,11 @@ async function ask(question) {
   bubble("me", question); $("#askq").value = "";
   try {
     const r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, projects: selectedNames() }) });
-    const { answer, sql, engine } = await r.json(); bubble("hs", answer); say({ text: answer });
+    const { answer, sql, engine, rows, columns } = await r.json(); bubble("hs", answer); say({ text: answer });
+    if (rows && rows.length > 1 && columns?.length) { const t = document.createElement("div"); t.className = "bub hs asktable";
+      const cell = (v) => esc(typeof v === "number" && !Number.isInteger(v) ? v.toFixed(1) : String(v ?? "–"));
+      t.innerHTML = `<table><thead><tr>${columns.map(c => `<th>${esc(c.replace(/_/g, " "))}</th>`).join("")}</tr></thead><tbody>${rows.slice(0, 12).map(r => `<tr>${columns.map(c => `<td>${cell(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table>${rows.length > 12 ? `<div class="quote">+ ${rows.length - 12} more</div>` : ""}`;
+      $("#asklog").appendChild(t); $("#asklog").scrollTop = 1e9; }
     if (sql) { const d = document.createElement("details"); d.className = "bub hs"; d.style.padding = "6px 12px";
       d.innerHTML = `<summary style="font-size:12px;color:var(--muted)">⚡ answered with ${esc(engine)}: show SQL</summary><pre class="sql">${esc(sql)}</pre>`;
       $("#asklog").appendChild(d); $("#asklog").scrollTop = 1e9; }

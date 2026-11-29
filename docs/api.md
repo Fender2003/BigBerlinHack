@@ -18,7 +18,7 @@ endpoint except the login ones needs the `hs_session` cookie (401 for `/api/*`, 
 | `/api/summary` | per-project averages per area |
 | `/api/today[?project=P]` | one project's latest review, its 14-day history, the chosen projects |
 | `/api/sqleval` | SQL model evals (`runs/sql/`), distil judge, whether the model is running |
-| `/api/model` | local reviewer: `{active, chosen, options: {2b, 4b}}` |
+| `/api/model` | which local reviewer is running (read-only; switch in VS Code or with `hindsight model`) |
 | `/api/settings` | chosen projects (`explicit`: set by the user) |
 | `/api/runs` | evaluation runs from `runs/*.json` (raw model outputs stripped) |
 | `/api/distil` | distil labs judge scores (`runs/distil.json`) |
@@ -36,7 +36,6 @@ endpoint except the login ones needs the `hs_session` cookie (401 for `/api/*`, 
 | `/api/ask` | `{"question": "...", "projects": [...]}` | `{"answer", "sql"?, "engine"?}` |
 | `/api/listen` | WAV audio (`Content-Type: audio/wav`) | `{"text"}` via Gradium STT |
 | `/api/speak` | `{"text"}` or `{"key"}` | WAV audio via Gradium TTS (503 without a key) |
-| `/api/model` | `{"size": "2b" \| "4b"}` | restarts the model server with that student (refused while an eval runs); returns the status |
 | `/api/settings` | `{"projects": [...]}` | saved settings |
 | `/api/rules/apply` | `{"project", "file": "CLAUDE.md"\|"AGENTS.md", "rules": [suggested texts]}` | `{"written": path}` |
 | `/api/login/password` | `{"password"}` | sends the SMS code; sets `hs_pending` |

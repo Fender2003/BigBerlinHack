@@ -191,7 +191,6 @@ pre.sql { background: var(--tile); border-radius: 10px; padding: 12px 14px; font
 <header>
   <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
   <div class="brand">Hindsight</div>
-  <select class="themebtn" id="modelpick" title="Local reviewer model (runs on this Mac)" aria-label="Local model" style="display:none"></select>
   <button class="themebtn hidden-lock" id="lockbtn" title="Lock the dashboard (2-step verification by Vonage)" style="display:none">🔒 Lock</button>
   <button class="themebtn" id="themebtn" title="Theme: auto / light / dark" aria-label="Switch theme"></button>
   <div class="status"><span class="dot"></span><span id="status">Offline · served from 127.0.0.1</span></div>
@@ -219,25 +218,6 @@ applyTheme(theme);
 document.getElementById("themebtn").onclick = () => {
   theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]; applyTheme(theme);
   try { localStorage.setItem("hindsight.theme", theme); } catch {}
-};
-// Local reviewer: fine-tuned 4B (best) or 2B (lite), one model server on 127.0.0.1:8080.
-function renderModel(st) {
-  const sel = document.getElementById("modelpick"); sel.style.display = "";
-  sel.innerHTML = Object.entries(st.options).map(([k, o]) =>
-    `<option value="${k}" ${o.installed ? "" : "disabled"}>${k.toUpperCase()} · ${o.note.split(" (")[0]}</option>`).join("")
-    + (st.active ? "" : `<option value="" disabled>model off</option>`);
-  sel.value = st.active && st.options[st.active] ? st.active : "";
-  sel.title = st.active && st.options[st.active] ? `${st.options[st.active].label} · ${st.options[st.active].ram} RAM · ${st.options[st.active].speed}` : "No local model running";
-}
-fetch("/api/model").then((r) => r.json()).then(renderModel).catch(() => {});
-document.getElementById("modelpick").onchange = async (e) => {
-  const sel = e.target, size = sel.value; sel.disabled = true; toast(`Loading the ${size.toUpperCase()} model…`);
-  try {
-    const r = await fetch("/api/model", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ size }) });
-    const d = await r.json(); if (!r.ok) throw new Error(d.error || "failed");
-    renderModel(d); toast(`${d.options[size].label} is running`);
-  } catch (err) { toast("Could not switch: " + err.message); fetch("/api/model").then((r) => r.json()).then(renderModel).catch(() => {}); }
-  sel.disabled = false;
 };
 fetch("/api/lock").then((r) => r.json()).then((s) => {
   if (!s.enabled) return;

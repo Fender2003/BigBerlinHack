@@ -5,7 +5,7 @@
 2. **Live, Wi-Fi off (40 s).** Keep a terminal with `scripts/watch_local.sh` visible (Wi-Fi state, servers on
    127.0.0.1 only, every model call as it happens). Turn Wi-Fi off. In VS Code, the Hindsight panel: today's score, the five areas with the
    principle and the verbatim quote behind each. Click ✨ (review now): the fine-tuned 4B on the Mac reviews today.
-   Status bar `4B` → switch to the 2B lite model. Paste a fake `API_KEY=` into the agent and show the live nudge fire.
+   Panel toggle 4B → 2B (the lite model). Paste a fake `API_KEY=` into the agent and show the live nudge fire.
 3. **The numbers (30 s).** Dashboard → *Base vs fine-tuned*: distil labs judge 4B 3.6% -> 71.4%, above its own GLM-5.3
    cloud teacher (51.8%); 2B 0% -> 50%. Our code-only check: 87% useful scores (teacher 89%), 99% within one point,
    quotes verbatim.

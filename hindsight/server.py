@@ -174,9 +174,6 @@ class Handler(BaseHTTPRequestHandler):
                                                         [str(x) for x in data.get("rules", [])][:20],
                                                         store.load_reviews(self.reviews_path, self.labeled_path))
                 return self._json({"written": str(written)})
-            if path == "/api/model":
-                data = json.loads(body or b"{}")
-                return self._json(local_models.switch(str(data.get("size", ""))))
             if path == "/api/ask":
                 data = json.loads(body or b"{}")
                 names = set(data.get("projects") or [])

@@ -97,7 +97,7 @@ verbatim in the day, and the score is within 1 point):
 | valid review (matches schema) | 59% | 93% | **98%** | 52% |
 | seconds per day, M1 8 GB, offline | 22 | 18 | 40 | cloud |
 
-Both students are installed; switch with `hindsight model 2b|4b`, the dashboard header or the VS Code status bar.
+Both students are installed; switch in the VS Code panel (2B / 4B toggle) or with `hindsight model 2b|4b`.
 The 4B (~3 GB RAM) is the default; the 2B (~1 GB, twice as fast) is the lite option.
 
 Shipped: 4B `349c992f…` and 2B `7167b0c2…`. A second 2B run with the same config (`d4d48700…`) scored 77% on our

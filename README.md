@@ -69,7 +69,7 @@ verbatim in the day, and the score is within 1 point):
 | valid review (matches schema) | 59% | 93% | **98%** | 52% |
 | seconds per day, M1 8 GB, offline | 22 | 18 | 40 | cloud |
 
-Both students are installed; switch with `hindsight model 2b|4b`, the dashboard header or the VS Code status bar.
+Both students are installed; switch in the VS Code panel (2B / 4B toggle) or with `hindsight model 2b|4b`.
 The 4B (~3 GB RAM) is the default; the 2B (~1 GB, twice as fast) is the lite option.
 
 **Ask your history** has its own fine-tuned model: Qwen3.5-0.8B writes a ClickHouse query for any question about

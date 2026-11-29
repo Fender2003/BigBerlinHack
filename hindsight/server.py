@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 from urllib.parse import parse_qs, urlparse
 
-from . import agent_rules, analytics, auth, coach, digest, safe_io, store, voice
+from . import agent_rules, analytics, auth, coach, digest, local_models, safe_io, store, voice
 from .schema import DIMENSIONS
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -174,6 +174,9 @@ class Handler(BaseHTTPRequestHandler):
                                                         [str(x) for x in data.get("rules", [])][:20],
                                                         store.load_reviews(self.reviews_path, self.labeled_path))
                 return self._json({"written": str(written)})
+            if path == "/api/model":
+                data = json.loads(body or b"{}")
+                return self._json(local_models.switch(str(data.get("size", ""))))
             if path == "/api/ask":
                 data = json.loads(body or b"{}")
                 names = set(data.get("projects") or [])
@@ -292,6 +295,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({**d, "markdown": digest.markdown(d), "script": digest.script(d)})
         if url.path == "/api/rules":
             return self._json(agent_rules.for_project(q.get("project", [""])[0], reviews))
+        if url.path == "/api/model":
+            return self._json(local_models.status())
         if url.path == "/api/voice":
             return self._json({"gradium": voice.enabled()})
         if url.path == "/api/script":

@@ -190,6 +190,7 @@ pre.sql { background: var(--tile); border-radius: 10px; padding: 12px 14px; font
 <header>
   <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
   <div class="brand">Hindsight</div>
+  <select class="themebtn" id="modelpick" title="Local reviewer model (runs on this Mac)" aria-label="Local model" style="display:none"></select>
   <button class="themebtn hidden-lock" id="lockbtn" title="Lock the dashboard (2-step verification by Vonage)" style="display:none">🔒 Lock</button>
   <button class="themebtn" id="themebtn" title="Theme: auto / light / dark" aria-label="Switch theme"></button>
   <div class="status"><span class="dot"></span><span id="status">Offline · served from 127.0.0.1</span></div>
@@ -217,6 +218,25 @@ applyTheme(theme);
 document.getElementById("themebtn").onclick = () => {
   theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]; applyTheme(theme);
   try { localStorage.setItem("hindsight.theme", theme); } catch {}
+};
+// Local reviewer: fine-tuned 4B (best) or 2B (lite), one model server on 127.0.0.1:8080.
+function renderModel(st) {
+  const sel = document.getElementById("modelpick"); sel.style.display = "";
+  sel.innerHTML = Object.entries(st.options).map(([k, o]) =>
+    `<option value="${k}" ${o.installed ? "" : "disabled"}>${k.toUpperCase()} · ${o.note.split(" (")[0]}</option>`).join("")
+    + (st.active ? "" : `<option value="" disabled>model off</option>`);
+  sel.value = st.active && st.options[st.active] ? st.active : "";
+  sel.title = st.active && st.options[st.active] ? `${st.options[st.active].label} · ${st.options[st.active].ram} RAM · ${st.options[st.active].speed}` : "No local model running";
+}
+fetch("/api/model").then((r) => r.json()).then(renderModel).catch(() => {});
+document.getElementById("modelpick").onchange = async (e) => {
+  const sel = e.target, size = sel.value; sel.disabled = true; toast(`Loading the ${size.toUpperCase()} model…`);
+  try {
+    const r = await fetch("/api/model", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ size }) });
+    const d = await r.json(); if (!r.ok) throw new Error(d.error || "failed");
+    renderModel(d); toast(`${d.options[size].label} is running`);
+  } catch (err) { toast("Could not switch: " + err.message); fetch("/api/model").then((r) => r.json()).then(renderModel).catch(() => {}); }
+  sel.disabled = false;
 };
 fetch("/api/lock").then((r) => r.json()).then((s) => {
   if (!s.enabled) return;
@@ -615,17 +635,18 @@ const METRICS = [
   ["median_seconds", "median seconds per day", -1],
 ];
 const rank = (n) => /^base/i.test(n) ? 0 : /^teacher/i.test(n) ? 2 : 1;
+const order = (n) => /^base/i.test(n) ? 0 : /2b/i.test(n) ? 1 : /4b/i.test(n) ? 2 : 3;
 // Plain-language names for eval runs (file names stay as they are).
 function runLabel(n) {
-  if (/^base/i.test(n)) return "Base Qwen3.5 (untrained)";
-  let m = /^teacher-glm-run(\d+)/i.exec(n); if (m) return `GLM-5.3, data writer (run ${m[1]})`;
-  if (/^teacher$/i.test(n)) return "DeepSeek re-check (answer key)";
-  if (/^hindsight|tuned|^student/i.test(n)) return `Fine-tuned: ${n}`;
+  if (/^base/i.test(n)) return "Qwen3.5-2B base (untrained)";
+  if (/^teacher-glm/i.test(n)) return "GLM-5.3 cloud teacher";
+  if (/^hindsight.*4b/i.test(n)) return "Fine-tuned 4B (best)";
+  if (/^hindsight.*2b/i.test(n)) return "Fine-tuned 2B (lite)";
   return n;
 }
 
 function renderEval() {
-  const runs = state.runs.slice().sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
+  const runs = state.runs.slice().sort((a, b) => order(a.name) - order(b.name) || a.name.localeCompare(b.name));
   if (!runs.length) { $("#app").innerHTML = `<div class="card empty">No eval runs yet: <code>hindsight eval --name base-2b …</code> writes to <code>runs/</code>.</div>`; return; }
   const fmt = (v) => v == null ? "–" : typeof v === "number" ? (Number.isInteger(v) ? v : v.toFixed(3)) : v;
   const rows = METRICS.map(([k, label, dir]) => {
@@ -637,11 +658,11 @@ function renderEval() {
   const teacher = glm.length ? { metrics: { useful_score_rate: mean(glm.map(r => r.metrics.useful_score_rate || 0)) } } : runs.find(r => rank(r.name) === 2);
   const pct = (r) => r ? Math.round((r.metrics.useful_score_rate || 0) * 100) : null;
   const W = 760, keys = [["json_ok", "valid JSON"], ["quote_ok", "verbatim quotes"], ["coverage", "coverage"], ["within1", "within 1 point"], ["useful_score_rate", "useful score rate"]];
-  const pal = { 0: "var(--faint)", 1: "var(--accent)", 2: "var(--d3)" };
+  const pal = { 0: "var(--faint)", 1: "var(--accent)", 2: "var(--d3)" }, color = (n) => /2b/i.test(n) && rank(n) === 1 ? "var(--d0)" : pal[rank(n)];
   let y = 6, svg = "";
   for (const [k, l] of keys) {
     svg += `<text x="0" y="${y + 12}" style="fill:var(--muted);font-size:12px">${l}</text>`;
-    for (const r of runs) { const v = r.metrics[k] ?? 0; svg += `<rect x="150" y="${y}" width="${Math.max(2, v * (W - 220))}" height="12" rx="6" fill="${pal[rank(r.name)]}"><title>${esc(runLabel(r.name))}: ${v}</title></rect><text x="${158 + v * (W - 220)}" y="${y + 11}">${Math.round(v * 100)}%</text>`; y += 18; }
+    for (const r of runs) { const v = r.metrics[k] ?? 0; svg += `<rect x="150" y="${y}" width="${Math.max(2, v * (W - 220))}" height="12" rx="6" fill="${color(r.name)}"><title>${esc(runLabel(r.name))}: ${v}</title></rect><text x="${158 + v * (W - 220)}" y="${y + 11}">${Math.round(v * 100)}%</text>`; y += 18; }
     y += 12;
   }
   let examples = "";
@@ -658,15 +679,25 @@ function renderEval() {
         ${base ? `<span class="chip grey">base ${pct(base)}</span>` : ""} ${teacher ? `<span class="chip grey">GLM-5.3 ${pct(teacher)}</span>` : ""}
         <div class="today">share of DeepSeek's scores reproduced,<br>backed by a real quote, within 1 point</div></div></div></div>
       <div class="card"><h2>At a glance</h2><svg viewBox="0 0 ${W} ${y}" width="100%">${svg}</svg>
-        <div class="legend">${runs.map(r => `<span><i style="background:${pal[rank(r.name)]}"></i>${esc(runLabel(r.name))}</span>`).join("")}</div></div>
+        <div class="legend">${runs.map(r => `<span><i style="background:${color(r.name)}"></i>${esc(runLabel(r.name))}</span>`).join("")}</div></div>
     </div>
-    <div class="card" style="margin-bottom:28px"><h2>Held-out metrics</h2><table><thead><tr><th>metric</th>${runs.map(r => `<th>${esc(runLabel(r.name))}<br><span class="quote" style="font-style:normal">${esc(r.name)}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
     <div class="card" id="distilcard" style="margin-bottom:28px"><h2>distil labs judge <span class="tag">LLM-AS-A-JUDGE · GLM-5.3</span></h2><div class="today">Loading…</div></div>
+    <div class="card" style="margin-bottom:28px"><h2>Held-out metrics</h2><table><thead><tr><th>metric</th>${runs.map(r => `<th>${esc(runLabel(r.name))}<br><span class="quote" style="font-style:normal">${esc(r.name)}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
     ${examples ? `<div class="card"><h2>Per day: base vs fine-tuned</h2>${examples}</div>` : ""}`;
   loadDistil();
 }
 
 // distil labs' own scores: a GLM-5.3 judge marks each held-out answer good / bad against DeepSeek's answer key.
+// Base -> fine-tuned jump per student, and the teacher for reference.
+function headline(es) {
+  const p = (e) => e ? Math.round(e["llm-as-a-judge"] * 1000) / 10 : null;
+  const stu = (size) => [es.find(e => e.kind === "base" && e.label.includes(size)), es.find(e => e.kind === "tuned" && e.label.includes(size))];
+  const t = es.find(e => e.kind === "teacher");
+  const tile = (size, [b, f]) => b && f ? `<div class="card" style="flex:1;min-width:180px;padding:14px"><div class="today">${size} student</div>
+    <div style="font-size:26px;font-weight:700">${p(b)}% <span style="color:var(--muted);font-weight:400">→</span> <span style="color:var(--accent)">${p(f)}%</span></div>
+    <div class="today">${t && f["llm-as-a-judge"] > t["llm-as-a-judge"] ? `beats the GLM-5.3 teacher (${p(t)}%)` : t ? `GLM-5.3 teacher: ${p(t)}%` : ""}</div></div>` : "";
+  return `<div style="display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 14px">${tile("4B", stu("4B"))}${tile("2B", stu("2B"))}</div>`;
+}
 async function loadDistil() {
   let d; try { d = await (await fetch("/api/distil")).json(); } catch { return; }
   const card = $("#distilcard"); if (!card) return;
@@ -675,9 +706,10 @@ async function loadDistil() {
   const pal = { base: "var(--faint)", tuned: "var(--accent)", teacher: "var(--d3)" };
   const bar = (e, k) => { const v = e[k] || 0; return `<div class="hbar"><span>${esc(e.label)}</span><span class="track"><i style="width:${Math.max(2, v * 100)}%;background:${pal[e.kind]}"></i></span><b>${Math.round(v * 100)}%</b></div>`; };
   card.innerHTML = `<h2>distil labs judge <span class="tag">LLM-AS-A-JUDGE · GLM-5.3</span></h2>
+    ${headline(d.entries)}
     <div class="today" style="margin-bottom:14px">distil's platform scores: a GLM-5.3 judge marks each held-out review as good only if it is valid JSON, respects SCORE ONLY, quotes verbatim, stays within 1 point of the answer key and names the principle. All-or-nothing per day, so it is stricter than our check above.</div>
     ${Object.entries(groups).map(([t, es]) => `<h4 style="margin:18px 0 4px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">${esc(t)}</h4>
-      ${es.sort((a, b) => ["base", "tuned", "teacher"].indexOf(a.kind) - ["base", "tuned", "teacher"].indexOf(b.kind)).map(e => bar(e, "llm-as-a-judge")).join("")}`).join("")}
+      ${es.map(e => bar(e, "llm-as-a-judge")).join("")}`).join("")}
     <div class="legend"><span><i style="background:var(--faint)"></i>base model</span><span><i style="background:var(--accent)"></i>fine-tuned</span><span><i style="background:var(--d3)"></i>GLM-5.3 teacher</span></div>`;
 }
 

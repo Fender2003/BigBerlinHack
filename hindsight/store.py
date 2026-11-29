@@ -35,6 +35,10 @@ def save_settings(update: Dict[str, Any], path: Path = SETTINGS) -> Dict[str, An
         if not isinstance(names, list) or not all(isinstance(n, str) and 0 < len(n) <= 200 for n in names) or len(names) > 500:
             raise ValueError("projects must be a list of names")
         data["projects"] = names
+    if "model" in update:
+        if update["model"] not in ("2b", "4b"):
+            raise ValueError("model must be 2b or 4b")
+        data["model"] = update["model"]
     safe_io.write_text(path, json.dumps(data, indent=1))
     return data
 

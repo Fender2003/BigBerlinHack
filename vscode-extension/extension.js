@@ -58,6 +58,32 @@ function runCli(args, timeout = 600000) {
   });
 }
 
+// Local reviewer model: fine-tuned 4B (best) or 2B (lite), one server on 127.0.0.1:8080. Shown in the status bar.
+async function refreshModel(item) {
+  try {
+    const st = JSON.parse(await runCli(["model", "--json"], 15000));
+    const o = st.active && st.options[st.active];
+    item.text = o ? `$(chip) ${st.active.toUpperCase()}` : "$(chip) model off";
+    item.tooltip = o ? `Hindsight reviewer: ${o.label} · ${o.ram} RAM · ${o.speed}\nClick to switch` : "No local model running. Click to start one";
+    item.show();
+    return st;
+  } catch { item.hide(); return null; }
+}
+async function switchModel(item) {
+  const st = await refreshModel(item);
+  if (!st) return vscode.window.showErrorMessage("Hindsight: could not read the model status (is the CLI installed?)");
+  const pick = await vscode.window.showQuickPick(Object.entries(st.options).map(([k, o]) => ({
+    label: `${st.active === k ? "$(check) " : ""}${k.toUpperCase()}: ${o.label}`, description: `${o.ram} RAM · ${o.speed}`,
+    detail: o.installed ? o.note : "not installed (scripts/install_tuned.sh)", size: k, installed: o.installed })),
+    { placeHolder: "Local reviewer model (runs on this Mac, offline)" });
+  if (!pick || !pick.installed || pick.size === st.active) return;
+  await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Hindsight: loading the ${pick.size.toUpperCase()} model…` }, async () => {
+    try { await runCli(["model", pick.size, "--json"], 180000); }
+    catch (e) { vscode.window.showErrorMessage(`Hindsight: ${e.message.slice(0, 300)}`); }
+  });
+  await refreshModel(item);
+}
+
 let pickedProject; // set from the panel's dropdown; remembered per workspace
 async function loadToday() {
   const project = pickedProject || workspaceProject();
@@ -406,6 +432,9 @@ function activate(context) {
   status.command = "hindsight.showToday";
   status.text = "$(eye) Hindsight";
   status.show();
+  const modelItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 99);
+  modelItem.command = "hindsight.switchModel";
+  refreshModel(modelItem);
   const view = new TodayView(status, context.workspaceState);
   const reviewNow = async () => {
     const project = pickedProject || workspaceProject();
@@ -416,7 +445,8 @@ function activate(context) {
     await view.refresh();
   };
   context.subscriptions.push(
-    status,
+    status, modelItem,
+    vscode.commands.registerCommand("hindsight.switchModel", () => switchModel(modelItem)),
     vscode.window.registerWebviewViewProvider("hindsight.today", view),
     vscode.commands.registerCommand("hindsight.showToday", () => vscode.commands.executeCommand("hindsight.today.focus")),
     vscode.commands.registerCommand("hindsight.refresh", () => view.refresh()),

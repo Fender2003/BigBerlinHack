@@ -247,6 +247,28 @@ def cmd_lock(a):
               + ("" if os.environ.get("VONAGE_API_KEY") else "; VONAGE_API_KEY missing in .env"))
 
 
+def cmd_model(a):
+    """Switch the local reviewer between the fine-tuned 2B and 4B (one server on 127.0.0.1:8080)."""
+    from . import local_models
+    if a.size in ("2b", "4b"):
+        if not a.json:
+            print(f"switching to {local_models.PROFILES[a.size]['label']} ...")
+        try:
+            st = local_models.switch(a.size)
+        except ValueError as exc:
+            raise SystemExit(f"hindsight model: {exc}")
+    else:
+        st = local_models.status()
+    if a.json:
+        print(json.dumps(st))
+        return
+    for k, v in st["options"].items():
+        mark = "●" if st["active"] == k else "○"
+        print(f" {mark} {k}: {v['label']} · {v['ram']} · {v['speed']} · {v['note']}{'' if v['installed'] else ' (not installed)'}")
+    if st["active"] is None:
+        print("   no model server running: `hindsight model 4b` starts one")
+
+
 def cmd_speak(a):
     """Gradium text-to-speech into a WAV file (used by the VS Code extension to read an answer aloud)."""
     from . import voice
@@ -416,6 +438,11 @@ def main(argv=None):
     s.add_argument("action", choices=["setup", "on", "off", "status"])
     s.add_argument("--phone")
     s.set_defaults(fn=cmd_lock)
+
+    s = sub.add_parser("model", help="show or switch the local reviewer: fine-tuned 2B (lite) or 4B (best)")
+    s.add_argument("size", nargs="?", choices=["2b", "4b", "status"], default="status")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_model)
 
     s = sub.add_parser("speak", help="Gradium text-to-speech into a .wav (optional, online)")
     s.add_argument("text")

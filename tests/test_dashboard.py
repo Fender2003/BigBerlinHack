@@ -192,3 +192,17 @@ def test_password_hash_and_phone():
     import pytest
     with pytest.raises(ValueError):
         auth.normalize_phone("12")
+
+
+def test_model_setting_and_status(tmp_path, monkeypatch):
+    from hindsight import local_models
+    path = tmp_path / "settings.json"
+    assert store.save_settings({"model": "2b"}, path)["model"] == "2b"
+    try:
+        store.save_settings({"model": "70b"}, path)
+        raise AssertionError("bad model accepted")
+    except ValueError:
+        pass
+    monkeypatch.setattr(local_models, "running", lambda: "4b")
+    st = local_models.status()
+    assert st["active"] == "4b" and set(st["options"]) == {"2b", "4b"}

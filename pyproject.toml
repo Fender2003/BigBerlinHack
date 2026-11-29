@@ -11,7 +11,7 @@ dev = ["pytest>=8"]
 # Local analytics: embedded ClickHouse (chDB) behind the Insights tab and `hindsight sql`.
 analytics = ["chdb>=4.5"]
 # Live voice questions: streaming speech-to-text with Gradium (server-side WebSocket).
-voice = ["websockets>=15"]
+voice = ["websockets>=16.1"]
 # Run the fine-tuned model on Apple silicon and merge the distil LoRA adapter (see scripts/).
 local = ["mlx-lm>=0.32", "torch>=2.5", "transformers>=5.0", "peft>=0.17", "accelerate>=1.0"]
 

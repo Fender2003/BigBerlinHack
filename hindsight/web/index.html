@@ -687,31 +687,34 @@ function renderEval() {
         <div class="legend">${runs.map(r => `<span><i style="background:${color(r.name)}"></i>${esc(runLabel(r.name))}</span>`).join("")}</div></div>
     </div>
     <div class="card" id="distilcard" style="margin-bottom:28px"><h2>distil labs judge <span class="tag">LLM-AS-A-JUDGE · GLM-5.3</span></h2><div class="today">Loading…</div></div>
-    <div class="card" id="sqlcard" style="margin-bottom:28px"></div>
     <div class="card" style="margin-bottom:28px"><h2>Our offline check <span class="tag">CODE · NO AI JUDGE</span></h2><table><thead><tr><th>metric</th>${runs.map(r => `<th>${esc(runLabel(r.name))}<br><span class="quote" style="font-style:normal">${esc(r.name)}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>
       <details style="margin-top:10px"><summary style="font-size:13px;color:var(--muted)">All metrics</summary><table><tbody>${moreRows}</tbody></table></details></div>
-    ${examples ? `<div class="card"><h2>Per day: base vs fine-tuned</h2>${examples}</div>` : ""}`;
+    ${examples ? `<div class="card"><h2>Per day: base vs fine-tuned</h2>${examples}</div>` : ""}
+    <div id="sqlsection"></div>`;
   loadDistil(); loadSqlEval();
 }
 
-// Ask your history: the 0.8B SQL model, base vs fine-tuned, on 30 held-out questions run against your own history.
+// Side model, kept apart from the reviewer evals above: the 0.8B that writes SQL for "Ask your history".
 async function loadSqlEval() {
   let d; try { d = await (await fetch("/api/sqleval")).json(); } catch { return; }
-  const card = $("#sqlcard"); if (!card) return;
+  const sec = $("#sqlsection"); if (!sec) return;
   const base = d.runs["sql-base-0.8b"], tuned = d.runs["sql-tuned-0.8b"], dj = d.distil;
-  if (!tuned && !dj) { card.remove(); return; }
+  if (!tuned && !dj) return;
   const pc = (v) => v == null ? "–" : Math.round(v * 1000) / 10 + "%";
-  const row = (label, b, t) => `<div class="hbar"><span>${label}</span><span class="track"><i style="width:${Math.max(2, (t || 0) * 100)}%;background:var(--accent)"></i></span><b>${pc(b)} → ${pc(t)}</b></div>`;
-  card.innerHTML = `<h2>Ask your history: SQL model <span class="tag">QWEN3.5-0.8B · ${d.live ? "RUNNING" : "OFF"}</span></h2>
-    <div style="display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 14px">
-      <div class="card" style="flex:1;min-width:180px;padding:14px"><div class="today">questions answered correctly (query run on your history)</div>
-        <div style="font-size:26px;font-weight:700">${pc(base?.execution_match)} <span style="color:var(--muted);font-weight:400">→</span> <span style="color:var(--accent)">${pc(tuned?.execution_match)}</span></div>
-        <div class="today">every query runs: ${pc(tuned?.runs)} · ${tuned?.median_seconds ?? "–"} s per question</div></div>
-      ${dj ? `<div class="card" style="flex:1;min-width:180px;padding:14px"><div class="today">distil labs judge (GLM-5.3)</div>
-        <div style="font-size:26px;font-weight:700">${pc(dj.base["llm-as-a-judge"])} <span style="color:var(--muted);font-weight:400">→</span> <span style="color:var(--accent)">${pc(dj.tuned["llm-as-a-judge"])}</span></div>
-        <div class="today">reference-free ${pc(dj.tuned["llm-as-a-judge-reference-free"])}</div></div>` : ""}
-    </div>
-    <div class="today">Base vs fine-tuned 0.8B on 30 held-out questions. A question counts only if the model's query runs on your history and returns the same rows as the reference query. Base queries ran in ${pc(base?.runs)} of cases.</div>`;
+  const rows = [
+    ["questions answered correctly", pc(base?.execution_match), pc(tuned?.execution_match)],
+    ["query runs on your history", pc(base?.runs), pc(tuned?.runs)],
+    ["distil labs judge (GLM-5.3)", pc(dj?.base["llm-as-a-judge"]), pc(dj?.tuned["llm-as-a-judge"])],
+    ["seconds per question", base?.median_seconds ?? "–", tuned?.median_seconds ?? "–"],
+  ];
+  sec.innerHTML = `<div style="margin:44px 0 14px;padding-top:22px;border-top:1px dashed var(--line)">
+      <div style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">Separate model · not the reviewer</div>
+      <h2 style="margin:6px 0 2px;font-size:20px">Ask your history: SQL model</h2>
+      <div class="sub" style="margin:0">Qwen3.5-0.8B that turns a question into a ClickHouse query. It does not review or score your days.</div></div>
+    <div class="card" style="max-width:620px;margin-bottom:28px">
+      <table><thead><tr><th>30 held-out questions</th><th>base 0.8B</th><th>fine-tuned 0.8B</th></tr></thead>
+      <tbody>${rows.map(([l, b, t]) => `<tr><td>${l}</td><td>${b}</td><td class="best">${t}</td></tr>`).join("")}</tbody></table>
+      <div class="today" style="margin-top:10px">Correct = the model's query runs on your history and returns the same rows as the reference query. Model ${d.live ? "running on 127.0.0.1:8082" : "not running (start: <code>scripts/serve_local.sh sql</code>)"}.</div></div>`;
 }
 
 // distil labs' own scores: a GLM-5.3 judge marks each held-out answer good / bad against DeepSeek's answer key.
@@ -742,6 +745,18 @@ async function loadDistil() {
 
 
 // ---------------- Insights: SQL over your history with chDB (embedded ClickHouse) ----------------
+// Inline Ask on the Insights tab (same /api/ask as the floating panel, without voice).
+async function askInline(question) {
+  question = (question || "").trim(); if (!question) return;
+  const out = $("#qaout"); out.innerHTML = `<div class="today" style="margin-top:12px">Thinking…</div>`;
+  let d; try { d = await (await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, projects: selectedNames() }) })).json(); }
+  catch { out.innerHTML = `<div class="today">Could not reach the local server.</div>`; return; }
+  const cell = (v) => esc(typeof v === "number" && !Number.isInteger(v) ? v.toFixed(1) : String(v ?? "–"));
+  const table = d.rows && d.rows.length > 1 && d.columns?.length ? `<div style="overflow-x:auto;margin-top:10px"><table><thead><tr>${d.columns.map(c => `<th>${esc(c.replace(/_/g, " "))}</th>`).join("")}</tr></thead>
+    <tbody>${d.rows.slice(0, 20).map(r => `<tr>${d.columns.map(c => `<td>${cell(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : "";
+  out.innerHTML = `<div style="margin-top:14px;font-size:17px">${esc(d.answer || "")}</div>${table}
+    ${d.sql ? `<details style="margin-top:8px"><summary style="font-size:13px;color:var(--muted)">SQL · ${esc(d.engine || "")}</summary><pre class="sql">${esc(d.sql)}</pre></details>` : ""}`;
+}
 async function renderInsights() {
   $("#app").innerHTML = `<div class="empty">Running ClickHouse queries…</div>`;
   let d;
@@ -756,6 +771,11 @@ async function renderInsights() {
   $("#app").innerHTML = `<div class="titlerow"><div><h1>Insights</h1>
       <div class="sub">SQL over every review of your ${selectedNames().length} chosen project(s)</div></div>
       <button class="btn" id="choose" style="margin-bottom:32px">☰ Choose projects</button></div>
+    <div class="card" style="margin-bottom:28px"><h2>Ask your history <span class="tag">LOCAL SQL MODEL · CLICKHOUSE</span></h2>
+      <form id="qaform" style="display:flex;gap:10px;margin-top:4px"><input id="qa" placeholder="e.g. which project did I break the most commands in?" autocomplete="off"
+        style="flex:1;font:inherit;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--tile);color:var(--ink)"><button class="btn">Ask</button></form>
+      <div class="hints" style="padding:10px 0 0">${["avg security per month", "days I changed code but ran no tests", "when did I last paste a secret?", "top 3 mistakes", "which weekday do I score worst on?"].map(h => `<button type="button">${h}</button>`).join("")}</div>
+      <div id="qaout"></div></div>
     <div class="engine">⚡ ${esc(d.engine)} · runs inside Hindsight on this Mac · try <code>hindsight sql "SELECT …"</code></div>
     <div class="grid g-mid">
       <div class="card"><h2>Your recurring mistakes <span class="tag">RULE FINDINGS</span></h2>
@@ -774,6 +794,8 @@ async function renderInsights() {
     </div>
     <div class="card"><h2>Project leaderboard</h2><table><thead><tr><th>project</th><th>avg day score</th><th>best</th><th>days</th><th>test runs</th><th>last active</th></tr></thead>
       <tbody>${d.leaderboard.map(r => `<tr><td>${esc(r.project)}</td><td>${r.avg_score ?? "–"}</td><td>${r.best ?? "–"}</td><td>${r.days}</td><td>${r.test_runs}</td><td>${fmtDay(r.last_day)}</td></tr>`).join("")}</tbody></table>${sql("leaderboard")}</div>`;
+  $("#qaform").onsubmit = (e) => { e.preventDefault(); askInline($("#qa").value); };
+  document.querySelectorAll("#qaform + .hints button").forEach(b => b.onclick = () => { $("#qa").value = b.textContent; askInline(b.textContent); });
   $("#choose").onclick = openPicker;
 }
 

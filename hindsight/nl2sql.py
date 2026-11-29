@@ -152,11 +152,9 @@ def describe(rows: List[Dict[str, Any]]) -> str:
             return f"{label(k)[:1].upper()}{label(k)[1:]}: {_fmt(v)}."
         text = "; ".join(f"{label(k)} {_fmt(v)}" for k, v in r.items())
         return text[:1].upper() + text[1:] + "."
-    keys = list(rows[0])
-    name, rest = keys[0], keys[1:2]
-    parts = [f"{_fmt(r[name])}" + (f" ({_fmt(r[rest[0]])})" if rest else "") for r in rows[:3]]
-    more = f", and {len(rows) - 3} more" if len(rows) > 3 else ""
-    return f"{len(rows)} results" + (f" by {label(rest[0])}" if rest else "") + ": " + ", ".join(parts) + more + "."
+    parts = [", ".join(_fmt(v) for v in list(r.values())[:3]) for r in rows[:3]]
+    more = f"; and {len(rows) - 3} more" if len(rows) > 3 else ""
+    return f"{len(rows)} results: " + "; ".join(parts) + more + "."
 
 
 def ask(question: str, reviews: List[Dict[str, Any]], today: Optional[str] = None) -> Optional[Dict[str, Any]]:

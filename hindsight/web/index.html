@@ -212,6 +212,35 @@ pre.sql { background: var(--tile); border-radius: 10px; padding: 12px 14px; font
 .hbar b { text-align: right; font-weight: 600; }
 .engine { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); background: var(--tile); border: 1px solid var(--line); padding: 6px 12px; border-radius: 6px; margin-bottom: 32px; }
 @media (max-width: 700px) { .hbar { grid-template-columns: minmax(0, 1fr) 90px 40px; } }
+
+/* ---- Apple-like pass: centred column, whitespace instead of boxes, soft panels only where it matters ---- */
+:root { --soft: #f5efe8; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --soft: #1f2023; } }
+:root[data-theme="dark"] { --soft: #1f2023; }
+main { padding: 56px 48px 120px; }
+#app { max-width: 1040px; margin: 0 auto; }
+h1 { font-size: 44px; font-weight: 700; letter-spacing: -.03em; margin: 0 0 6px; }
+.sub { font-size: 17px; color: var(--muted); margin-bottom: 40px; }
+.titlerow { align-items: flex-end; }
+.card { background: transparent; border: 0; box-shadow: none; padding: 0; border-radius: 0; }
+.card h2 { font-size: 21px; font-weight: 600; letter-spacing: -.015em; color: var(--ink); text-transform: none; margin: 0 0 18px; }
+.card h2 .tag { background: none; padding: 0; font-size: 13px; letter-spacing: 0; color: var(--muted); font-weight: 400; }
+.card.soft { background: var(--soft); border-radius: 22px; padding: 30px 32px; }
+.grid { gap: 28px; margin-bottom: 64px; }
+#app > .card { margin-bottom: 64px !important; }
+#app > .card.soft { margin-bottom: 40px !important; }
+.pills { background: none; padding: 0; gap: 6px; margin-bottom: 36px; }
+.pill { border: 1px solid var(--line); border-radius: 99px; padding: 6px 14px; }
+.pill.on { background: var(--ink); color: var(--bg); border-color: var(--ink); box-shadow: none; }
+.pill.on .num { background: transparent; color: var(--bg); opacity: .75; }
+.btn { border-radius: 99px; }
+.tile { background: none; padding: 0; border-radius: 0; }
+.tile b { font-size: 34px; font-weight: 650; letter-spacing: -.02em; }
+.kpis { gap: 24px; margin-bottom: 56px; padding: 26px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.days li { padding: 14px 4px; border-radius: 0; } .days li:hover { background: none; } .days li:hover .s { color: var(--ink); }
+.whyrow { border-top: 0; padding: 5px 0; }
+.focusline { border-top: 1px solid var(--line); }
+.ring-n { font-weight: 700; }
 </style>
 </head>
 <body>
@@ -458,11 +487,11 @@ function renderProjects() {
       <button class="btn" id="choose">Choose projects <span class="num">${names.length}/${total}</span></button></div>
     <div class="pills">${ps.map(x => `<button class="pill ${x.name === p.name ? "on" : ""}" data-p="${esc(x.name)}">${esc(x.name)} <span class="num">${x.score}</span></button>`).join("")}</div>
     <div class="grid g-top">
-      <div class="card"><h2>Project score</h2><div class="ringwrap">${ring(p.score, 120)}
+      <div class="card soft"><h2>Project score</h2><div class="ringwrap">${ring(p.score, 120)}
         <div><div class="today">Last day <b style="color:var(--ink)">${dayScore(last) ?? "–"}</b> · ${fmtDay(last.day)}</div>
         <div class="today">${days.length} day(s) · ${tot("turns")} prompts</div>
         <div class="today">${tot("test_runs")} test runs · ${tot("lines_changed")} lines</div></div></div></div>
-      <div class="card"><h2>Why this score</h2>
+      <div class="card soft"><h2>Why this score</h2>
         <div class="whycols"><div><h4>Holding it back</h4>${why.minus.slice(0, 3).map(f => line(f, "m")).join("") || `<div class="today">nothing flagged</div>`}</div>
         <div><h4>Going well</h4>${why.plus.slice(0, 3).map(f => line(f, "p")).join("") || `<div class="today">nothing yet</div>`}</div></div>
         ${hp.fix ? `<div class="focusline"><span class="ptag">${esc(hp.fix.principle)}</span>${esc(hp.fix.tip)}</div>` : ""}</div>
@@ -716,7 +745,7 @@ function headline(es) {
   const p = (e) => e ? Math.round(e["llm-as-a-judge"] * 1000) / 10 : null;
   const stu = (size) => [es.find(e => e.kind === "base" && e.label.includes(size)), es.find(e => e.kind === "tuned" && e.label.includes(size))];
   const t = es.find(e => e.kind === "teacher");
-  const tile = (size, [b, f]) => b && f ? `<div class="card" style="flex:1;min-width:180px;padding:14px"><div class="today">${size} student</div>
+  const tile = (size, [b, f]) => b && f ? `<div class="card soft" style="flex:1;min-width:180px;padding:20px 22px"><div class="today">${size} student</div>
     <div style="font-size:26px;font-weight:700">${p(b)}% <span style="color:var(--muted);font-weight:400">→</span> <span style="color:var(--accent)">${p(f)}%</span></div>
     <div class="today">${t && f["llm-as-a-judge"] > t["llm-as-a-judge"] ? `beats the GLM-5.3 teacher (${p(t)}%)` : t ? `GLM-5.3 teacher: ${p(t)}%` : ""}</div></div>` : "";
   return `<div style="display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 14px">${tile("4B", stu("4B"))}${tile("2B", stu("2B"))}</div>`;
@@ -770,7 +799,7 @@ async function renderInsights() {
   const t = trendParts(visibleReviews());
   $("#app").innerHTML = `<div class="titlerow"><div><h1>Insights</h1><div class="sub">${selectedNames().length} project(s) · ClickHouse on this Mac</div></div>
       <button class="btn" id="choose">Choose projects</button></div>
-    <div class="card" style="margin-bottom:20px"><h2>Ask your history</h2>
+    <div class="card soft"><h2>Ask your history</h2>
       <form id="qaform" style="display:flex;gap:8px"><input id="qa" placeholder="e.g. which project did I break the most commands in?" autocomplete="off"
         style="flex:1;font:inherit;padding:9px 12px;border-radius:6px;border:1px solid var(--line);background:var(--tile);color:var(--ink)"><button type="button" class="vbtn" id="qamic" title="Speak your question (Gradium)">🎙</button><button class="btn">Ask</button></form>
       <div class="hints" style="padding:10px 0 0">${["top 3 mistakes", "avg security per month", "days I changed code but ran no tests"].map(h => `<button type="button">${h}</button>`).join("")}</div>

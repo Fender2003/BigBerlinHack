@@ -56,7 +56,7 @@ Use **☰ Choose projects** to pick which projects you see. Tabs: *Projects*, *T
 ## 5. Install the VS Code extension
 
 ```bash
-code --install-extension vscode-extension/hindsight-review-0.8.0.vsix
+code --install-extension vscode-extension/hindsight-review-0.8.1.vsix
 ```
 
 Reload VS Code and click the **eye icon** in the activity bar. The toolbar of the *Today* view has: ✨ review today,

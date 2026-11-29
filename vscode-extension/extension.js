@@ -59,15 +59,28 @@ function runCli(args, timeout = 600000) {
 }
 
 // Local reviewer model: fine-tuned 4B (best) or 2B (lite), one server on 127.0.0.1:8080. Shown in the status bar.
+let modelState = null, modelBusy = null, modelItemRef = null, todayViewRef = null;
 async function refreshModel(item) {
   try {
     const st = JSON.parse(await runCli(["model", "--json"], 15000));
+    modelState = st;
     const o = st.active && st.options[st.active];
     item.text = o ? `$(chip) ${st.active.toUpperCase()}` : "$(chip) model off";
     item.tooltip = o ? `Hindsight reviewer: ${o.label} · ${o.ram} RAM · ${o.speed}\nClick to switch` : "No local model running. Click to start one";
     item.show();
     return st;
   } catch { item.hide(); return null; }
+}
+async function switchTo(size, item) {
+  if (modelBusy || modelState?.active === size) return;
+  modelBusy = size; todayViewRef?.refresh();
+  await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Hindsight: loading the ${size.toUpperCase()} model…` }, async () => {
+    try { await runCli(["model", size, "--json"], 180000); }
+    catch (e) { vscode.window.showErrorMessage(`Hindsight: ${e.message.slice(0, 300)}`); }
+  });
+  modelBusy = null;
+  await refreshModel(item);
+  todayViewRef?.refresh();
 }
 async function switchModel(item) {
   const st = await refreshModel(item);
@@ -77,11 +90,7 @@ async function switchModel(item) {
     detail: o.installed ? o.note : "not installed (scripts/install_tuned.sh)", size: k, installed: o.installed })),
     { placeHolder: "Local reviewer model (runs on this Mac, offline)" });
   if (!pick || !pick.installed || pick.size === st.active) return;
-  await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Hindsight: loading the ${pick.size.toUpperCase()} model…` }, async () => {
-    try { await runCli(["model", pick.size, "--json"], 180000); }
-    catch (e) { vscode.window.showErrorMessage(`Hindsight: ${e.message.slice(0, 300)}`); }
-  });
-  await refreshModel(item);
+  await switchTo(pick.size, item);
 }
 
 let pickedProject; // set from the panel's dropdown; remembered per workspace
@@ -245,6 +254,10 @@ function page(webview, data, error) {
   button.primary { background: var(--accent); color: #fff; }
   .hist { margin-bottom: 10px; } .hist small { opacity: .65; }
   .foot { opacity: .55; font-size: 11px; margin-top: 8px; }
+  .segs { display: flex; gap: 0; margin: 4px 0 14px; border: 1px solid var(--track); border-radius: 10px; padding: 3px; }
+  .seg { flex: 1; background: transparent; color: inherit; border-radius: 8px; padding: 6px 8px; text-align: center; font-weight: 400; }
+  .seg b { display: block; font-size: 13px; } .seg small { opacity: .7; font-size: 11px; }
+  .seg.on { background: var(--accent); color: #fff; } .seg.on small { opacity: .9; } .seg:disabled { opacity: .4; cursor: default; }
   .tg { display: flex; align-items: center; gap: 10px; padding: 10px 0; cursor: pointer; }
   .tg { border-top: 1px solid var(--track); }
   .tg + .tg { border-top: 1px solid var(--track); }
@@ -257,6 +270,7 @@ function page(webview, data, error) {
   ${note}
   ${data?.history?.length > 1 ? `<div class="hist"><small>${esc(data.project)}: last ${data.history.length} days</small>${spark(data.history)}</div>` : ""}
   ${reviews.map(reviewHtml).join("")}
+  ${modelToggle()}
   <details class="settings"><summary>${ICON.gear}Settings<span class="chev">${ICON.chev}</span></summary>
     <div class="tg" data-toggle="liveNudges" role="switch" aria-checked="${!!cfg("liveNudges")}"><div class="txt"><b>Live nudges</b><small>Warns you while you work: huge edits, “fix it” loops, pasted keys, risky commands, no tests.</small></div><span class="sw ${cfg("liveNudges") ? "on" : ""}"></span></div>
     <div class="tg" data-toggle="autoReview" role="switch" aria-checked="${!!cfg("autoReview")}"><div class="txt"><b>Auto review at ${esc(cfg("autoReviewTime") || "18:30")}</b><small>Reviews today's work with the local model on this Mac and tells you your day score and what to focus on.</small></div><span class="sw ${cfg("autoReview") ? "on" : ""}"></span></div>
@@ -265,7 +279,8 @@ function page(webview, data, error) {
   <div class="foot">● offline · ${data?.via === "server" ? "from hindsight serve" : "from the hindsight CLI"}</div>
   <script nonce="${nonce}">const vs = acquireVsCodeApi(); document.querySelectorAll("[data-cmd]").forEach(b => b.onclick = () => vs.postMessage({ cmd: b.dataset.cmd }));
   const sel = document.getElementById("proj"); if (sel) sel.onchange = () => vs.postMessage({ pick: sel.value });
-  document.querySelectorAll("[data-toggle]").forEach(t => t.onclick = () => vs.postMessage({ toggle: t.dataset.toggle }));</script>
+  document.querySelectorAll("[data-toggle]").forEach(t => t.onclick = () => vs.postMessage({ toggle: t.dataset.toggle }));
+  document.querySelectorAll("[data-model]").forEach(b => b.onclick = () => vs.postMessage({ model: b.dataset.model }));</script>
   </body></html>`;
 }
 
@@ -362,6 +377,18 @@ function startAutoReview(context, view) {
   setTimeout(tick, 20000);
 }
 
+function modelToggle() {
+  const st = modelState; if (!st) return "";
+  const seg = (k, label, sub) => {
+    const o = st.options[k] || {}, on = (modelBusy || st.active) === k;
+    return `<button class="seg ${on ? "on" : ""}" ${o.installed ? `data-model="${k}"` : "disabled"} title="${esc(o.label || "")} · ${esc(o.ram || "")} RAM · ${esc(o.speed || "")}">
+      <b>${label}</b><small>${modelBusy === k ? "loading…" : sub}</small></button>`;
+  };
+  return `<div class="label">Reviewer model <span class="n">· on this Mac</span></div>
+    <div class="segs">${seg("2b", "2B", "lite · faster")}${seg("4b", "4B", "best quality")}</div>
+    ${st.active ? "" : `<div class="foot" style="margin:-6px 0 12px">No model running: pick one to start it.</div>`}`;
+}
+
 class TodayView {
   constructor(status, state) { this.status = status; this.view = undefined; this.state = state; pickedProject = state?.get("hindsight.project"); }
   resolveWebviewView(view) {
@@ -376,6 +403,7 @@ class TodayView {
           vscode.window.setStatusBarMessage(`Hindsight: ${{ liveNudges: "live nudges", trackEditor: "editor signals", autoReview: "auto review" }[m.toggle]} ${on ? "on" : "off"}`, 3000);
         });
       }
+      else if (m?.model === "2b" || m?.model === "4b") switchTo(m.model, modelItemRef);
       else if (typeof m?.cmd === "string" && m.cmd.startsWith("hindsight.")) vscode.commands.executeCommand(m.cmd);
     });
     view.onDidChangeVisibility(() => view.visible && this.refresh());
@@ -434,8 +462,10 @@ function activate(context) {
   status.show();
   const modelItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 99);
   modelItem.command = "hindsight.switchModel";
-  refreshModel(modelItem);
+  modelItemRef = modelItem;
   const view = new TodayView(status, context.workspaceState);
+  todayViewRef = view;
+  refreshModel(modelItem).then(() => view.refresh());
   const reviewNow = async () => {
     const project = pickedProject || workspaceProject();
     await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Hindsight: reviewing today with the local model…" }, async () => {

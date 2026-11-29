@@ -103,7 +103,7 @@ scripts/install_tuned.sh 7167b0c2-8ec4-4f2a-9111-e0187700fd8e hindsight-2b 2b   
 .venv/bin/hindsight serve                                        # dashboard on http://127.0.0.1:8765
 ```
 
-VS Code: `code --install-extension vscode-extension/hindsight-review-0.8.0.vsix`, then click the eye icon.
+VS Code: `code --install-extension vscode-extension/hindsight-review-0.8.1.vsix`, then click the eye icon.
 Full walkthrough: [docs/getting-started.md](docs/getting-started.md).
 
 ## How it works

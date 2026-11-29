@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- macOS on Apple silicon (M1 or newer). 8 GB RAM is enough for the 2B model (~1-2 GB while running).
+- macOS on Apple silicon (M1 or newer). 8 GB RAM is enough: the 4B uses ~3 GB while running, the 2B lite model ~1 GB.
 - Python 3.12 and [uv](https://docs.astral.sh/uv/).
 - Sessions from **Claude Code** (`~/.claude/projects`) and/or **Codex** (`~/.codex/sessions`) on this machine.
 - About 3 GB of free disk for the base model and adapter.

@@ -4,7 +4,7 @@
 |---|---|---|---|
 | [distil labs](#distil-labs) | training platform | build time | yes |
 | [Nebius Token Factory](#nebius-token-factory) | LLM API (teacher) | build time | yes |
-| [MLX / mlx-lm](#mlx) + [Qwen3.5-2B](#qwen35-2b) | local inference | every review | **no** |
+| [MLX / mlx-lm](#mlx) + [Qwen3.5-4B / 2B](#qwen35-4b--2b) | local inference | every review | **no** |
 | [ClickHouse (chDB)](#clickhouse-chdb) | embedded analytics database | dashboard, CLI, Ask | **no** |
 | [Gradium](#gradium) | voice API | Ask your history (optional) | yes |
 | [Vonage Verify](#vonage-verify) | 2FA API | dashboard login (optional) | yes |
@@ -16,7 +16,7 @@
 
 Fine-tunes the small reviewer. We upload a dataset folder (`config.yaml`, `job_description.json`, `train.jsonl`,
 `test.jsonl`, rows `{"messages": [user packet, assistant JSON]}`), let GLM-5.3 generate ~1,500 more validated examples,
-and fine-tune Qwen3.5-2B (LoRA).
+and fine-tune Qwen3.5-4B and Qwen3.5-2B (LoRA).
 
 - CLI: `distil dataset create`, `distil dataset generate-synthetic-data-train`, `distil teacher-evaluation
   create-from-dataset`, `distil slm create-from-dataset`, `distil slm status|logs|metrics|download|download-predictions`.
@@ -34,15 +34,15 @@ Client: `hindsight/llm.py` (`teacher()`, retries on 429/5xx, JSON-schema respons
 ## MLX
 
 Apple's array framework; `mlx-lm` serves the model with an OpenAI-compatible API (`mlx_lm.server`). We load
-`mlx-community/Qwen3.5-2B-4bit` (pinned revision) and apply the converted LoRA adapter with `--adapter-path`;
+the 4-bit `mlx-community/Qwen3.5-4B` / `Qwen3.5-2B` bases (pinned revisions) and apply the converted LoRA adapter with `--adapter-path`;
 thinking is disabled via `--chat-template-args '{"enable_thinking": false}'`, temperature 0.
 Scripts: `scripts/serve_local.sh`, `scripts/peft_to_mlx.py`.
 
-## Qwen3.5-2B
+## Qwen3.5-4B / 2B
 
-The student model (Apache 2.0). Qwen3.5 small models are vision-language checkpoints
-(`Qwen3_5ForConditionalGeneration`); our tooling handles that. A 4B variant is trained alongside
-(`distil/config.4b.yaml`).
+The student models (Apache 2.0): the 4B is the default reviewer, the 2B the lite option (`hindsight model 2b|4b`).
+Qwen3.5 small models are vision-language checkpoints (`Qwen3_5ForConditionalGeneration`); our tooling handles that.
+Configs: `distil/config.4b.yaml`, `distil/config.yaml`.
 
 ## ClickHouse (chDB)
 

@@ -36,6 +36,9 @@ endpoint except the login ones needs the `hs_session` cookie (401 for `/api/*`, 
 | `/api/ask` | `{"question": "...", "projects": [...]}` | `{"answer", "sql"?, "engine"?}` |
 | `/api/listen` | WAV audio (`Content-Type: audio/wav`) | `{"text"}` via Gradium STT |
 | `/api/speak` | `{"text"}` or `{"key"}` | WAV audio via Gradium TTS (503 without a key) |
+| `/api/listen/start` | – | opens a Gradium streaming transcription; returns `{sid}` |
+| `/api/listen/chunk?sid=` | raw 24 kHz 16-bit mono PCM (`application/octet-stream`, ≤ 192 KB) | words recognised so far `{text}` |
+| `/api/listen/stop?sid=` | – | ends the stream, returns the final `{text}` (sessions expire after 60 s) |
 | `/api/settings` | `{"projects": [...]}` | saved settings |
 | `/api/rules/apply` | `{"project", "file": "CLAUDE.md"\|"AGENTS.md", "rules": [suggested texts]}` | `{"written": path}` |
 | `/api/login/password` | `{"password"}` | sends the SMS code; sets `hs_pending` |

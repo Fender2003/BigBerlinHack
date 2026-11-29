@@ -46,3 +46,4 @@ typing-extensions==4.16.0
     # via anyio
 tzdata==2026.6
     # via python-dateutil
+websockets==15.0.1

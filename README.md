@@ -85,7 +85,7 @@ Code and/or Codex sessions on this machine.
 
 ```bash
 git clone https://github.com/Fender2003/BigBerlinHack.git && cd BigBerlinHack
-uv venv && uv pip install -e ".[dev,analytics,local]"      # core + ClickHouse (chDB) + MLX
+uv venv && uv pip install -e ".[dev,analytics,voice,local]"      # core + ClickHouse (chDB) + MLX
 cp .env.example .env                                       # optional keys: see docs/configuration
 ```
 

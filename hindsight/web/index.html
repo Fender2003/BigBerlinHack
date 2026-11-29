@@ -761,7 +761,7 @@ async function renderInsights() {
       <button class="btn" id="choose" style="margin-bottom:32px">☰ Choose projects</button></div>
     <div class="card" style="margin-bottom:28px"><h2>Ask your history <span class="tag">LOCAL SQL MODEL · CLICKHOUSE</span></h2>
       <form id="qaform" style="display:flex;gap:10px;margin-top:4px"><input id="qa" placeholder="e.g. which project did I break the most commands in?" autocomplete="off"
-        style="flex:1;font:inherit;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--tile);color:var(--ink)"><button class="btn">Ask</button></form>
+        style="flex:1;font:inherit;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--tile);color:var(--ink)"><button type="button" class="vbtn" id="qamic" title="Speak your question (Gradium)">🎙</button><button class="btn">Ask</button></form>
       <div class="hints" style="padding:10px 0 0">${["avg security per month", "days I changed code but ran no tests", "when did I last paste a secret?", "top 3 mistakes", "which weekday do I score worst on?"].map(h => `<button type="button">${h}</button>`).join("")}</div>
       <div id="qaout"></div></div>
     <div class="engine">⚡ ${esc(d.engine)} · runs inside Hindsight on this Mac · try <code>hindsight sql "SELECT …"</code></div>
@@ -783,6 +783,7 @@ async function renderInsights() {
     <div class="card"><h2>Project leaderboard</h2><table><thead><tr><th>project</th><th>avg day score</th><th>best</th><th>days</th><th>test runs</th><th>last active</th></tr></thead>
       <tbody>${d.leaderboard.map(r => `<tr><td>${esc(r.project)}</td><td>${r.avg_score ?? "–"}</td><td>${r.best ?? "–"}</td><td>${r.days}</td><td>${r.test_runs}</td><td>${fmtDay(r.last_day)}</td></tr>`).join("")}</tbody></table>${sql("leaderboard")}</div>`;
   $("#qaform").onsubmit = (e) => { e.preventDefault(); askInline($("#qa").value); };
+  $("#qamic").onclick = () => liveMic($("#qa"), $("#qamic"), (t) => askInline(t));
   document.querySelectorAll("#qaform + .hints button").forEach(b => b.onclick = () => { $("#qa").value = b.textContent; askInline(b.textContent); });
   $("#choose").onclick = openPicker;
 }
@@ -853,41 +854,53 @@ async function ask(question) {
       $("#asklog").appendChild(d); $("#asklog").scrollTop = 1e9; }
   } catch { bubble("hs", "Sorry, I could not reach the local server."); }
 }
-function wav(samples, rate) {
-  const buf = new ArrayBuffer(44 + samples.length * 2), v = new DataView(buf), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
-  w(0, "RIFF"); v.setUint32(4, 36 + samples.length * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, samples.length * 2, true);
-  for (let i = 0; i < samples.length; i++) { const x = Math.max(-1, Math.min(1, samples[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
-  return new Blob([buf], { type: "audio/wav" });
-}
-async function toggleMic() {
-  if (!(await voiceInfo())) { toast("Add GRADIUM_API_KEY to .env for voice questions. Typing works offline."); $("#askq").focus(); return; }
+// Live voice: mic -> 24 kHz 16-bit PCM in 250 ms chunks -> hindsight serve -> Gradium streaming STT.
+// The words appear in the text box while you speak; a short pause (or a click) ends the question and asks it.
+async function liveMic(input, btn, onFinal) {
   if (voiceState.rec) { voiceState.rec.stop(); return; }
-  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { toast("Microphone permission was denied"); return; }
+  if (!(await voiceInfo())) { toast("Add GRADIUM_API_KEY to .env for voice questions. Typing works offline."); input.focus(); return; }
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch { toast("Microphone permission was denied"); return; }
+  let sid; try { const r = await fetch("/api/listen/start", { method: "POST" }); const d = await r.json(); if (!r.ok) throw new Error(d.error); sid = d.sid; }
+  catch { stream.getTracks().forEach(t => t.stop()); toast("Voice needs internet (Gradium). Type your question: answers stay offline."); input.focus(); return; }
   stopSpeaking();
-  const ctx = new AudioContext({ sampleRate: 24000 }), src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1), chunks = [];
-  proc.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  const ctx = new AudioContext({ sampleRate: 24000 }), src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(2048, 1, 1);
+  let pending = [], chain = Promise.resolve(), heard = false, quietSince = 0, stopped = false;
+  const old = input.value, ph = input.placeholder; input.value = ""; input.placeholder = "Listening… speak now";
+  btn.classList.add("live"); btn.textContent = "■";
+  const send = () => {
+    if (!pending.length) return chain;
+    const n = pending.reduce((a, c) => a + c.length, 0), pcm = new Int16Array(n); let o = 0;
+    for (const c of pending) { pcm.set(c, o); o += c.length; } pending = [];
+    chain = chain.then(() => fetch("/api/listen/chunk?sid=" + encodeURIComponent(sid), { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: pcm.buffer })
+      .then(r => r.json()).then(d => { if (d.text && !stopped) input.value = d.text; }).catch(() => {}));
+    return chain;
+  };
+  proc.onaudioprocess = (e) => {
+    const f = e.inputBuffer.getChannelData(0), out = new Int16Array(f.length); let sum = 0;
+    for (let i = 0; i < f.length; i++) { const x = Math.max(-1, Math.min(1, f[i])); out[i] = x < 0 ? x * 0x8000 : x * 0x7fff; sum += x * x; }
+    pending.push(out);
+    const loud = Math.sqrt(sum / f.length) > 0.015, now = performance.now();
+    if (loud) { heard = true; quietSince = 0; } else if (heard && !quietSince) quietSince = now;
+    if (heard && quietSince && now - quietSince > 1600) voiceState.rec?.stop();   // a pause ends the question
+  };
   src.connect(proc); proc.connect(ctx.destination);
-  $("#mic").classList.add("live"); $("#mic").textContent = "■";
-  const timer = setTimeout(() => voiceState.rec && voiceState.rec.stop(), 10000);
+  const tick = setInterval(send, 250), cap = setTimeout(() => voiceState.rec?.stop(), 30000);
   voiceState.rec = { stop: async () => {
-    clearTimeout(timer); voiceState.rec = null; proc.disconnect(); src.disconnect(); stream.getTracks().forEach(t => t.stop());
-    $("#mic").classList.remove("live"); $("#mic").textContent = "🎙";
-    const all = new Float32Array(chunks.reduce((a, c) => a + c.length, 0)); let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
-    const rate = ctx.sampleRate; ctx.close();
-    if (all.length < rate * 0.4) return;
-    bubble("hs", "…listening");
-    try {
-      const r = await fetch("/api/listen", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wav(all, rate) });
-      const { text, error } = await r.json(); $("#asklog").lastChild.remove();
-      text ? ask(text) : bubble("hs", error || "I did not catch that.");
-    } catch { $("#asklog").lastChild.remove(); bubble("hs", "Voice service unavailable; type your question."); }
+    if (stopped) return; stopped = true; voiceState.rec = null;
+    clearInterval(tick); clearTimeout(cap); proc.disconnect(); src.disconnect(); stream.getTracks().forEach(t => t.stop()); ctx.close();
+    btn.classList.remove("live"); btn.textContent = "🎙"; input.placeholder = "Finishing…";
+    await send();
+    let text = input.value;
+    try { const r = await fetch("/api/listen/stop?sid=" + encodeURIComponent(sid), { method: "POST" }); const d = await r.json(); if (d.text) text = d.text; } catch {}
+    input.placeholder = ph; input.value = text || old;
+    if (text && text.trim()) onFinal(text); else toast("I did not catch that.");
   } };
 }
 $("#askfab").onclick = () => { $("#askpanel").classList.toggle("open"); voiceInfo(); if ($("#askpanel").classList.contains("open")) setTimeout(() => $("#askq").focus(), 30); };
 $("#asksend").onclick = () => ask($("#askq").value);
 $("#askq").addEventListener("keydown", (e) => { if (e.key === "Enter") ask($("#askq").value); });
-$("#mic").onclick = toggleMic;
+$("#mic").onclick = () => liveMic($("#askq"), $("#mic"), ask);
 document.querySelectorAll(".hints button").forEach(b => b.onclick = () => ask(b.textContent));
 load();
 </script>

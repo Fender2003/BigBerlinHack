@@ -264,3 +264,44 @@ def test_vonage_conflict_cancels_stale_request(monkeypatch):
     monkeypatch.setattr(auth, "_vonage_auth", lambda: ("k", "s"))
     assert auth.start_verification("+491234567890").startswith("bbbbbbbb")
     assert calls[1] == ("delete", auth.VERIFY_URL + "/aaaaaaaa-1111-2222-3333-444444444444")
+
+
+def test_live_voice_sessions(monkeypatch):
+    import json
+    import threading
+    from hindsight import voice
+
+    class WS:
+        def __init__(self):
+            self.sent, self.q = [], [json.dumps({"type": "ready"})]
+            self.ev = threading.Event()
+
+        def send(self, m):
+            self.sent.append(json.loads(m))
+            if self.sent[-1]["type"] == "audio":
+                self.q.append(json.dumps({"type": "text", "text": "hello"}))
+                self.ev.set()
+            if self.sent[-1]["type"] == "end_of_stream":
+                self.q.append(json.dumps({"type": "end_of_stream"}))
+                self.ev.set()
+
+        def recv(self, timeout=None):
+            while not self.q:
+                self.ev.wait(timeout or 1)
+                self.ev.clear()
+            return self.q.pop(0)
+
+        def close(self):
+            pass
+
+    ws = WS()
+    import websockets.sync.client as wsc
+    monkeypatch.setattr(wsc, "connect", lambda *a, **k: ws)
+    monkeypatch.setenv("GRADIUM_API_KEY", "test")
+    sid = voice.live_start()
+    voice.live_feed(sid, b"\x00\x01" * 100)
+    assert voice.live_stop(sid)["text"] == "hello"
+    assert ws.sent[0]["type"] == "setup" and ws.sent[-1]["type"] == "end_of_stream"
+    import pytest
+    with pytest.raises(ValueError):
+        voice.live_feed(sid, b"\x00\x00")

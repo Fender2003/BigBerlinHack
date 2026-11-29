@@ -215,6 +215,17 @@ class Handler(BaseHTTPRequestHandler):
                     r = next((x for x in store.load_reviews(self.reviews_path, self.labeled_path) if x["key"] == data["key"]), None)
                     text = coach.review_script(r) if r else text
                 return self._send(voice.speak(text), "audio/wav")
+            if path in ("/api/listen/start", "/api/listen/chunk", "/api/listen/stop"):
+                if not voice.enabled():
+                    return self._json({"error": "voice not configured"}, 503)
+                sid = parse_qs(urlparse(self.path).query).get("sid", [""])[0][:64]
+                if path == "/api/listen/start":
+                    return self._json({"sid": voice.live_start()})
+                if path == "/api/listen/chunk":
+                    if (self.headers.get("Content-Type") or "").split(";")[0] != "application/octet-stream" or len(body) > 192_000:
+                        return self._json({"error": "send raw PCM chunks"}, 415)
+                    return self._json(voice.live_feed(sid, body))
+                return self._json(voice.live_stop(sid))
             if path == "/api/listen":
                 if not voice.enabled():
                     return self._json({"error": "voice not configured"}, 503)

@@ -108,8 +108,9 @@ Opens as a page in VS Code (📅), on the dashboard's Trends tab, or `hindsight 
 
 ## Ask your history
 
-Dashboard → **🎙 Ask your history** (or `hindsight ask "..."`). Speak (Gradium speech-to-text) or type any question
-about your days. A fine-tuned **Qwen3.5-0.8B** on this Mac (`127.0.0.1:8082`) writes one ClickHouse query; it runs
+Dashboard → **🎙 Ask your history** or the Ask bar on the Insights tab (or `hindsight ask "..."`). Type, or click 🎙 and
+speak: your words appear in the box **while you talk** (Gradium streaming speech-to-text, relayed by `hindsight serve`
+so the key never reaches the browser); a short pause or a second click asks the question. A fine-tuned **Qwen3.5-0.8B** on this Mac (`127.0.0.1:8082`) writes one ClickHouse query; it runs
 read-only over your history; you get a one-line answer (spoken by Gradium), a small result table and the SQL.
 
 Examples: "which project did I break the most commands in?", "how many lines did I change in BigBerlinHack?",

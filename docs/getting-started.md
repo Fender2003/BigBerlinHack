@@ -12,7 +12,7 @@
 
 ```bash
 git clone https://github.com/Fender2003/BigBerlinHack.git && cd BigBerlinHack
-uv venv && uv pip install -e ".[dev,analytics,local]"
+uv venv && uv pip install -e ".[dev,analytics,voice,local]"
 cp .env.example .env
 ```
 
